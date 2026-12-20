@@ -74,10 +74,10 @@ function reader() {
 // mode: 0 flow, 1 vortex, 2 via a shape or tunnel, 3 rain, 4 burst. pat: order pixels leave/arrive in.
 const TRN = [
   { mode: 0, pat: 0 },
-  { mode: 1, pat: 2, roll: 0.55 },
-  { mode: 3, pat: 3, cam: 'dip', crt: true },
-  { mode: 1, pat: 4, roll: -0.45 },
-  { mode: 0, pat: 1 },
+  { mode: 2, pat: 2, shape: 'blossom', cam: 'plateau' },
+  { mode: 2, pat: 3, shape: 'turtle', cam: 'plateau', crt: true },
+  { mode: 2, pat: 1, shape: 'board', cam: 'plateau' },
+  { mode: 2, pat: 4, shape: 'tangram', cam: 'plateau' },
   { mode: 2, pat: 3, shape: 'phone', cam: 'plateau' },
   { mode: 2, pat: 2, tunnel: true, cam: 'tunnel', lens: 0.55 },
   { mode: 2, pat: 0, shape: 'type', cam: 'plateau' },
@@ -318,6 +318,40 @@ function main() {
       [1, 0.86, 0.94, 0.6].forEach(f => { g.fillRect(ix, cy, iw * f, 14); cy += 34; });
       cy += 16; rr(g, ix, cy, iw, 70, 14); g.stroke(); g.fillRect(ix + iw * 0.3, cy + 29, iw * 0.4, 12);
     }, 53);
+    // Code2Create: the cherry blossom from its logo, five notched petals round an open centre
+    SHAPE.blossom = sampleShape((g, S) => {
+      g.save(); g.translate(S / 2, S / 2);
+      for (let i = 0; i < 5; i++) {
+        g.save(); g.rotate(i * Math.PI * 2 / 5);
+        const L = S * 0.4, Wd = S * 0.17;
+        g.beginPath(); g.moveTo(0, -S * 0.05);
+        g.bezierCurveTo(Wd, -L * 0.3, Wd * 1.05, -L * 0.85, Wd * 0.32, -L);
+        g.lineTo(0, -L * 0.86); g.lineTo(-Wd * 0.32, -L);
+        g.bezierCurveTo(-Wd * 1.05, -L * 0.85, -Wd, -L * 0.3, 0, -S * 0.05); g.fill();
+        g.restore();
+      }
+      g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(0, 0, S * 0.075, 0, Math.PI * 2); g.fill();
+      g.globalCompositeOperation = 'source-over';
+      g.restore();
+    }, 55);
+    // z0d1ak: the sea turtle from its logo, seen from above, shell plates cut out of the shell
+    SHAPE.turtle = sampleShape((g, S) => {
+      g.save(); g.translate(S / 2, S * 0.53);
+      const el = (x, y, rx, ry, a) => { g.beginPath(); g.ellipse(x, y, rx, ry, a || 0, 0, Math.PI * 2); g.fill(); };
+      el(0, -S * 0.36, S * 0.075, S * 0.09);                                        // head
+      el(-S * 0.25, -S * 0.15, S * 0.15, S * 0.055, 0.6); el(S * 0.25, -S * 0.15, S * 0.15, S * 0.055, -0.6);   // front flippers
+      el(-S * 0.17, S * 0.23, S * 0.09, S * 0.045, -0.7); el(S * 0.17, S * 0.23, S * 0.09, S * 0.045, 0.7);       // back flippers
+      g.beginPath(); g.moveTo(-S * 0.025, S * 0.27); g.lineTo(0, S * 0.36); g.lineTo(S * 0.025, S * 0.27); g.fill();  // tail
+      el(0, 0, S * 0.21, S * 0.27);                                                  // shell
+      g.globalCompositeOperation = 'destination-out'; g.lineWidth = S * 0.016; g.lineJoin = 'round';
+      // a centre plate and six seams out to the rim
+      const hr = S * 0.075, V = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; V.push([Math.cos(a) * hr, Math.sin(a) * hr * 1.2]); }
+      g.beginPath(); V.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke();
+      V.forEach(([x, y]) => { const k = 1 / Math.hypot(x / (S * 0.18), y / (S * 0.24)); g.beginPath(); g.moveTo(x, y); g.lineTo(x * k, y * k); g.stroke(); });
+      g.beginPath(); g.ellipse(0, 0, S * 0.18, S * 0.24, 0, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(-S * 0.03, -S * 0.39, S * 0.012, 0, Math.PI * 2); g.arc(S * 0.03, -S * 0.39, S * 0.012, 0, Math.PI * 2); g.fill();
+      g.globalCompositeOperation = 'source-over'; g.restore();
+    }, 56);
     makeType();
   }
   makeShapes();
@@ -375,7 +409,7 @@ function main() {
     const sg = new THREE.PlaneGeometry(70, 46, 70, 46); const pa = sg.attributes.position; const qq = rng(4);
     for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, 0.35 * Math.sin(x * 0.6) * Math.cos(y * 0.5) + 0.12 * qq()); }
     sg.computeVertexNormals();
-    const sand = new THREE.Mesh(sg, std('#c9c2b2', { roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -6, -14);
+    const sand = new THREE.Mesh(sg, std('#c9c2b2', { roughness: 1, transparent: true })); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -6, -14);
     const grp = new THREE.Group(); grp.add(bub, fish, sand); G[3].add(grp);
     PROPS[3] = { g: grp, floor: sand, upd(t) {
       F.forEach((f, i) => { let y = f.y + t * 0.7 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + 0.3 * Math.sin(t * 1.3 + f.a * 9), y, f.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar((0.04 + 0.13 * f.b) * Math.max(0.001, smooth(-9, -7.8, y) * (1 - smooth(7.8, 9, y)))); dummy.updateMatrix(); bub.setMatrixAt(i, dummy.matrix); });
@@ -831,7 +865,7 @@ function main() {
   // a move between projects about two thirds of a screen, a rest a little over a quarter,
   // and the two OCS hand-offs a full screen with a flat stretch in the middle where the board or the tangram sits whole.
   const SPX = []; let SPXT = 1;
-  const isShapeMove = g => g.type === 'move' && TRN[g.from] && (TRN[g.from].shape === 'board' || TRN[g.from].shape === 'tangram');
+  const isShapeMove = g => false;
   function scrollShare(g) { if (g.type === 'hold') return g.s === 0 ? 0.35 : g.s === LAST ? 0.6 : 0.28; return isShapeMove(g) ? 1.0 : 0.65; }
   // inside a shape move: scroll fraction q to move progress p, with p held near the shape's middle for a third of the scroll
   const QK = [[0, 0], [0.33, 0.45], [0.66, 0.53], [1, 1]];
@@ -875,7 +909,7 @@ function main() {
     const dur = k <= 1 ? DUR * Math.max(0.5, k) : Math.min(5.5, DUR + 0.5 * (k - 1));
     // the OCS board and the tangram hold still, whole, for a couple of seconds on the way through
     const waits = [];
-    for (let m = 1; m <= LAST; m++) { const X = TRN[m - 1]; if (!X || (X.shape !== 'board' && X.shape !== 'tangram')) continue; const u = MOVE_IN[m].t0 + 0.49 * MOVE_IN[m].len; if ((u - u0) * (u1 - u) > 0) waits.push({ u, done: false }); }
+    for (let m = 1; m <= LAST; m++) { const X = TRN[m - 1]; if (true) continue; const u = MOVE_IN[m].t0 + 0.49 * MOVE_IN[m].len; if ((u - u0) * (u1 - u) > 0) waits.push({ u, done: false }); }
     NAV.g = { s, u0, u1, c, dur, e: 0, dir: Math.sign(u1 - u0), waits, hold: 0, lu: u0 };
   }
   function goTo(s, instant) { if (instant) { NAV.g = null; tl = tlT = stopT(s); syncY(); } else glideTo(s); }
@@ -1303,6 +1337,7 @@ function main() {
       const h = g.type === 'hold' && g.s === s ? p : pin < 1 ? 0 : 1;
       P.upd(RM.matches ? 0 : TP, h, pin);
     }
+    if (PROPS[3] && PROPS[3].floor) { const [pi3, po3] = io(3, tl), op = smooth(0.6, 0.92, pi3) * (1 - smooth(0.06, 0.34, po3)); PROPS[3].floor.material.opacity = op; PROPS[3].floor.visible = op > 0.01; }
 
     // particles
     let tr = -1, P = 0;
