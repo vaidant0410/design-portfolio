@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vaidant Tyagi, design portfolio</title>
+<meta name="description" content="Design work by Vaidant Tyagi for ACM-VIT: event sites, Instagram posts and reels, and app screens.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bar:52px;--barb:60px;
+  --fg:oklch(96.5% 0.004 280);--fg2:oklch(96.5% 0.004 280 / .74);--fg3:oklch(96.5% 0.004 280 / .5);
+  --line:rgb(255 255 255 / .12);--line2:rgb(255 255 255 / .22);
+  --s1:oklch(19% 0.008 280);--s2:oklch(24% 0.01 280);--s3:oklch(30% 0.012 280);
+  --ease:cubic-bezier(.2,.75,.12,1);
+  --f:"Archivo","Arial Narrow",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:#000;scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:rgb(255 255 255 / .25) transparent}
+html.lbo,html.reader{overflow:hidden}
+body{margin:0;color:var(--fg);font:400 16px/1.5 var(--f);font-stretch:100%;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid oklch(85% 0.12 200);outline-offset:3px;border-radius:4px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#track{position:relative;width:1px}
+.snap{position:absolute;left:0;height:2px;width:1px;scroll-snap-align:start}
+#gl{position:fixed;top:0;left:0;right:0;width:100%;height:100vh;height:100lvh;display:block;touch-action:pan-y}
+#grain{position:fixed;inset:-60px;pointer-events:none;z-index:2;opacity:.07;background-size:180px 180px;animation:grain 1s steps(5) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-23px,14px)}40%{transform:translate(17px,-31px)}60%{transform:translate(-9px,27px)}80%{transform:translate(29px,8px)}100%{transform:translate(0,0)}}
+html.lite #grain{animation:none;opacity:.05}
+
+/* letterbox */
+.bar{position:fixed;left:0;right:0;z-index:5;background:#000;display:flex;align-items:center;padding:0 clamp(16px,3.2vw,56px)}
+.top{top:0;height:var(--bar);border-bottom:1px solid var(--line);justify-content:space-between;gap:16px}
+.top .nm{font-weight:800;font-stretch:80%;text-transform:uppercase;letter-spacing:.04em;font-size:15px;text-decoration:none}
+.top .now{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg2);font-stretch:85%;flex:1;text-align:center}
+.top nav{display:flex;gap:22px}
+.top nav button,.top nav a{font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-stretch:85%;color:var(--fg2);text-decoration:none}
+.top nav button:hover,.top nav a:hover,.top .nm:hover{color:var(--fg)}
+.skip{position:absolute;left:12px;top:8px;background:var(--s2);padding:6px 10px;border-radius:8px;transform:translateY(-200%)}
+.skip:focus{transform:none}
+.bot{bottom:0;height:var(--barb);border-top:1px solid var(--line)}
+.trk{position:relative;flex:1;height:100%}
+.trk::before{content:"";position:absolute;left:0;right:0;bottom:16px;height:1px;background:var(--line2)}
+.trk .fill{position:absolute;left:0;right:0;bottom:15px;height:3px;background:var(--fg);transform-origin:0 50%;transform:scaleX(0)}
+.tk{position:absolute;top:10px;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-stretch:85%;color:var(--fg3);white-space:nowrap;padding:4px 2px;transition:color .3s}
+.tk:hover,.tk.cur{color:var(--fg)}
+
+/* reveal masks: lines rise out of a slot, nothing fades */
+.m{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.m>span{display:block;transform:translateY(104%);transition:transform .7s var(--ease)}
+.on .m>span{transform:none}
+
+/* intro */
+#intro{position:fixed;left:50%;bottom:calc(var(--barb) + 4.5dvh);transform:translateX(-50%);width:min(680px,88vw);z-index:3;text-align:center;pointer-events:none}
+#intro p{margin:0 0 10px}
+#intro .l1{font-size:clamp(18px,1.6vw,22px);line-height:1.4;font-weight:500}
+#intro .l2{font-size:15px;color:var(--fg2)}
+#intro.on .l2 .m>span{transition-delay:.12s}
+.cue{position:relative;height:1.6em;margin-top:18px!important;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-stretch:85%;color:var(--fg2)}
+.cue span{position:absolute;inset:0;transition:filter .5s,opacity .5s,transform .5s var(--ease)}
+.cue .go,.cue .ph{opacity:0;filter:blur(4px);transform:translateY(6px)}
+html.ready .cue .ld{opacity:0;filter:blur(4px);transform:translateY(-6px)}
+html.ready .cue .go{opacity:1;filter:none;transform:none}
+#intro:not(.on) .cue{visibility:hidden}
+
+/* captions */
+.cap{position:fixed;z-index:3;left:clamp(18px,3.2vw,56px);bottom:calc(var(--barb) + 4dvh);width:min(28.5vw,450px);max-height:calc(100dvh - var(--bar) - var(--barb) - 7dvh);pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
+.cap.on{visibility:visible;transition-delay:0s}
+.cap button,.cap a{pointer-events:auto}
+.riso{margin:0 0 14px;font-weight:850;font-stretch:66%;text-transform:uppercase;line-height:.9;letter-spacing:-.005em;font-size:clamp(34px,min(4.4vw,7.6dvh),78px)}
+.riso .m{position:relative}
+.riso .a{color:var(--acc)}
+.riso .b{position:absolute;left:0;top:0;color:var(--ink2);mix-blend-mode:screen;transform:translate(.05em,104%)}
+.cap.on .riso .b{transform:translate(.045em,.035em);transition-delay:.06s}
+.credit{margin:0 0 14px;font-size:13px;letter-spacing:.02em;color:var(--fg2);font-stretch:90%}
+.cap.on .credit .m>span{transition-delay:.08s}
+.tx p{margin:0 0 10px;font-size:clamp(14px,1.95dvh,16px);line-height:1.5}
+.cap.on .t1 .m>span{transition-delay:.14s}
+.cap.on .t2 .m>span{transition-delay:.2s}
+.more{clip-path:inset(0 0 100% 0);transition:clip-path .8s var(--ease) .1s}
+.cap.on .more{clip-path:inset(0 0 -10% 0)}
+.watch{display:flex;gap:18px;margin:4px 0 12px;font-size:14px}
+.watch a,.pc,.allp{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+.watch a:hover,.pc:hover,.allp:hover{text-decoration-color:currentColor}
+.specs{display:flex;gap:26px;margin:6px 0 14px;padding-top:12px;border-top:1px solid var(--line)}
+.specs div{min-width:0}
+.specs dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
+.specs dd{margin:2px 0 0;font-size:13.5px;color:var(--fg2)}
+.pcs{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--fg2)}
+.pcs .lbl{width:100%;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
+.pc:hover{color:var(--fg)}
+.allp{display:none;font-size:13.5px}
+
+/* end credits */
+#end{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barb) + 5dvh);width:min(760px,90vw);text-align:center;pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
+#end.on{visibility:visible;transition-delay:0s}
+#end a,#end button{pointer-events:auto}
+.fl{margin:0 auto 22px;max-width:600px;font-size:clamp(16px,1.35vw,19px);line-height:1.45}
+.ct{list-style:none;margin:0 auto 22px;padding:0;display:flex;justify-content:center;flex-wrap:wrap;gap:12px 40px}
+.ct li{display:flex;align-items:baseline;gap:10px;font-size:15px}
+.ct .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
+.ct a{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+.ct a:hover{text-decoration-color:currentColor}
+#copy{position:relative;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg2);width:6.2em;height:1.5em;text-align:left;font-stretch:85%}
+#copy span{position:absolute;left:0;top:0;transition:filter .35s,opacity .35s}
+#copy .c2,#copy.done .c1{opacity:0;filter:blur(4px)}
+#copy.done .c2{opacity:1;filter:none}
+.again{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--fg2);font-stretch:85%;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:5px}
+#end.on .fl .m>span{transition-delay:.05s}
+#end .ct,#end .again{clip-path:inset(0 0 100% 0);transition:clip-path .8s var(--ease) .2s}
+#end.on .ct,#end.on .again{clip-path:inset(0 0 -20% 0)}
+
+/* index sheet: lighter surface for depth, inner radius = outer minus padding */
+#idx{position:fixed;z-index:6;top:calc(var(--bar) + 8px);right:clamp(12px,3.2vw,56px);width:min(340px,calc(100vw - 24px));background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:6px}
+#idx ul{list-style:none;margin:0;padding:0}
+#idx button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
+#idx button:hover,#idx button:focus-visible{background:var(--s3)}
+#idx .n{font-weight:700;font-stretch:80%;text-transform:uppercase;letter-spacing:.03em}
+#idx .d{font-size:13px;color:var(--fg2)}
+
+/* lightbox: opens like an iris from where you clicked */
+#lb{position:fixed;inset:0;z-index:10;background:oklch(9% 0.006 280);display:flex;align-items:center;justify-content:center;padding:calc(var(--bar) + 8px) 20px 20px;clip-path:circle(0 at var(--ox,50%) var(--oy,50%));transition:clip-path .55s var(--ease)}
+#lb.on{clip-path:circle(150% at var(--ox,50%) var(--oy,50%))}
+.lbp{display:flex;flex-direction:column;gap:12px;max-width:min(1200px,100%);max-height:100%}
+#lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0}
+#lb img{display:block;max-width:100%;max-height:calc(100dvh - var(--bar) - 170px);width:auto;height:auto;border-radius:10px;border:1px solid var(--line)}
+#lb figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;justify-content:center;text-align:center}
+#lbt{margin:0;font-size:18px;font-weight:700;font-stretch:85%;text-transform:uppercase;letter-spacing:.02em}
+#lbm{margin:0;color:var(--fg2);font-size:14px}
+#lba{font-size:14px}
+.lbc{display:flex;justify-content:center;gap:26px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-stretch:85%}
+.lbc button{color:var(--fg2)}
+.lbc button:hover{color:var(--fg)}
+#lbn{display:flex;gap:26px}
+
+/* text version and the fallback when 3D is unavailable */
+#txt{display:none}
+[hidden]{display:none!important}
+#txt:target,html.reader #txt,html.nogl #txt{display:block;position:fixed;inset:0;z-index:20;overflow:auto;background:oklch(13% 0.006 280);padding:clamp(20px,5vw,72px)}
+html.nogl #txt{position:static}
+#txt .in{max-width:720px;margin:0 auto}
+#txt h1{font-weight:850;font-stretch:70%;text-transform:uppercase;font-size:clamp(40px,7vw,80px);line-height:.95;margin:0 0 18px}
+#txt h2{font-weight:800;font-stretch:75%;text-transform:uppercase;font-size:28px;margin:44px 0 8px}
+#txt section{border-top:1px solid var(--line);margin-top:30px}
+#txt .x{display:inline-block;margin-bottom:24px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+html.nogl #txt .x{display:none}
+html.nogl .bar,html.nogl #intro,html.nogl .cap,html.nogl #end,html.nogl #track,html.nogl #gl,html.nogl #grain{display:none}
+html.nogl{scroll-snap-type:none}
+
+/* phones and narrow windows */
+@media (max-width:699px),(max-aspect-ratio:9/10){
+  :root{--bar:46px;--barb:34px}
+  .top .nm{font-size:13.5px}
+  .top .now{display:none}
+  .top nav{gap:16px}
+  .tk{display:none}
+  .trk::before{bottom:16px}.trk .fill{bottom:15px}
+  #intro{bottom:calc(var(--barb) + 3dvh)}
+  #intro .l1{font-size:16.5px}
+  #intro .l2{font-size:14px}
+  .cue .go{opacity:0!important}
+  html.ready .cue .ph{opacity:1;filter:none;transform:none}
+  .cap{left:18px;right:18px;width:auto;top:calc(var(--bar) + 14px);bottom:auto;max-height:38dvh}
+  .riso{font-size:clamp(30px,9.4vw,40px);margin-bottom:8px}
+  .credit{font-size:12.5px;margin-bottom:8px}
+  .tx{display:grid}
+  .tx .t{grid-area:1/1;margin:0 0 6px}
+  .tx p{font-size:14.5px;line-height:1.45}
+  .cap.on.p2 .t1 .m>span{transform:translateY(-104%)}
+  .cap.on:not(.p2) .t2 .m>span{transform:translateY(104%)}
+  .cap.on .t2 .m>span{transition-delay:0s}
+  .specs,.pcs{display:none}
+  .allp{display:inline}
+  .watch{margin:2px 0 6px;font-size:13.5px}
+  .more{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+  .more .watch{margin:0}
+  #end{bottom:calc(var(--barb) + 3dvh)}
+  .ct{flex-direction:column;align-items:center;gap:10px}
+  .fl{font-size:15.5px;margin-bottom:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .m>span,.more,#end .ct,#end .again,#lb,.cue span{transition:none!important}
+  #grain{animation:none}
+}
+</style>
+<noscript><style>#txt{display:block!important;position:static!important}.bar,#intro,.cap,#end,#track,#gl,#grain{display:none!important}html{scroll-snap-type:none}</style></noscript>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="grain" aria-hidden="true"></div>
+
+<header class="bar top">
+  <a class="skip" href="#txt">Read it as text</a>
+  <a class="nm" href="#" data-go="0">Vaidant Tyagi</a>
+  <span class="now" aria-live="polite"></span>
+  <nav aria-label="Site"><button type="button" id="idxb" aria-expanded="false" aria-controls="idx">Index</button><button type="button" data-go="9">Contact</button></nav>
+</header>
+<div id="idx" hidden><ul><li><button type="button" data-s="1"><span class="n">Instagram</span><span class="d">Two reels and the posts here</span></button></li><li><button type="button" data-s="2"><span class="n">Code2Create</span><span class="d">RSVP site, every post and story</span></button></li><li><button type="button" data-s="3"><span class="n">z0d1ak</span><span class="d">Every post and story, both reels</span></button></li><li><button type="button" data-s="4"><span class="n">OCS</span><span class="d">Home and landing pages</span></button></li><li><button type="button" data-s="5"><span class="n">OCS Design</span><span class="d">The whole Design domain</span></button></li><li><button type="button" data-s="6"><span class="n">ACM Connect</span><span class="d">Screens across the app, and its look</span></button></li><li><button type="button" data-s="7"><span class="n">DSP</span><span class="d">Event site and story</span></button></li><li><button type="button" data-s="8"><span class="n">LOGS</span><span class="d">Every post and LinkedIn banner</span></button></li></ul></div>
+
+<div id="intro" class="on">
+  <h1 class="sr">Vaidant Tyagi, designer</h1>
+  <p class="l1"><span class="m"><span>I design for ACM&#8209;VIT, mostly for events: the sign-up site and the Instagram posts around it.</span></span></p>
+  <p class="l2"><span class="m"><span>I study computer science at VIT Vellore and I&#8217;m in the 3D area of ACM&#8209;VIT&#8217;s design team. I&#8217;m looking for a design or product internship.</span></span></p>
+  <p class="cue" aria-hidden="true"><span class="ld">Loading the screens</span><span class="go">Scroll to play</span><span class="ph">Swipe up to play</span></p>
+</div>
+
+<section class="cap" data-s="1" aria-label="On ACM‑VIT’s Instagram">
+ <h2 class="riso"><span class="m"><span class="a">On ACM‑VIT’s Instagram</span><span class="b">On ACM‑VIT’s Instagram</span></span></h2>
+ <p class="credit"><span class="m"><span>Reels and posts that went out on the chapter’s account.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>I made both z0d1ak reels on my own, from start to finish. I also designed the LOGS posts and the post for Dr. Mehdi Bahrami’s Distinguished Speaker session.</span></span></p></div>
+ <div class="more"><p class="watch"><a href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">Watch the teaser</a><a href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">Watch the wrap-up</a></p><dl class="specs"><div><dt>Made</dt><dd>Two reels and the posts here</dd></div><div><dt>Where</dt><dd>ACM‑VIT’s Instagram</dd></div></dl><button type="button" class="allp">See all 4 pieces</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="reel1-a">z0d1ak CTF teaser</button><button type="button" class="pc" data-k="reel2-a">z0d1ak CTF wrap-up</button><button type="button" class="pc" data-k="pub-logs">LOGS posts</button><button type="button" class="pc" data-k="pub-dsp">Distinguished Speaker posts</button></div></div>
+</section>
+<section class="cap" data-s="2" aria-label="Code2Create">
+ <h2 class="riso"><span class="m"><span class="a">Code2Create</span><span class="b">Code2Create</span></span></h2>
+ <p class="credit"><span class="m"><span>Hackathon by ACM and ACM‑W at graVITas’26, 6 to 8 September 2026.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>I designed the RSVP site and every Instagram post and story for it.</span></span></p><p class="t t2"><span class="m"><span>It’s all set at night under a cherry tree, with falling petals and paper lanterns. The logo uses a blossom for the second “o” and a petal for the “e”. I kept the same scene on the site and on every post, so it all reads as one event.</span></span></p></div>
+ <div class="more"><dl class="specs"><div><dt>Role</dt><dd>RSVP site, every post and story</dd></div><div><dt>When</dt><dd>September 2026</dd></div></dl><button type="button" class="allp">See all 3 pieces</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="c2c-landing">RSVP site</button><button type="button" class="pc" data-k="c2c-teaser">Teaser</button><button type="button" class="pc" data-k="c2c-post">What is Code2Create?</button></div></div>
+</section>
+<section class="cap" data-s="3" aria-label="z0d1ak CTF">
+ <h2 class="riso"><span class="m"><span class="a">z0d1ak CTF</span><span class="b">z0d1ak CTF</span></span></h2>
+ <p class="credit"><span class="m"><span>Capture-the-flag contest at graVITas’26.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>I designed all of its Instagram posts and stories, and made both reels.</span></span></p><p class="t t2"><span class="m"><span>The theme is the bottom of the sea. In the logo, a turtle and a seahorse replace two of the letters. Each post puts its message on a sandy stone slab with sea life around it, so a headline, a prize or a row of sponsor logos all fit the same layout.</span></span></p></div>
+ <div class="more"><dl class="specs"><div><dt>Role</dt><dd>Every post and story, both reels</dd></div><div><dt>For</dt><dd>graVITas’26</dd></div></dl><button type="button" class="allp">See all 6 pieces</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="z-post7">Competition structure</button><button type="button" class="pc" data-k="z-post-prize">Prize sponsor</button><button type="button" class="pc" data-k="z-post-sponsors1">Sponsors</button><button type="button" class="pc" data-k="z-post-sponsors2">More sponsors</button><button type="button" class="pc" data-k="z-story">Sponsor teaser</button><button type="button" class="pc" data-k="z-aftermovie">Aftermovie</button></div></div>
+</section>
+<section class="cap" data-s="4" aria-label="OCS 2027‑28">
+ <h2 class="riso"><span class="m"><span class="a">OCS 2027‑28</span><span class="b">OCS 2027‑28</span></span></h2>
+ <p class="credit"><span class="m"><span>Application site for ACM‑VIT’s next organizing committee. It’s still being built.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>I designed the home page and the landing page.</span></span></p><p class="t t2"><span class="m"><span>The home page is a board game. The five domains are tiles along the top, events and projects run down the sides, and there are dice and a corner for meets. When you pick a tile, the board tilts toward it in 3D, the tile lights up in its domain’s colour and its card opens next to it.</span></span></p></div>
+ <div class="more"><dl class="specs"><div><dt>Role</dt><dd>Home and landing pages</dd></div><div><dt>When</dt><dd>Being built now</dd></div></dl><button type="button" class="allp">See all 4 pieces</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="ocs-l-board">The board</button><button type="button" class="pc" data-k="ocs-l-design">Landed on Design</button><button type="button" class="pc" data-k="ocs-l-events1">Landed on Events</button><button type="button" class="pc" data-k="ocs-l-faq2">Landed on FAQ</button></div></div>
+</section>
+<section class="cap" data-s="5" aria-label="OCS, the Design domain">
+ <h2 class="riso"><span class="m"><span class="a">OCS, the Design domain</span><span class="b">OCS, the Design domain</span></span></h2>
+ <p class="credit"><span class="m"><span>The part of the same site where people apply to the design team.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>Each domain on the site has its own game. For Design I chose tangram, and I designed every page in the domain from the same seven pieces.</span></span></p><p class="t t2"><span class="m"><span>Applicants start on the welcome page, read the story and instructions, pick their areas, answer a few questions and book an interview.</span></span></p></div>
+ <div class="more"><dl class="specs"><div><dt>Role</dt><dd>The whole Design domain</dd></div><div><dt>Pages</dt><dd>Welcome to interview booking</dd></div></dl><button type="button" class="allp">See all 4 pieces</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="ocs-design-welcome">Welcome</button><button type="button" class="pc" data-k="ocs-design-landing">Landing page</button><button type="button" class="pc" data-k="ocs-design-aoi">Areas of interest</button><button type="button" class="pc" data-k="ocs-design-flow">From landing to interview</button></div></div>
+</section>
+<section class="cap" data-s="6" aria-label="ACM Connect">
+ <h2 class="riso"><span class="m"><span class="a">ACM Connect</span><span class="b">ACM Connect</span></span></h2>
+ <p class="credit"><span class="m"><span>An app for ACM‑VIT members to keep up with events, meetings and resources. 30 screens.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>I designed screens across the app and proposed its look: stone-coloured paper, a serif font and old engravings of an hourglass, a key, a ticket, a pocket watch and a snow globe, linked by a dashed line. We tested it with members, they liked it, and it stayed.</span></span></p><p class="t t2"><span class="m"><span>Members sign in with their VIT registration number, so there’s no new account to make.</span></span></p></div>
+ <div class="more"><dl class="specs"><div><dt>Role</dt><dd>Screens across the app, and its look</dd></div><div><dt>Size</dt><dd>30 screens</dd></div></dl><button type="button" class="allp">See all 8 pieces</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="acm-final-system-overview">The final app</button><button type="button" class="pc" data-k="acm-splash">Splash</button><button type="button" class="pc" data-k="acm-login">Log in</button><button type="button" class="pc" data-k="acm-signup">Finish your account</button><button type="button" class="pc" data-k="acm-events">Events</button><button type="button" class="pc" data-k="acm-calendar">Calendar</button><button type="button" class="pc" data-k="acm-error">Error</button><button type="button" class="pc" data-k="acm-engraving-library">Engravings</button></div></div>
+</section>
+<section class="cap" data-s="7" aria-label="DSP 2026">
+ <h2 class="riso"><span class="m"><span class="a">DSP 2026</span><span class="b">DSP 2026</span></span></h2>
+ <p class="credit"><span class="m"><span>ACM Distinguished Speaker session with Dr. Mehdi Bahrami, online, 30 July 2026.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>I designed the event site, which was live while the event ran.</span></span></p><p class="t t2"><span class="m"><span>The session was a one-hour workshop, “Building Advanced AI Applications and Agents in One Hour”. The site covers the session, the speaker and the event details on a dark wireframe background.</span></span></p></div>
+ <div class="more"><dl class="specs"><div><dt>Role</dt><dd>Event site and story</dd></div><div><dt>When</dt><dd>30 July 2026</dd></div></dl><button type="button" class="allp">See all 2 pieces</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="dsp-landing">Event site</button><button type="button" class="pc" data-k="dsp-story">Join now</button></div></div>
+</section>
+<section class="cap" data-s="8" aria-label="LOGS">
+ <h2 class="riso"><span class="m"><span class="a">LOGS</span><span class="b">LOGS</span></span></h2>
+ <p class="credit"><span class="m"><span>ACM‑VIT’s blog series. Members write long articles that get shared on Instagram and LinkedIn.</span></span></p>
+ <div class="tx"><p class="t t1"><span class="m"><span>The e-reader was my idea. Each post shows the article’s title, author and link on an e-reader screen, for topics from Kolmogorov complexity to brain-computer interfaces.</span></span></p><p class="t t2"><span class="m"><span>I designed every post in the series and a matching LinkedIn banner for each of the six authors.</span></span></p></div>
+ <div class="more"><dl class="specs"><div><dt>Role</dt><dd>Every post and LinkedIn banner</dd></div><div><dt>Authors</dt><dd>Six</dd></div></dl><button type="button" class="allp">See it full size</button><div class="pcs"><span class="lbl">Open a piece</span><button type="button" class="pc" data-k="logs-jiya">LOGS post</button></div></div>
+</section>
+<section id="end" aria-labelledby="endh">
+  <h2 id="endh" class="sr">Contact</h2>
+  <p class="fl"><span class="m"><span>I&#8217;m looking for a design or product internship. I also work in web development, machine learning and hardware, so I usually know how a design will get built.</span></span></p>
+  <ul class="ct">
+    <li><span class="k">Email</span><a id="mail" href="mailto:vaidant.tyagi2007@gmail.com">vaidant.tyagi2007@gmail.com</a><button type="button" id="copy" data-v="vaidant.tyagi2007@gmail.com" aria-label="Copy email address"><span class="c1">Copy</span><span class="c2" aria-hidden="true">Copied</span></button></li>
+    <li><span class="k">Phone</span><a href="tel:+919654530152">+91 96545 30152</a></li>
+    <li><span class="k">LinkedIn</span><a href="https://www.linkedin.com/in/vaidant-tyagi/" target="_blank" rel="noopener">vaidant-tyagi</a></li>
+  </ul>
+  <button type="button" class="again" data-go="0">Watch it again</button>
+</section>
+
+<nav class="bar bot" aria-label="Projects"><div class="trk"><i class="fill"></i><button type="button" class="tk" data-s="1">Instagram</button><button type="button" class="tk" data-s="2">Code2Create</button><button type="button" class="tk" data-s="3">z0d1ak</button><button type="button" class="tk" data-s="4">OCS</button><button type="button" class="tk" data-s="5">OCS Design</button><button type="button" class="tk" data-s="6">ACM Connect</button><button type="button" class="tk" data-s="7">DSP</button><button type="button" class="tk" data-s="8">LOGS</button></div></nav>
+
+<div id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbt">
+  <div class="lbp">
+    <figure><img alt="" decoding="async"><figcaption><h3 id="lbt"></h3><p id="lbm"></p><a id="lba" href="#" target="_blank" rel="noopener" hidden>Watch it on Instagram</a></figcaption></figure>
+    <div class="lbc"><span id="lbn"><button type="button" id="lbp">Previous</button><button type="button" id="lbq">Next</button></span><button type="button" id="lbx">Close</button></div>
+  </div>
+</div>
+
+<main id="txt" tabindex="-1">
+  <div class="in">
+    <a class="x" href="#">Back to the film</a>
+    <h1>Vaidant Tyagi</h1>
+    <p>I design for ACM&#8209;VIT, mostly for events: the sign-up site and the Instagram posts around it.</p>
+    <p>I study computer science at VIT Vellore and I&#8217;m in the 3D area of ACM&#8209;VIT&#8217;s design team. I&#8217;m looking for a design or product internship.</p>
+    <section><h2>On ACM‑VIT’s Instagram</h2><p>Reels and posts that went out on the chapter’s account.</p><p>I made both z0d1ak reels on my own, from start to finish. I also designed the LOGS posts and the post for Dr. Mehdi Bahrami’s Distinguished Speaker session.</p><dl class="specs"><div><dt>Made</dt><dd>Two reels and the posts here</dd></div><div><dt>Where</dt><dd>ACM‑VIT’s Instagram</dd></div></dl><p class="watch"><a href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">Watch the teaser</a><a href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">Watch the wrap-up</a></p><ul><li>z0d1ak CTF teaser: Stone letters spelling z0d1ak on the seabed, with a turtle and a seahorse as two of the letters</li><li>z0d1ak CTF wrap-up: The z0d1ak CTF finals on stage at VIT, with the title on the hall screen</li><li>LOGS posts: Three LOGS blog posts as published on ACM-VIT&#x27;s Instagram</li><li>Distinguished Speaker posts: Three published posts for the Distinguished Speaker session with Dr. Mehdi Bahrami</li></ul></section><section><h2>Code2Create</h2><p>Hackathon by ACM and ACM‑W at graVITas’26, 6 to 8 September 2026.</p><p>I designed the RSVP site and every Instagram post and story for it.</p><p>It’s all set at night under a cherry tree, with falling petals and paper lanterns. The logo uses a blossom for the second “o” and a petal for the “e”. I kept the same scene on the site and on every post, so it all reads as one event.</p><dl class="specs"><div><dt>Role</dt><dd>RSVP site, every post and story</dd></div><div><dt>When</dt><dd>September 2026</dd></div></dl><ul><li>RSVP site: Code2Create website landing: a blossoming cherry tree at night, lanterns, the wordmark and a Register Now button</li><li>Teaser: Code2Create teaser story with the cherry tree</li><li>What is Code2Create?: Instagram post: What is Code2Create, framed between two cherry trees</li></ul></section><section><h2>z0d1ak CTF</h2><p>Capture-the-flag contest at graVITas’26.</p><p>I designed all of its Instagram posts and stories, and made both reels.</p><p>The theme is the bottom of the sea. In the logo, a turtle and a seahorse replace two of the letters. Each post puts its message on a sandy stone slab with sea life around it, so a headline, a prize or a row of sponsor logos all fit the same layout.</p><dl class="specs"><div><dt>Role</dt><dd>Every post and story, both reels</dd></div><div><dt>For</dt><dd>graVITas’26</dd></div></dl><ul><li>Competition structure: Instagram post: z0d1ak CTF Competition Structure</li><li>Prize sponsor: Post: prize sponsor Dataflow Security, with divers, a shark and a school of fish</li><li>Sponsors: Post: sponsors on the stone slab</li><li>More sponsors: Post: more sponsors on the stone slab</li><li>Sponsor teaser: Story: prize sponsor coming soon, with sharks and seahorses</li><li>Aftermovie: Aftermovie story: the sea surface with dolphins jumping</li></ul></section><section><h2>OCS 2027‑28</h2><p>Application site for ACM‑VIT’s next organizing committee. It’s still being built.</p><p>I designed the home page and the landing page.</p><p>The home page is a board game. The five domains are tiles along the top, events and projects run down the sides, and there are dice and a corner for meets. When you pick a tile, the board tilts toward it in 3D, the tile lights up in its domain’s colour and its card opens next to it.</p><dl class="specs"><div><dt>Role</dt><dd>Home and landing pages</dd></div><div><dt>When</dt><dd>Being built now</dd></div></dl><ul><li>The board: OCS home: a board-game layout with domain tiles along the top, projects and events down the sides, dice and a music player</li><li>Landed on Design: The board tilted in 3D toward the Design tile, with the Design card beside it</li><li>Landed on Events: The Events rail in 3D with a fan of event cards, Code2Create in front</li><li>Landed on FAQ: The FAQ tile in 3D with a deck of question cards, one pulled out to show its answer</li></ul></section><section><h2>OCS, the Design domain</h2><p>The part of the same site where people apply to the design team.</p><p>Each domain on the site has its own game. For Design I chose tangram, and I designed every page in the domain from the same seven pieces.</p><p>Applicants start on the welcome page, read the story and instructions, pick their areas, answer a few questions and book an interview.</p><dl class="specs"><div><dt>Role</dt><dd>The whole Design domain</dd></div><div><dt>Pages</dt><dd>Welcome to interview booking</dd></div></dl><ul><li>Welcome: Welcome To ACM&#x27;s DESIGN, with DESIGN spelled in tangram pieces</li><li>Landing page: DESIGN in tangram letters above the seven tangram pieces fitted together as one square</li><li>Areas of interest: Areas of interest page with a tangram camera for video editing</li><li>From landing to interview: The Design domain flow from landing to interview scheduler</li></ul></section><section><h2>ACM Connect</h2><p>An app for ACM‑VIT members to keep up with events, meetings and resources. 30 screens.</p><p>I designed screens across the app and proposed its look: stone-coloured paper, a serif font and old engravings of an hourglass, a key, a ticket, a pocket watch and a snow globe, linked by a dashed line. We tested it with members, they liked it, and it stayed.</p><p>Members sign in with their VIT registration number, so there’s no new account to make.</p><dl class="specs"><div><dt>Role</dt><dd>Screens across the app, and its look</dd></div><div><dt>Size</dt><dd>30 screens</dd></div></dl><ul><li>The final app: The final ACM Connect app grouped by flow</li><li>Splash: Splash screen</li><li>Log in: Log in screen</li><li>Finish your account: Finish your account screen</li><li>Events: Events screen</li><li>Calendar: Calendar screen</li><li>Error: Error screen with a snow globe</li><li>Engravings: Library of engraved objects used across the app</li></ul></section><section><h2>DSP 2026</h2><p>ACM Distinguished Speaker session with Dr. Mehdi Bahrami, online, 30 July 2026.</p><p>I designed the event site, which was live while the event ran.</p><p>The session was a one-hour workshop, “Building Advanced AI Applications and Agents in One Hour”. The site covers the session, the speaker and the event details on a dark wireframe background.</p><dl class="specs"><div><dt>Role</dt><dd>Event site and story</dd></div><div><dt>When</dt><dd>30 July 2026</dd></div></dl><ul><li>Event site: DSP session website: a dark wireframe mesh behind the workshop title</li><li>Join now: DSP story: ACM Distinguished Speaker Program, Join now</li></ul></section><section><h2>LOGS</h2><p>ACM‑VIT’s blog series. Members write long articles that get shared on Instagram and LinkedIn.</p><p>The e-reader was my idea. Each post shows the article’s title, author and link on an e-reader screen, for topics from Kolmogorov complexity to brain-computer interfaces.</p><p>I designed every post in the series and a matching LinkedIn banner for each of the six authors.</p><dl class="specs"><div><dt>Role</dt><dd>Every post and LinkedIn banner</dd></div><div><dt>Authors</dt><dd>Six</dd></div></dl><ul><li>LOGS post: LOGS post: an e-reader showing an article title, author and blog link</li></ul></section>
+    <section><h2>Contact</h2>
+      <p>I&#8217;m looking for a design or product internship. I also work in web development, machine learning and hardware, so I usually know how a design will get built.</p>
+      <p>Email: <a href="mailto:vaidant.tyagi2007@gmail.com">vaidant.tyagi2007@gmail.com</a><br>Phone: <a href="tel:+919654530152">+91 96545 30152</a><br>LinkedIn: <a href="https://www.linkedin.com/in/vaidant-tyagi/" target="_blank" rel="noopener">vaidant-tyagi</a></p>
+    </section>
+  </div>
+</main>
+
+<div id="track" aria-hidden="true"></div>
+<script type="application/json" id="data">{"scenes": [{"id": "screen", "nav": "Instagram", "title": "On ACM‑VIT’s Instagram", "credit": "Reels and posts that went out on the chapter’s account.", "text": ["I made both z0d1ak reels on my own, from start to finish. I also designed the LOGS posts and the post for Dr. Mehdi Bahrami’s Distinguished Speaker session."], "specs": [["Made", "Two reels and the posts here"], ["Where", "ACM‑VIT’s Instagram"]], "key": "reel1-a", "secs": ["reel2-a", "pub-dsp", "pub-logs"], "all": ["reel1-a", "reel2-a", "pub-logs", "pub-dsp"], "pal": ["#2a1830", "#0b0710", "#f3a5c4", "#8f6cf0"], "sw": []}, {"id": "c2c", "nav": "Code2Create", "title": "Code2Create", "credit": "Hackathon by ACM and ACM‑W at graVITas’26, 6 to 8 September 2026.", "text": ["I designed the RSVP site and every Instagram post and story for it.", "It’s all set at night under a cherry tree, with falling petals and paper lanterns. The logo uses a blossom for the second “o” and a petal for the “e”. I kept the same scene on the site and on every post, so it all reads as one event."], "specs": [["Role", "RSVP site, every post and story"], ["When", "September 2026"]], "key": "c2c-landing", "secs": ["c2c-teaser", "c2c-post"], "all": ["c2c-landing", "c2c-teaser", "c2c-post"], "pal": ["#3a1c2e", "#050304", "#E38AAB", "#B44E75"], "sw": ["#000000", "#49290D", "#6A4359", "#B44E75", "#E38AAB"]}, {"id": "zod", "nav": "z0d1ak", "title": "z0d1ak CTF", "credit": "Capture-the-flag contest at graVITas’26.", "text": ["I designed all of its Instagram posts and stories, and made both reels.", "The theme is the bottom of the sea. In the logo, a turtle and a seahorse replace two of the letters. Each post puts its message on a sandy stone slab with sea life around it, so a headline, a prize or a row of sponsor logos all fit the same layout."], "specs": [["Role", "Every post and story, both reels"], ["For", "graVITas’26"]], "key": "z-post7", "secs": ["z-post-prize", "z-story", "z-post-sponsors1", "z-aftermovie"], "all": ["z-post7", "z-post-prize", "z-post-sponsors1", "z-post-sponsors2", "z-story", "z-aftermovie"], "pal": ["#0a6a8f", "#001a3d", "#87C9E7", "#2395C7"], "sw": ["#002654", "#005A7D", "#2395C7", "#87C9E7", "#D6D1C6"]}, {"id": "ocs", "nav": "OCS", "title": "OCS 2027‑28", "credit": "Application site for ACM‑VIT’s next organizing committee. It’s still being built.", "text": ["I designed the home page and the landing page.", "The home page is a board game. The five domains are tiles along the top, events and projects run down the sides, and there are dice and a corner for meets. When you pick a tile, the board tilts toward it in 3D, the tile lights up in its domain’s colour and its card opens next to it."], "specs": [["Role", "Home and landing pages"], ["When", "Being built now"]], "key": "ocs-l-design", "secs": ["ocs-l-board", "ocs-l-events1", "ocs-l-faq2"], "all": ["ocs-l-board", "ocs-l-design", "ocs-l-events1", "ocs-l-faq2"], "pal": ["#5a5046", "#1a1612", "#f2c14e", "#e5533d"], "sw": []}, {"id": "ocsd", "nav": "OCS Design", "title": "OCS, the Design domain", "credit": "The part of the same site where people apply to the design team.", "text": ["Each domain on the site has its own game. For Design I chose tangram, and I designed every page in the domain from the same seven pieces.", "Applicants start on the welcome page, read the story and instructions, pick their areas, answer a few questions and book an interview."], "specs": [["Role", "The whole Design domain"], ["Pages", "Welcome to interview booking"]], "key": "ocs-design-welcome", "secs": ["ocs-design-landing", "ocs-design-aoi", "ocs-design-flow"], "all": ["ocs-design-welcome", "ocs-design-landing", "ocs-design-aoi", "ocs-design-flow"], "pal": ["#6a2628", "#1e0a0b", "#FF793E", "#F0A3C2"], "sw": ["#501E20", "#FF793E", "#F0A3C2", "#5AA635", "#FFD82E"]}, {"id": "acm", "nav": "ACM Connect", "title": "ACM Connect", "credit": "An app for ACM‑VIT members to keep up with events, meetings and resources. 30 screens.", "text": ["I designed screens across the app and proposed its look: stone-coloured paper, a serif font and old engravings of an hourglass, a key, a ticket, a pocket watch and a snow globe, linked by a dashed line. We tested it with members, they liked it, and it stayed.", "Members sign in with their VIT registration number, so there’s no new account to make."], "specs": [["Role", "Screens across the app, and its look"], ["Size", "30 screens"]], "key": "acm-final-system-overview", "secs": ["acm-splash", "acm-events", "acm-login", "acm-calendar"], "all": ["acm-final-system-overview", "acm-splash", "acm-login", "acm-signup", "acm-events", "acm-calendar", "acm-error", "acm-engraving-library"], "pal": ["#5d5a50", "#1c1a18", "#DDD9C8", "#979488"], "sw": ["#22201E", "#555248", "#979488", "#C4C4B6", "#DDD9C8"]}, {"id": "dsp", "nav": "DSP", "title": "DSP 2026", "credit": "ACM Distinguished Speaker session with Dr. Mehdi Bahrami, online, 30 July 2026.", "text": ["I designed the event site, which was live while the event ran.", "The session was a one-hour workshop, “Building Advanced AI Applications and Agents in One Hour”. The site covers the session, the speaker and the event details on a dark wireframe background."], "specs": [["Role", "Event site and story"], ["When", "30 July 2026"]], "key": "dsp-landing", "secs": ["dsp-story"], "all": ["dsp-landing", "dsp-story"], "pal": ["#2b3b42", "#020304", "#CECFCF", "#6F8197"], "sw": ["#000000", "#27201C", "#334349", "#6F8197", "#CECFCF"]}, {"id": "logs", "nav": "LOGS", "title": "LOGS", "credit": "ACM‑VIT’s blog series. Members write long articles that get shared on Instagram and LinkedIn.", "text": ["The e-reader was my idea. Each post shows the article’s title, author and link on an e-reader screen, for topics from Kolmogorov complexity to brain-computer interfaces.", "I designed every post in the series and a matching LinkedIn banner for each of the six authors."], "specs": [["Role", "Every post and LinkedIn banner"], ["Authors", "Six"]], "key": "logs-jiya", "secs": [], "all": ["logs-jiya"], "pal": ["#24342a", "#070b08", "#FFFFFF", "#80716A"], "sw": ["#172119", "#414141", "#80716A", "#B5ADA7", "#FFFFFF"]}], "works": {"reel1-a": {"t": "z0d1ak CTF teaser", "m": "Instagram reel, plays on Instagram", "a": "Stone letters spelling z0d1ak on the seabed, with a turtle and a seahorse as two of the letters", "h": "https://www.instagram.com/reel/DbtSFvFS3mr/", "w": 1106, "h2": 586}, "reel2-a": {"t": "z0d1ak CTF wrap-up", "m": "Instagram reel, plays on Instagram", "a": "The z0d1ak CTF finals on stage at VIT, with the title on the hall screen", "h": "https://www.instagram.com/reel/De9rYEhSb7f/", "w": 1106, "h2": 586}, "pub-logs": {"t": "LOGS posts", "m": "On the feed, as published", "a": "Three LOGS blog posts as published on ACM-VIT's Instagram", "h": null, "w": 1772, "h2": 781}, "pub-dsp": {"t": "Distinguished Speaker posts", "m": "On the feed, as published", "a": "Three published posts for the Distinguished Speaker session with Dr. Mehdi Bahrami", "h": null, "w": 1698, "h2": 792}, "c2c-landing": {"t": "RSVP site", "m": "Landing page, designed in Figma", "a": "Code2Create website landing: a blossoming cherry tree at night, lanterns, the wordmark and a Register Now button", "h": null, "w": 1280, "h2": 832}, "c2c-teaser": {"t": "Teaser", "m": "Instagram story", "a": "Code2Create teaser story with the cherry tree", "h": null, "w": 635, "h2": 1200}, "c2c-post": {"t": "What is Code2Create?", "m": "Instagram post", "a": "Instagram post: What is Code2Create, framed between two cherry trees", "h": null, "w": 864, "h2": 1080}, "z-post7": {"t": "Competition structure", "m": "Instagram post", "a": "Instagram post: z0d1ak CTF Competition Structure", "h": null, "w": 864, "h2": 1080}, "z-post-prize": {"t": "Prize sponsor", "m": "Instagram post", "a": "Post: prize sponsor Dataflow Security, with divers, a shark and a school of fish", "h": null, "w": 720, "h2": 900}, "z-post-sponsors1": {"t": "Sponsors", "m": "Instagram post", "a": "Post: sponsors on the stone slab", "h": null, "w": 720, "h2": 900}, "z-post-sponsors2": {"t": "More sponsors", "m": "Instagram post", "a": "Post: more sponsors on the stone slab", "h": null, "w": 720, "h2": 900}, "z-story": {"t": "Sponsor teaser", "m": "Instagram story", "a": "Story: prize sponsor coming soon, with sharks and seahorses", "h": null, "w": 635, "h2": 1200}, "z-aftermovie": {"t": "Aftermovie", "m": "Instagram story", "a": "Aftermovie story: the sea surface with dolphins jumping", "h": null, "w": 476, "h2": 900}, "ocs-l-board": {"t": "The board", "m": "Home page, before anyone rolls", "a": "OCS home: a board-game layout with domain tiles along the top, projects and events down the sides, dice and a music player", "h": null, "w": 1440, "h2": 1024}, "ocs-l-design": {"t": "Landed on Design", "m": "Home page, tilted toward the tile", "a": "The board tilted in 3D toward the Design tile, with the Design card beside it", "h": null, "w": 1600, "h2": 1130}, "ocs-l-events1": {"t": "Landed on Events", "m": "Home page, tilted toward the tile", "a": "The Events rail in 3D with a fan of event cards, Code2Create in front", "h": null, "w": 1600, "h2": 1130}, "ocs-l-faq2": {"t": "Landed on FAQ", "m": "Home page, tilted toward the tile", "a": "The FAQ tile in 3D with a deck of question cards, one pulled out to show its answer", "h": null, "w": 1600, "h2": 1130}, "ocs-design-welcome": {"t": "Welcome", "m": "Figma frame", "a": "Welcome To ACM's DESIGN, with DESIGN spelled in tangram pieces", "h": null, "w": 1440, "h2": 1024}, "ocs-design-landing": {"t": "Landing page", "m": "Figma frame", "a": "DESIGN in tangram letters above the seven tangram pieces fitted together as one square", "h": null, "w": 1440, "h2": 1024}, "ocs-design-aoi": {"t": "Areas of interest", "m": "Figma frame", "a": "Areas of interest page with a tangram camera for video editing", "h": null, "w": 1440, "h2": 1024}, "ocs-design-flow": {"t": "From landing to interview", "m": "The applicant flow, start to finish", "a": "The Design domain flow from landing to interview scheduler", "h": null, "w": 1600, "h2": 625}, "acm-final-system-overview": {"t": "The final app", "m": "Every screen, grouped by flow", "a": "The final ACM Connect app grouped by flow", "h": null, "w": 1600, "h2": 726}, "acm-splash": {"t": "Splash", "m": "App screen", "a": "Splash screen", "h": null, "w": 393, "h2": 852}, "acm-login": {"t": "Log in", "m": "App screen", "a": "Log in screen", "h": null, "w": 393, "h2": 852}, "acm-signup": {"t": "Finish your account", "m": "App screen", "a": "Finish your account screen", "h": null, "w": 393, "h2": 852}, "acm-events": {"t": "Events", "m": "App screen", "a": "Events screen", "h": null, "w": 381, "h2": 830}, "acm-calendar": {"t": "Calendar", "m": "App screen", "a": "Calendar screen", "h": null, "w": 393, "h2": 852}, "acm-error": {"t": "Error", "m": "App screen", "a": "Error screen with a snow globe", "h": null, "w": 393, "h2": 852}, "acm-engraving-library": {"t": "Engravings", "m": "The library of objects used across the app", "a": "Library of engraved objects used across the app", "h": null, "w": 1400, "h2": 588}, "dsp-landing": {"t": "Event site", "m": "Landing page, designed in Figma", "a": "DSP session website: a dark wireframe mesh behind the workshop title", "h": null, "w": 1440, "h2": 1024}, "dsp-story": {"t": "Join now", "m": "Instagram story", "a": "DSP story: ACM Distinguished Speaker Program, Join now", "h": null, "w": 675, "h2": 1200}, "logs-jiya": {"t": "LOGS post", "m": "Instagram post", "a": "LOGS post: an e-reader showing an article title, author and blog link", "h": null, "w": 960, "h2": 1200}}, "pal": {"intro": ["#17161a", "#060607", "#f2f2f2", "#8f8f95"], "end": ["#141317", "#030304", "#f2f2f2", "#8f8f95"]}}</script>
+<script type="module" src="film.js"></script>
+<script>setTimeout(function(){var h=document.documentElement;if(!h.classList.contains('gl'))h.classList.add('nogl');},10000);</script>
+</body>
+</html>
