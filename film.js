@@ -1348,7 +1348,7 @@ function main() {
       P.upd(RM.matches ? 0 : TP, h, pin);
     }
     // ACM Connect's stone wall stands between it and DSP, so it fades as the camera leaves and the globe can be seen
-    if (PROPS[6] && PROPS[6].g) { const op = 1 - smooth(0.04, 0.3, io(6, tl)[1]); PROPS[6].g.material.opacity = op; PROPS[6].g.visible = op > 0.01; }
+    if (PROPS[6] && PROPS[6].g) { const op = 1 - smooth(0.04, 0.3, io(6, tl)[1]); PROPS[6].g.material.opacity = op; const [pi6, po6] = io(6, tl); PROPS[6].g.visible = pi6 > 0.02 && po6 < 0.98 && op > 0.01; }
     if (PROPS[3] && PROPS[3].floor) { const [pi3, po3] = io(3, tl), op = smooth(0.6, 0.92, pi3) * (1 - smooth(0.06, 0.34, po3)); PROPS[3].floor.material.opacity = op; PROPS[3].floor.visible = op > 0.01; }
 
     // particles
