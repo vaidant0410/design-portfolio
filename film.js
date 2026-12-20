@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
-import * as SH from './shaders.js';
+import * as SH from './shaders.js?v=b8516da4';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -79,7 +79,7 @@ const TRN = [
   { mode: 2, pat: 1, shape: 'board', cam: 'plateau' },
   { mode: 2, pat: 4, shape: 'tangram', cam: 'plateau' },
   { mode: 2, pat: 3, shape: 'phone', cam: 'plateau' },
-  { mode: 2, pat: 2, tunnel: true, cam: 'tunnel', lens: 0.55 },
+  { mode: 2, pat: 2, shape: 'globe', cam: 'plateau', lens: 0.4 },
   { mode: 2, pat: 0, shape: 'type', cam: 'plateau' },
   { mode: 4, pat: 0, cam: 'pullback' },
 ];
@@ -137,7 +137,7 @@ function main() {
   function tex(k) {
     if (TEX[k]) return TEX[k];
     const isKey = SC.some(s => s.key === k);
-    const t = loader.load('i/' + k + '.webp', () => {
+    const t = loader.load('i/' + k + '.webp' + (DATA.works[k] && DATA.works[k].v ? '?v=' + DATA.works[k].v : ''), () => {
       t.userData.ready = true;
       try { renderer.initTexture(t); } catch (e) { /* uploads on first use instead */ }
       (users[k] || []).forEach(m => { m.uniforms.uReady.value = 1; });
@@ -308,16 +308,26 @@ function main() {
       P7.forEach(poly => { const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length; g.beginPath(); poly.forEach(([x, y], j) => { const X = o + (cx + (x - cx) * 0.93) * k, Y = o + (cy + (y - cy) * 0.93) * k; j ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); });
     }, 52);
     SHAPE.phone = sampleShape((g, S) => {
-      const w = S * 0.42, h = S * 0.86, x = (S - w) / 2, y = (S - h) / 2;
-      g.lineWidth = 16; rr(g, x, y, w, h, 56); g.stroke();
-      g.lineWidth = 8; rr(g, x + w * 0.36, y + 26, w * 0.28, 22, 11); g.fill();
-      const ix = x + 34, iw = w - 68; let cy = y + 90;
-      g.fillRect(ix, cy, iw * 0.55, 26); cy += 56;
-      rr(g, ix, cy, iw, h * 0.3, 18); g.stroke(); g.beginPath(); g.moveTo(ix + 10, cy + 10); g.lineTo(ix + iw - 10, cy + h * 0.3 - 10); g.moveTo(ix + iw - 10, cy + 10); g.lineTo(ix + 10, cy + h * 0.3 - 10); g.stroke();
-      cy += h * 0.3 + 40;
-      [1, 0.86, 0.94, 0.6].forEach(f => { g.fillRect(ix, cy, iw * f, 14); cy += 34; });
-      cy += 16; rr(g, ix, cy, iw, 70, 14); g.stroke(); g.fillRect(ix + iw * 0.3, cy + 29, iw * 0.4, 12);
+      const w = S * 0.46, h = S * 0.88, x = (S - w) / 2, y = (S - h) / 2, bz = S * 0.035;
+      rr(g, x, y, w, h, S * 0.08); g.fill();
+      g.globalCompositeOperation = 'destination-out';
+      const sx = x + bz, sy = y + bz * 2.2, sw = w - 2 * bz, sh = h - bz * 3.6; rr(g, sx, sy, sw, sh, S * 0.05); g.fill();
+      g.globalCompositeOperation = 'source-over';
+      const ix = sx + sw * 0.1, iw = sw * 0.8; let cy = sy + sh * 0.07;
+      g.fillRect(ix, cy, iw * 0.5, sh * 0.05); cy += sh * 0.1;
+      rr(g, ix, cy, iw, sh * 0.28, S * 0.02); g.fill(); cy += sh * 0.33;
+      [1, 0.82, 0.92, 0.6].forEach(f => { g.fillRect(ix, cy, iw * f, sh * 0.035); cy += sh * 0.07; });
+      cy += sh * 0.03; rr(g, ix, cy, iw, sh * 0.1, S * 0.02); g.fill();
     }, 53);
+    // DSP: a globe, since the session was online for anyone anywhere. Lines of latitude and longitude are cut out of a solid disc
+    SHAPE.globe = sampleShape((g, S) => {
+      const R = S * 0.42; g.save(); g.translate(S / 2, S / 2);
+      g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
+      g.globalCompositeOperation = 'destination-out'; g.lineWidth = S * 0.018;
+      for (let i = -2; i <= 2; i++) { const yy = i * R * 0.36, rx = Math.sqrt(Math.max(0, R * R - yy * yy)); g.beginPath(); g.ellipse(0, yy, rx, rx * 0.16, 0, 0, Math.PI * 2); g.stroke(); }
+      for (let i = 1; i <= 3; i++) { g.beginPath(); g.ellipse(0, 0, R * i / 4, R, 0, 0, Math.PI * 2); g.stroke(); }
+      g.globalCompositeOperation = 'source-over'; g.restore();
+    }, 57);
     // Code2Create: the cherry blossom from its logo, five notched petals round an open centre
     SHAPE.blossom = sampleShape((g, S) => {
       g.save(); g.translate(S / 2, S / 2);
@@ -526,7 +536,7 @@ function main() {
   // ACM Connect: a stone wall with the app's engravings pressed into it
   {
     const et = loader.load('i/x-engravings.webp'); et.wrapS = et.wrapT = THREE.RepeatWrapping; et.repeat.set(3, 2.2);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(56, 34), std('#77746a', { roughness: 0.96, bumpMap: et, bumpScale: 7 }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(56, 34), std('#77746a', { roughness: 0.96, bumpMap: et, bumpScale: 7, transparent: true }));
     wall.position.set(0, 0, -6);
     G[6].add(wall);
     PROPS[6] = { g: wall, upd() {} };
@@ -1171,7 +1181,7 @@ function main() {
   // ---------- lightbox ----------
   const lb = $('#lb'), lbImg = $('#lb img'), lbT = $('#lbt'), lbM = $('#lbm'), lbA = $('#lba'), lbN = $('#lbn');
   let lbList = [], lbI = 0, lbBack = null, lbTimer = 0;
-  function lbShow() { const k = lbList[lbI], w = DATA.works[k]; lbImg.src = 'i/' + k + '.webp'; lbImg.alt = w.a; lbImg.width = w.w; lbImg.height = w.h2; lbT.textContent = w.t; lbM.textContent = w.m; if (w.h) { lbA.href = w.h; lbA.hidden = false; } else lbA.hidden = true; lbN.hidden = lbList.length < 2; }
+  function lbShow() { const k = lbList[lbI], w = DATA.works[k]; lbImg.src = 'i/' + k + '.webp' + (w.v ? '?v=' + w.v : ''); lbImg.alt = w.a; lbImg.width = w.w; lbImg.height = w.h2; lbT.textContent = w.t; lbM.textContent = w.m; if (w.h) { lbA.href = w.h; lbA.hidden = false; } else lbA.hidden = true; lbN.hidden = lbList.length < 2; }
   function openLB(k, s, x, y) {
     clearTimeout(lbTimer); lbList = SC[s - 1].order; lbI = Math.max(0, lbList.indexOf(k)); lbBack = document.activeElement; lbShow();
     lb.style.setProperty('--ox', (x ?? W / 2) + 'px'); lb.style.setProperty('--oy', (y ?? H / 2) + 'px');
@@ -1337,6 +1347,8 @@ function main() {
       const h = g.type === 'hold' && g.s === s ? p : pin < 1 ? 0 : 1;
       P.upd(RM.matches ? 0 : TP, h, pin);
     }
+    // ACM Connect's stone wall stands between it and DSP, so it fades as the camera leaves and the globe can be seen
+    if (PROPS[6] && PROPS[6].g) { const op = 1 - smooth(0.04, 0.3, io(6, tl)[1]); PROPS[6].g.material.opacity = op; PROPS[6].g.visible = op > 0.01; }
     if (PROPS[3] && PROPS[3].floor) { const [pi3, po3] = io(3, tl), op = smooth(0.6, 0.92, pi3) * (1 - smooth(0.06, 0.34, po3)); PROPS[3].floor.material.opacity = op; PROPS[3].floor.visible = op > 0.01; }
 
     // particles

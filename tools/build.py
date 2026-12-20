@@ -39,7 +39,8 @@ for r in R:
     for row in r['rows']:
         for k,wt,t,m,a,h in row:
             w,hh=Image.open(OUT+'i/'+k+'.webp').size
-            works[k]=dict(t=un(t),m=un(m),a=un(a),h=h,w=w,h2=hh)
+            import hashlib; v=hashlib.sha1(open(OUT+'i/'+k+'.webp','rb').read()).hexdigest()[:8]
+            works[k]=dict(t=un(t),m=un(m),a=un(a),h=h,w=w,h2=hh,v=v)
 if 'z-aftermovie' in works: works['z-aftermovie'].update(t='Aftermovie', m='A frame from the aftermovie reel', a='Aftermovie frame: total prize pool of 18,000+ USD, with photos of the winning teams on stage')
 scenes=[]
 for r in R:
@@ -65,7 +66,7 @@ for i,s in enumerate(scenes):
     cs='<div class="cs"><span class="lbl">Contrast</span>'+wc+'</div>'
     if s['sw']:
         cs='<div class="cs"><span class="lbl">Colour styles</span><ul>'+''.join(f'<li><span class="swc" style="background:{c}"></span><code>{c.upper()}</code></li>' for c in s['sw'])+'</ul>'+wc+'</div>'
-    thumbs='<div class="thumbs" role="group" aria-label="Pieces">'+''.join(f'<button type="button" class="th" data-k="{k}" data-i="{i}" aria-label="{esc(works[k]["t"])}"><img src="i/{k}.webp" alt="" loading="lazy" decoding="async" width="{works[k]["w"]}" height="{works[k]["h2"]}"><i class="pp"></i></button>' for i,k in enumerate(s['order']))+'</div>' if len(s['order'])>1 else ''
+    thumbs='<div class="thumbs" role="group" aria-label="Pieces">'+''.join(f'<button type="button" class="th" data-k="{k}" data-i="{i}" aria-label="{esc(works[k]["t"])}"><img src="i/{k}.webp?v={works[k]["v"]}" alt="" loading="lazy" decoding="async" width="{works[k]["w"]}" height="{works[k]["h2"]}"><i class="pp"></i></button>' for i,k in enumerate(s['order']))+'</div>' if len(s['order'])>1 else ''
     t=esc(s['title'])
     caps+=f'''
 <section class="cap" data-s="{i+1}" aria-label="{t}">
@@ -79,8 +80,13 @@ for i,s in enumerate(scenes):
 NAVB=''.join(f'<button type="button" class="tk" data-s="{i+1}">{esc(s["nav"])}</button>' for i,s in enumerate(scenes))
 IDX=''.join(f'<li><button type="button" data-s="{i+1}"><span class="n">{esc(s["nav"])}</span><span class="d">{esc(s["specs"][0][1])}</span></button></li>' for i,s in enumerate(scenes))
 tpl=open(OUT+'tools/template.html').read()
+import hashlib, re as _re
+_sh=hashlib.sha1(open(OUT+'shaders.js','rb').read()).hexdigest()[:8]
+_f=open(OUT+'film.js').read(); _f2=_re.sub(r"import \* as SH from './shaders\.js(\?v=[0-9a-f]+)?';", "import * as SH from './shaders.js?v="+_sh+"';", _f, count=1)
+if _f2!=_f: open(OUT+'film.js','w').write(_f2)
+FV=hashlib.sha1(_f2.encode()).hexdigest()[:8]
 out=(tpl.replace('%%CAPS%%',caps).replace('%%TXT%%',txt).replace('%%NAVB%%',NAVB).replace('%%IDX%%',IDX)
-     .replace('%%E%%',E).replace('%%DATA%%',json.dumps(data,ensure_ascii=False).replace('</','<\\/')))
+     .replace('%%E%%',E).replace('%%FV%%',FV).replace('%%DATA%%',json.dumps(data,ensure_ascii=False).replace('</','<\\/')))
 assert '%%' not in out
 open(OUT+'index.html','w').write(out)
 print(len(out))
