@@ -76,8 +76,8 @@ const TRN = [
   { mode: 0, pat: 0 },
   { mode: 1, pat: 2, roll: 0.55 },
   { mode: 3, pat: 3, cam: 'dip', crt: true },
-  { mode: 2, pat: 1, shape: 'board', cam: 'plateau' },
-  { mode: 2, pat: 4, shape: 'tangram', cam: 'plateau' },
+  { mode: 1, pat: 4, roll: -0.45 },
+  { mode: 0, pat: 1 },
   { mode: 2, pat: 3, shape: 'phone', cam: 'plateau' },
   { mode: 2, pat: 2, tunnel: true, cam: 'tunnel', lens: 0.55 },
   { mode: 2, pat: 0, shape: 'type', cam: 'plateau' },
@@ -150,7 +150,7 @@ function main() {
   // the mount behind each screen: a lighter surface than the sky, so the screen stands off its set
   const matCol = si => { const t = PAL[si][0]; return ok2lin([Math.min(0.62, t[0] + 0.13), t[1] * 0.7, t[2] * 0.7]); };
   SC.forEach(s => tex(s.key));
-  SC.forEach(s => s.all.forEach(tex));
+  SC.forEach(s => s.order.forEach(tex));
 
   // ---------- screens ----------
   const unit = new THREE.PlaneGeometry(1, 1);
