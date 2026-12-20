@@ -825,9 +825,22 @@ function main() {
     BADGE.rotation.set(0, 0, CARD.th); HANG.rotation.set(clamp(-CARD.tv * 0.04, -0.03, 0.03), CARD.yaw, 0);
     // it is lowered in on its strap as the end card arrives
     const k = still ? 1 : smooth(0, 0.95, pin), drop = (1 - k) * (1 - k) * CARD.box.sh * 0.9;
-    BADGE.position.set(CARD.P0.x, CARD.P0.y + drop, CARD.P0.z);
+    // rubber band: pull past the end of the page and the card stretches down on its strap, then springs back on release
+    const RB = CARD.rb || (CARD.rb = { raw: 0, v: 0, t: -9 });
+    if (still || !BADGE.visible) { RB.raw = RB.v = 0; }
+    else if (T - RB.t > 0.12) { const h = Math.min(dt, 1 / 30); for (let i = 0; i < 2; i++) { RB.v += (-70 * RB.raw - 9 * RB.v) * h / 2; RB.raw += RB.v * h / 2; } if (Math.abs(RB.raw) < 0.05 && Math.abs(RB.v) < 0.5) RB.raw = RB.v = 0; }
+    const pull = RB.raw > 0 ? CARD.box.sh * 0.16 * (1 - Math.exp(-RB.raw / 260)) : RB.raw * CARD.box.sh * 0.0006;
+    BADGE.position.set(CARD.P0.x, CARD.P0.y + drop - pull, CARD.P0.z);
     if (CARD.holo) CARD.holo.offset.x = CARD.yaw * 1.6 + CARD.th * 3;
     BADGE.updateMatrixWorld(true);
+  }
+  { // pulling past the bottom of the page (wheel or finger) feeds the rubber band
+    const atEnd = () => window.scrollY >= document.documentElement.scrollHeight - innerHeight - 2;
+    const feed = d => { if (!BADGE.visible || RM.matches) return; const RB = CARD.rb || (CARD.rb = { raw: 0, v: 0, t: -9 }); RB.raw = Math.min(900, RB.raw + d); RB.v = 0; RB.t = T; };
+    window.addEventListener('wheel', e => { if (e.deltaY > 0 && atEnd()) feed(Math.min(80, e.deltaY) * 0.6); }, { passive: true });
+    let ty = null; window.addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+    window.addEventListener('touchmove', e => { if (ty == null) return; const y = e.touches[0].clientY, d = ty - y; ty = y; if (d > 0 && atEnd()) feed(d); }, { passive: true });
+    window.addEventListener('touchend', () => { ty = null; if (CARD.rb) CARD.rb.t = -9; }, { passive: true });
   }
   // the engraved globe sits in a free corner of the DSP frame, partly behind the screen
   const GLB = { key: '' };
@@ -963,15 +976,15 @@ function main() {
   function goPiece(s, i, manual) {
     const P = PLAY[s], n = PCS[s].length; if (n < 2) return; i = ((i % n) + n) % n; if (i === P.cur && !manual) return;
     const wrap = Math.abs(i - P.cur) > 1 && !manual;
-    P.from = wrap ? i : P.f; P.cur = i; P.gs = T; P.t0 = T + (manual ? 2.5 : 0);
+    P.from = wrap ? i : P.f; P.cur = i; P.gs = T; P.t0 = T + (manual ? 2.5 : 0); P.man = !!manual;
     if (wrap) P.f = i;
   }
   // the camera's glide between pieces; runs whenever the project is on either end of the camera
   function glide(s) {
     const P = PLAY[s]; if (!P) return 1;
     if (RM.matches) { P.f = P.cur; return 1; }
-    const len = Math.min(2.4, 1.3 + 0.28 * Math.abs(P.cur - P.from));
-    const k = clamp((T - P.gs) / len); P.f = lerp(P.from, P.cur, ease3(k)); P.len = len; return k;
+    const len = P.man ? Math.min(1.1, 0.75 + 0.12 * Math.abs(P.cur - P.from)) : Math.min(2.4, 1.3 + 0.28 * Math.abs(P.cur - P.from));
+    const k = clamp((T - P.gs) / len); P.f = lerp(P.from, P.cur, ease3(k)); P.len = len; P.k = k; P.dir = Math.sign(P.cur - P.from); return k;
   }
   function play(s, dt) {
     const P = PLAY[s], n = PCS[s].length; if (n < 2) return;
@@ -991,6 +1004,7 @@ function main() {
     const A = P.pc[a], B = P.pc[b];
     tmpL.lerpVectors(A.target, B.target, t); const d = lerp(A.d, B.d, t);
     out.copy(tmpL); out.z += d * (1 + 0.16 * Math.sin(Math.PI * t) * m);
+    { const PP = PLAY[i]; if (PP && PP.dir && PP.k < 1) { const k = PP.k, wind = k < 0.18 ? -Math.sin(Math.PI * k / 0.18) : 0, over = k > 0.78 ? Math.sin(Math.PI * (k - 0.78) / 0.22) * 0.7 : 0; out.x += PP.dir * (wind + over) * d * 0.012 * m; } }
     out.x += 0.1 * Math.sin(h * Math.PI * 2) * m;
     if (lk) lk.copy(tmpL);
     return out;
@@ -1155,6 +1169,7 @@ function main() {
   ticks.forEach(b => { const s = +b.dataset.s; b.style.left = (stopT(s) / TOTAL * 100) + '%'; b.addEventListener('click', () => goTo(s)); });
   $$('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); goTo(+b.dataset.go); closeIdx(); }));
   const idx = $('#idx'), idxb = $('#idxb');
+  $$('li', idx).forEach((li, i) => li.style.setProperty('--i', i));
   function closeIdx() { if (!idx.hidden) { const had = idx.contains(document.activeElement); idx.hidden = true; idxb.setAttribute('aria-expanded', 'false'); if (had) idxb.focus(); } }
   idxb.addEventListener('click', () => { const o = idx.hidden; idx.hidden = !o; idxb.setAttribute('aria-expanded', String(o)); if (o) $('button', idx).focus(); });
   $$('#idx button').forEach(b => b.addEventListener('click', () => { goTo(+b.dataset.s); closeIdx(); }));
@@ -1379,7 +1394,7 @@ function main() {
     lb.style.setProperty('--ox', (x ?? W / 2) + 'px'); lb.style.setProperty('--oy', (y ?? H / 2) + 'px');
     lb.hidden = false; requestAnimationFrame(() => lb.classList.add('on')); root.classList.add('lbo'); $('#lbx').focus();
   }
-  function closeLB() { if (lb.hidden) return; lb.classList.remove('on'); root.classList.remove('lbo'); lbTimer = setTimeout(() => { lb.hidden = true; }, RM.matches ? 0 : 420); if (lbBack && lbBack.focus) lbBack.focus(); }
+  function closeLB() { if (lb.hidden) return; lb.classList.remove('on'); root.classList.remove('lbo'); lbTimer = setTimeout(() => { lb.hidden = true; }, RM.matches ? 0 : 300); if (lbBack && lbBack.focus) lbBack.focus(); }
   $('#lbx').addEventListener('click', closeLB);
   lb.addEventListener('click', e => { if (e.target === lb) closeLB(); });
   $('#lbp').addEventListener('click', () => { lbI = (lbI + lbList.length - 1) % lbList.length; lbShow(); });
@@ -1392,7 +1407,7 @@ function main() {
   canvas.addEventListener('touchstart', e => { tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; }, { passive: true });
   canvas.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0, dy = e.changedTouches[0].clientY - ty0; tx0 = null; if (state.cap >= 1 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) goPiece(state.cap, PLAY[state.cap].cur + (dx < 0 ? 1 : -1), true); }, { passive: true });
   window.addEventListener('wheel', e => { if (lb.hidden && !(e.target.closest && e.target.closest('.thumbs')) && state.cap >= 1 && PCS[state.cap].length > 1 && Math.abs(e.deltaX) > 30 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5 && T - (state.wx || 0) > 0.6) { state.wx = T; goPiece(state.cap, PLAY[state.cap].cur + (e.deltaX > 0 ? 1 : -1), true); } }, { passive: true });
-  $$('.allp').forEach(b => b.addEventListener('click', () => { const s = +b.closest('.cap').dataset.s; openLB(PCS[s][PLAY[s].cur].userData.k, s); }));
+  $$('.allp').forEach(b => b.addEventListener('click', () => { const s = +b.closest('.cap').dataset.s, r = b.getBoundingClientRect(); openLB(PCS[s][PLAY[s].cur].userData.k, s, r.left + r.width / 2, r.top + r.height / 2); }));
 
   // pick a screen with the pointer
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1491,7 +1506,7 @@ function main() {
   function trap(e) { const f = $$('button:not([hidden]),a[href]:not([hidden])', lb).filter(x => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement); if (i === -1) { e.preventDefault(); f[0].focus(); return; } if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
 
   // contact copy
-  const cp = $('#copy'); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(cp.dataset.v); } catch (e) { const r = document.createRange(); r.selectNodeContents($('#mail')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } cp.classList.add('done'); setTimeout(() => cp.classList.remove('done'), 1800); });
+  const cp = $('#copy'); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(cp.dataset.v); } catch (e) { const r = document.createRange(); r.selectNodeContents($('#mail')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } cp.classList.add('done'); const ml = $('#mail'); if (ml) { ml.classList.remove('flash'); void ml.offsetWidth; ml.classList.add('flash'); } setTimeout(() => cp.classList.remove('done'), 1800); });
 
   function ready() { root.classList.add('ready'); }
   if (document.fonts && document.fonts.load) {

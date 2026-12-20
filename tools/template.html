@@ -257,7 +257,7 @@ html.lbo #grid,html.lbo #gridk,html.reader #grid,html.reader #gridk{visibility:h
 .rl-l{scale:0 1}
 #end.on .rl{scale:1}
 #copy{position:relative;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg2);width:5.6em;height:1.5em;text-align:left;font-stretch:85%}
-#copy span{position:absolute;left:0;top:0;transition:filter .35s,opacity .35s}
+#copy span{position:absolute;left:0;top:0;transition:filter .2s,opacity .2s}
 #copy .c1{filter:blur(0)}
 #copy .c2,#copy.done .c1{opacity:0;filter:blur(4px)}
 #copy.done .c2{opacity:1;filter:blur(0)}
@@ -282,7 +282,7 @@ html.lbo #grid,html.lbo #gridk,html.reader #grid,html.reader #gridk{visibility:h
 #idx .d{font-size:13px;color:var(--fg2)}
 
 /* lightbox: opens like an iris from where you clicked */
-#lb{position:fixed;inset:0;z-index:10;background:oklch(9% 0.006 280);display:flex;align-items:center;justify-content:center;padding:calc(var(--bar) + 8px) 20px 20px;clip-path:circle(0 at var(--ox,50%) var(--oy,50%));transition:clip-path .55s var(--ease)}
+#lb{position:fixed;inset:0;z-index:10;background:oklch(9% 0.006 280);display:flex;align-items:center;justify-content:center;padding:calc(var(--bar) + 8px) 20px 20px;clip-path:circle(0 at var(--ox,50%) var(--oy,50%));transition:clip-path .28s var(--ease)}
 #lb.on{clip-path:circle(150% at var(--ox,50%) var(--oy,50%))}
 .lbp{display:flex;flex-direction:column;gap:12px;max-width:min(1200px,100%);max-height:100%}
 #lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0}
@@ -383,6 +383,35 @@ h1,h2,h3,.ttl,#lbt{text-wrap:balance}
 .notes dl{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0}
 .ct .k,.notes dt{text-transform:none;letter-spacing:0;font-size:12.5px;font-stretch:100%}
 @media (prefers-reduced-motion:reduce){.cap.on .riso .m>span.b{transition:none!important}}
+
+/* motion and interaction: UI motion stays under 300ms, things grow from where they were opened, and small targets
+   get a bigger hit area. The film itself is scrubbed by scroll, so its pace is yours. */
+.cue span{transition-duration:.25s}
+#chip,#cmt .pin,#cmt .bub,.rd,.rda,.rdr{transition-duration:.25s}
+#chip.small{transition-duration:.2s}
+.rl{transition-duration:.3s;transition-delay:.15s}
+#grid{transition-duration:.3s,0s}
+#sel{transition-duration:.28s,0s}
+.cap.on .riso .m>span.b{transition:transform .3s var(--ease) .04s!important}
+/* Fitts: every small control has a hit area of at least 44px */
+#copy,.lbc button,.again,.top nav button,.top .nm{position:relative}
+#copy::after,.lbc button::after,.again::after,.top nav button::after,.top .nm::after,.tk::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* the one action that matters most looks different from the rest */
+.top nav button[data-go="9"]{color:oklch(78% 0.13 245);border:1px solid oklch(66% 0.17 245 / .45);border-radius:8px;padding:5px 10px}
+.top nav button[data-go="9"]:hover{color:var(--fg);border-color:oklch(66% 0.17 245 / .8)}
+/* immediate, slightly exaggerated feedback on press */
+button:active,.top .nm:active{scale:.96;transition:scale .08s}
+/* copy: the button squashes and springs back, and the address it copied flashes once */
+#copy.done{animation:squash .26s var(--ease)}
+@keyframes squash{0%{scale:1}30%{scale:1.12 .86}65%{scale:.95 1.06}100%{scale:1}}
+#mail.flash{animation:flash .3s var(--ease)}
+@keyframes flash{0%{background:oklch(66% 0.17 245 / 0)}35%{background:oklch(66% 0.17 245 / .32)}100%{background:oklch(66% 0.17 245 / 0)}}
+/* the index grows out of its button, and its rows come in one after another */
+#idx:not([hidden]){animation:grow .22s var(--ease);transform-origin:calc(100% - 60px) 0}
+@keyframes grow{from{scale:.94;clip-path:inset(0 0 100% 40% round 16px)}to{scale:1;clip-path:inset(0 0 0 0 round 16px)}}
+#idx:not([hidden]) li{animation:rise .2s var(--ease) both;animation-delay:calc(var(--i,0) * 22ms)}
+@keyframes rise{from{translate:0 6px;filter:blur(2px)}to{translate:0 0;filter:none}}
+@media (prefers-reduced-motion:reduce){#copy.done,#mail.flash,#idx:not([hidden]),#idx:not([hidden]) li{animation:none}button:active{scale:1}}
 </style>
 <noscript><style>#txt{display:block!important;position:static!important}.bar,#intro,.cap,#end,#track,#gl,#grain{display:none!important}html{scroll-snap-type:none}</style></noscript>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
