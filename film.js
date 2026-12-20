@@ -157,6 +157,8 @@ function main() {
   const PL = [];          // every plane: {mesh, k, s, j}
   const KEYIN = [], KEYOUT = [];   // first and last piece of each project: where points arrive and leave
   const PCS = [];                  // pieces of each project, in viewing order
+  // screens never run under the caption column: left of it they break up into pixels, like the dissolves
+  const CLIPU = { value: new THREE.Vector2(0, 1) };
   SC.forEach((s, i) => {
     const si = i + 1;
     PCS[si] = [];
@@ -164,7 +166,7 @@ function main() {
       const mk = (solid) => ({
         map: { value: solid ? blank : tex(k) }, uSize: { value: new THREE.Vector2(1, 1) }, uRad: { value: 0.1 }, uIn: { value: 0 }, uOut: { value: 0 },
         uSeed: { value: si * 1.37 + j * 0.61 + (solid ? 0.29 : 0) }, uReady: { value: solid || TEX[k].userData.ready ? 1 : 0 }, uEdge: { value: new THREE.Color(s.pal[2]) },
-        uPatIn: { value: TRN[si - 1].pat }, uPatOut: { value: TRN[si].pat }, uSolid: { value: solid ? 1 : 0 }, uCol: { value: new THREE.Color().setRGB(...matCol(si)) }
+        uPatIn: { value: TRN[si - 1].pat }, uPatOut: { value: TRN[si].pat }, uSolid: { value: solid ? 1 : 0 }, uClip: CLIPU, uCol: { value: new THREE.Color().setRGB(...matCol(si)) }
       });
       const u = mk(false), um = mk(true);
       const mat = new THREE.ShaderMaterial({ vertexShader: SH.planeVert, fragmentShader: SH.planeFrag, uniforms: u });
@@ -647,6 +649,15 @@ function main() {
     REG.intro = NARROW ? { cx: 0.5, cy: 0.36, w: 0.92, h: 0.5 } : { cx: 0.5, cy: 0.41, w: 0.84, h: 0.56 };
     REG.end = NARROW ? { cx: 0.5, cy: 0.2, w: 0.8, h: 0.27 } : { cx: 0.5, cy: 0.245, w: 0.6, h: 0.32 };
     if (NARROW && sv < 1) for (const k in REG) { REG[k].cy *= sv; REG[k].h *= sv; }
+    // keep the portrait card clear of the text under it: the opening lines and the end card's contact block
+    const tb0 = $('.top'), barB = (tb0 && tb0.getBoundingClientRect && tb0.getBoundingClientRect().bottom) || 52;
+    const fitAbove = (R, el) => {
+      if (!el || !el.getBoundingClientRect) return; const r = el.getBoundingClientRect(); if (!(r.height > 0) || !(r.top > 0)) return;
+      const top = (R.cy - R.h / 2) * H, bot = (R.cy + R.h / 2) * H, lim = r.top - 14;
+      if (bot <= lim) return; const nt = Math.max(top, barB + 10), nb = lim; if (nb - nt < 80) return;
+      R.cy = (nt + nb) / 2 / H; R.h = (nb - nt) / H;
+    };
+    fitAbove(REG.intro, $('#intro')); fitAbove(REG.end, $('#end'));
     const th0 = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), asp0 = W / H;
     SC.forEach((s, i) => {
       const si = i + 1; const R0 = REG.proj; const pc = [];
@@ -816,10 +827,22 @@ function main() {
   let UNIT = 600, tl = 0, tlT = 0, lastW = 0, lastH = 0;
   // the stops: the intro, the middle of each project's hold, the end card
   const stopT = s => s <= 0 ? 0 : s >= LAST ? TOTAL : (HOLD[s].t0 + HOLD[s].t1) / 2;
-  const anchor = s => stopT(s) * UNIT;
+  // scroll is scrubbed by the visitor. Each part of the film gets its own share of the page:
+  // a move between projects about two thirds of a screen, a rest a little over a quarter,
+  // and the two OCS hand-offs a full screen with a flat stretch in the middle where the board or the tangram sits whole.
+  const SPX = []; let SPXT = 1;
+  const isShapeMove = g => g.type === 'move' && TRN[g.from] && (TRN[g.from].shape === 'board' || TRN[g.from].shape === 'tangram');
+  function scrollShare(g) { if (g.type === 'hold') return g.s === 0 ? 0.35 : g.s === LAST ? 0.6 : 0.28; return isShapeMove(g) ? 1.0 : 0.65; }
+  // inside a shape move: scroll fraction q to move progress p, with p held near the shape's middle for a third of the scroll
+  const QK = [[0, 0], [0.33, 0.45], [0.66, 0.53], [1, 1]];
+  function pw(q, inv) { const a = inv ? 1 : 0, b = inv ? 0 : 1; for (let i = 1; i < QK.length; i++) if (q <= QK[i][a] || i === QK.length - 1) { const k = clamp((q - QK[i - 1][a]) / (QK[i][a] - QK[i - 1][a])); return lerp(QK[i - 1][b], QK[i][b], k); } return q; }
+  function t2y(t) { t = clamp(t, 0, TOTAL); for (let i = 0; i < SEG.length; i++) { const g = SEG[i]; if (t <= g.t1 || i === SEG.length - 1) { let p = clamp((t - g.t0) / g.len); if (isShapeMove(g)) p = pw(p, true); return SPX[i][0] + p * (SPX[i][1] - SPX[i][0]); } } return SPXT; }
+  function y2t(y) { for (let i = 0; i < SEG.length; i++) { if (y <= SPX[i][1] || i === SEG.length - 1) { const g = SEG[i]; let q = clamp((y - SPX[i][0]) / Math.max(1, SPX[i][1] - SPX[i][0])); if (isShapeMove(g)) q = pw(q, false); return g.t0 + q * g.len; } } return TOTAL; }
+  const anchor = s => t2y(stopT(s));
   function sizeTrack() {
-    UNIT = Math.max(380, H * 0.66);
-    track.style.height = `calc(${TOTAL * UNIT}px + 100lvh)`;
+    UNIT = Math.max(380, H); let y = 0;
+    SEG.forEach((g, i) => { const h = UNIT * scrollShare(g); SPX[i] = [y, y + h]; y += h; }); SPXT = y;
+    track.style.height = `calc(${Math.round(SPXT)}px + 100lvh)`;
   }
   const NAV = { g: null, sy: 0, ext: false, et: 0 };
   const DUR = 3.4, KMV = 3.2, RAMP = 0.26, SHAPE_WAIT = 2.2;
@@ -840,7 +863,7 @@ function main() {
     return v * (a / 2 + x - a);
   }
   let HOP = 0;
-  function syncY() { window.scrollTo(0, Math.round(tl * UNIT)); NAV.sy = window.scrollY; }
+  function syncY() { window.scrollTo(0, Math.round(t2y(tl))); NAV.sy = window.scrollY; }
   function navArrive(s) { NAV.arr = T; try { sessionStorage.setItem('film.stop', String(s)); } catch (e) { } }
   function navRestore() { try { const n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (!n || (n.type !== 'reload' && n.type !== 'back_forward')) return -1; const v = parseInt(sessionStorage.getItem('film.stop'), 10); return v >= 0 && v <= LAST ? v : -1; } catch (e) { return -1; } }
   function glideTo(s) {
@@ -870,11 +893,11 @@ function main() {
       if (x >= 1) { NAV.g = null; navArrive(g.s); }
       return;
     }
-    if (y !== NAV.sy) { NAV.sy = y; NAV.ext = true; NAV.et = T; tlT = y / UNIT; if (tlT > 0.05) root.classList.add('moved'); }
+    if (y !== NAV.sy) { NAV.sy = y; NAV.ext = true; NAV.et = T; tlT = y2t(y); if (tlT > 0.05) root.classList.add('moved'); }
     tl = RM.matches ? tlT : tl + (tlT - tl) * (1 - Math.exp(-dt * 5.5));
     if (Math.abs(tlT - tl) < 1e-4) tl = tlT;
     // after a scrub, settle on a stop when one is close by
-    if (NAV.ext && T - NAV.et > 0.8 && !TCH.on) { NAV.ext = false; const n = nearest(tlT); if (Math.abs(stopT(n) - tlT) > 1e-3 && Math.abs(stopT(n) - tlT) < 0.9) glideTo(n); }
+    if (false && NAV.ext && T - NAV.et > 0.8 && !TCH.on) { NAV.ext = false; const n = nearest(tlT); if (Math.abs(stopT(n) - tlT) > 1e-3 && Math.abs(stopT(n) - tlT) < 0.9) glideTo(n); }
   }
   function resize(force) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -886,14 +909,14 @@ function main() {
     bgU.uRes.value.set(W * DPR, H * DPR);
     layout(); sizeTrack();
     $$('.thumbs').forEach(t => t.classList.toggle('ov', t.scrollWidth > t.clientWidth + 2));
-    if (!force) { window.scrollTo(0, keep * UNIT); tlT = tl = keep; NAV.sy = window.scrollY; }
+    if (!force) { window.scrollTo(0, Math.round(t2y(keep))); tlT = tl = keep; NAV.sy = window.scrollY; }
   }
 
   // ---------- captions and the rest of the overlay ----------
   const caps = $$('.cap'); const intro = $('#intro'), end = $('#end'), now = $('.now');
   caps.forEach((c, i) => { const p = SC[i].pal; c.style.setProperty('--acc', p[2]); c.style.setProperty('--ink2', p[3]); });
   const ticks = $$('.tk'); const fill = $('.trk .fill');
-  ticks.forEach(b => { const s = +b.dataset.s; b.style.left = (anchor(s) / (TOTAL * UNIT) * 100) + '%'; b.addEventListener('click', () => goTo(s)); });
+  ticks.forEach(b => { const s = +b.dataset.s; b.style.left = (stopT(s) / TOTAL * 100) + '%'; b.addEventListener('click', () => goTo(s)); });
   $$('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); goTo(+b.dataset.go); closeIdx(); }));
   const idx = $('#idx'), idxb = $('#idxb');
   function closeIdx() { if (!idx.hidden) { const had = idx.contains(document.activeElement); idx.hidden = true; idxb.setAttribute('aria-expanded', 'false'); if (had) idxb.focus(); } }
@@ -908,6 +931,9 @@ function main() {
       if (pin > 0.78 && pout < 0.22) { on = s; h = g.type === 'hold' && g.s === s ? p : pin < 1 ? 0 : 1; }
     }
     if (on !== state.cap) { caps.forEach((c, i) => { c.classList.toggle('on', i + 1 === on); c.inert = i + 1 !== on; }); state.cap = on; }
+    if (state.capW !== W + 'x' + H) { state.capW = W + 'x' + H; const r = caps[0] && caps[0].getBoundingClientRect ? caps[0].getBoundingClientRect() : null; state.capR = r && r.right > 0 ? r.right : 0; }
+    { const rl = REG.proj ? (REG.proj.cx - REG.proj.w / 2) * W - 2 : 1e9, want = !NARROW && on > 0 && state.capR > 0 ? Math.min(state.capR + 22, rl) * DPR : 0, cv = CLIPU.value;
+      cv.y = 56 * DPR; cv.x = want === 0 ? (cv.x < 2 ? 0 : cv.x * 0.8) : (cv.x < 2 ? want * 0.6 : cv.x + (want - cv.x) * 0.2); }
     const p2 = on > 0 && h > 0.5;
     if (p2 !== state.p2) { caps.forEach(c => c.classList.toggle('p2', p2)); state.p2 = p2; }
     const iOn = t < HOLD[0].t1 + MV * 0.18; if (iOn !== state.intro) { intro.classList.toggle('on', iOn); state.intro = iOn; }
@@ -1149,7 +1175,7 @@ function main() {
 
   // keys
   const STOPS = []; for (let s = 0; s <= LAST; s++) STOPS.push(() => anchor(s));
-  function nearest(u = tl) { let best = 0, bd = 1e9; STOPS.forEach((f, i) => { const d = Math.abs(f() / UNIT - u); if (d < bd) { bd = d; best = i; } }); return best; }
+  function nearest(u = tl) { let best = 0, bd = 1e9; STOPS.forEach((f, i) => { const d = Math.abs(y2t(f()) - u); if (d < bd) { bd = d; best = i; } }); return best; }
   // one gesture, one move. While a glide runs only a gesture the other way counts, and it turns the glide round.
   function gesture(dir) {
     if (!dir) return;
@@ -1186,6 +1212,7 @@ function main() {
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1, dx = e.deltaX * k, dy = e.deltaY * k;
     const ax = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y', z = zone(e.target, ax, Math.sign(ax === 'x' ? dx : dy));
     if (z === 'native') return;
+    if (ax === 'y' && z === 'film') return; // the page scrolls and the film follows it
     if (e.cancelable) e.preventDefault();
     if (z === 'eat' || ax === 'x' || !dy) return;
     const now = e.timeStamp || performance.now(), gap = now - WH.t; WH.t = now;
@@ -1210,10 +1237,8 @@ function main() {
   window.addEventListener('touchmove', e => {
     if (!TCH.on || TCH.z === 'native') return;
     if (e.touches.length !== 1) { TCH.on = false; return; }
-    if (TCH.z !== 'xs' && e.cancelable) e.preventDefault();
-    if (TCH.z === 'eat' || TCH.fired) return;
-    const p = e.touches[0], dx = p.clientX - TCH.x, dy = TCH.y - p.clientY;
-    if (Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx) * 1.3) { TCH.fired = true; gesture(Math.sign(dy)); }
+    if (TCH.z === 'eat' && e.cancelable) e.preventDefault();
+    // vertical swipes scroll the page natively; the film follows the scroll
   }, { passive: false });
   const tEnd = () => { TCH.on = false; }; window.addEventListener('touchend', tEnd, { passive: true }); window.addEventListener('touchcancel', tEnd, { passive: true });
   window.addEventListener('keydown', e => {
@@ -1326,10 +1351,10 @@ function main() {
   const id = (location.hash || '').slice(1); const hs = SC.findIndex(s => s.id === id);
   const rs = hs >= 0 ? hs + 1 : navRestore();
   if (rs > 0) { tl = tlT = stopT(rs); syncY(); root.classList.add('moved'); }
-  else { tl = tlT = window.scrollY / UNIT; NAV.sy = window.scrollY; }
+  else { tl = tlT = y2t(window.scrollY); NAV.sy = window.scrollY; }
   window.addEventListener('resize', () => resize(false));
   if (window.ResizeObserver) new ResizeObserver(() => resize(false)).observe(canvas);
-  window.addEventListener('pageshow', e => { if (!e.persisted) return; NAV.g = null; tl = tlT = window.scrollY / UNIT; NAV.sy = window.scrollY; });
+  window.addEventListener('pageshow', e => { if (!e.persisted) return; NAV.g = null; tl = tlT = y2t(window.scrollY); NAV.sy = window.scrollY; });
   caps.forEach(c => { c.inert = true; }); end.inert = true;
   if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => {});
   requestAnimationFrame(t => { last = t; frame(t); });

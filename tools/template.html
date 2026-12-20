@@ -31,7 +31,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #track{position:relative;width:1px}
 .thumbs{touch-action:pan-x}
 html.moved #intro .cue{visibility:hidden}
-#gl{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;display:block;touch-action:none}
+#gl{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;display:block;touch-action:pan-y}
 @supports (height:100lvh){#gl{bottom:auto;height:100lvh}}
 #grain{position:fixed;inset:-60px;pointer-events:none;z-index:2;opacity:.04;background-size:180px 180px;animation:grain 1s steps(5) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-23px,14px)}40%{transform:translate(17px,-31px)}60%{transform:translate(-9px,27px)}80%{transform:translate(29px,8px)}100%{transform:translate(0,0)}}

@@ -41,12 +41,15 @@ uniform float uSolid;
 uniform vec3 uCol;
 uniform vec3 uEdge;
 uniform float uCrt;
+uniform vec2 uClip;
 varying vec2 vUv;
 ${NOISE}
 void main(){
   if(uReady < 0.5) discard;
   vec2 p = (vUv-0.5)*uSize;
   if(rbox(p, uSize*0.5, uRad) > 0.0) discard;
+  // left of the caption's edge the screen breaks into 3px pixels and is gone by the text
+  if(uClip.x > 0.0){ float k = clamp((gl_FragCoord.x-(uClip.x-uClip.y))/uClip.y, 0.0, 1.0); vec2 cb = floor(gl_FragCoord.xy/3.0); float hh = fract(sin(dot(cb, vec2(12.9898, 78.233)))*43758.5453); if(hh > k) discard; }
   float a = uIn-TB(vUv, uSeed, uPatIn);
   float b = DA(vUv, uSeed, uPatOut)-uOut;
   if(a < 0.0 || b < 0.0) discard;
