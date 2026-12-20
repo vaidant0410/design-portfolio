@@ -670,7 +670,6 @@ function main() {
     hg.fillStyle = '#a8a8a8'; rr(hg, tX, rowY - tH / 2, tw + 2 * tp, tH, tagPx * 0.22); hg.fill();
     g.fillStyle = C.ink; g.textAlign = 'left'; g.fillText(tag, tX + tp, rowY + tagPx * 0.04);
     try { g.letterSpacing = '0px'; } catch (e) { /* older canvas */ }
-    if (!tall) label(g, 'Portfolio 2026', (L + wmW + tX) / 2 + (tX - L - wmW) * 0.0, rowY + wm * 0.55, tagPx * 0.92, C.lab, 'center');
     // the photo: crop marks round it and a plate pressed into the card
     let fr = null;
     if (f) {
