@@ -54,14 +54,18 @@ for i,s in enumerate(scenes):
     extra=''
     if s['id']=='screen':
         extra='<p class="watch"><a href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">Watch the teaser</a><a href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">Watch the wrap-up</a></p>'
-    pieces=''.join(f'<button type="button" class="pc" data-k="{k}">{esc(works[k]["t"])}</button>' for k in s['all'])
+    FI='<svg class="fi" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 1.5v13M10.5 1.5v13M1.5 5.5h13M1.5 10.5h13"/></svg>'
+    pieces=''.join(f'<li><button type="button" class="pc{" sel" if k==s["key"] else ""}" data-k="{k}">{FI}<span>{esc(works[k]["t"])}</span></button></li>' for k in s['all'])
+    cs=''
+    if s['sw']:
+        cs='<div class="cs"><span class="lbl">Colour styles</span><ul>'+''.join(f'<li><span class="swc" style="background:{c}"></span><code>{c.upper()}</code></li>' for c in s['sw'])+'</ul></div>'
     t=esc(s['title'])
     caps+=f'''
 <section class="cap" data-s="{i+1}" aria-label="{t}">
  <h2 class="riso"><span class="m"><span class="a">{t}</span><span class="b">{t}</span></span></h2>
  <p class="credit"><span class="m"><span>{esc(s['credit'])}</span></span></p>
  <div class="tx">{paras}</div>
- <div class="more">{extra}{specs}<button type="button" class="allp">{'See it full size' if len(s['all'])==1 else 'See all '+str(len(s['all']))+' pieces'}</button><div class="pcs"><span class="lbl">Open a piece</span>{pieces}</div></div>
+ <div class="more">{extra}{specs}<button type="button" class="allp">{'See it full size' if len(s['all'])==1 else 'See all '+str(len(s['all']))+' pieces'}</button><div class="pnl"><div class="lyr"><span class="lbl">Layers</span><ul>{pieces}</ul></div>{cs}</div></div>
 </section>'''
     alts=''.join(f'<li>{esc(works[k]["t"])}: {esc(works[k]["a"])}</li>' for k in s['all'])
     txt+=f'<section><h2>{t}</h2><p>{esc(s["credit"])}</p>'+''.join(f'<p>{esc(p)}</p>' for p in s['text'])+specs+extra+f'<ul>{alts}</ul></section>'

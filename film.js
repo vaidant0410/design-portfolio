@@ -62,6 +62,29 @@ function reader() {
   $$('#txt .x').forEach(a => a.addEventListener('click', e => { e.preventDefault(); root.classList.remove('reader'); if (location.hash === '#txt') history.replaceState(null, '', location.pathname + location.search); }));
 }
 
+// each hand-off between projects has its own transition
+// mode: 0 flow, 1 vortex, 2 via a shape or tunnel, 3 rain, 4 burst. pat: order pixels leave/arrive in.
+const TRN = [
+  { mode: 0, pat: 0 },
+  { mode: 1, pat: 2, roll: 0.55 },
+  { mode: 3, pat: 3, cam: 'dip' },
+  { mode: 2, pat: 1, shape: 'board', cam: 'plateau' },
+  { mode: 2, pat: 4, shape: 'tangram', cam: 'plateau' },
+  { mode: 2, pat: 3, shape: 'phone', cam: 'plateau' },
+  { mode: 2, pat: 2, tunnel: true, cam: 'tunnel' },
+  { mode: 2, pat: 0, shape: 'type', cam: 'plateau' },
+  { mode: 4, pat: 0, cam: 'pullback' },
+];
+// camera time with a near stop between 0.45 and 0.58, so a shape can be seen whole
+function hermite(p0, p1, m0, m1, t, d) { const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 * d + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1 * d; }
+function plateau(p) {
+  const s1 = 0.02 / 0.13;
+  if (p < 0.45) return hermite(0, 0.49, 0, s1, p / 0.45, 0.45);
+  if (p < 0.58) return 0.49 + (p - 0.45) * s1;
+  return hermite(0.51, 1, s1, 0, (p - 0.58) / 0.42, 0.42);
+}
+function warp(p, A) { const f = x => x - A * Math.sin(2 * Math.PI * (x - 0.515)) / (2 * Math.PI); const a = f(0), b = f(1); return (f(p) - a) / (b - a); }
+
 function main() {
   grain(); reader();
   // ---------- renderer ----------
@@ -115,9 +138,11 @@ function main() {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return (TEX[k] = t);
   }
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+  // the mount behind each screen: a lighter surface than the sky, so the screen stands off its set
+  const matCol = si => { const t = PAL[si][0]; return ok2lin([Math.min(0.62, t[0] + 0.13), t[1] * 0.7, t[2] * 0.7]); };
   SC.forEach(s => tex(s.key));
   SC.forEach(s => s.all.forEach(tex));
-  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 
   // ---------- screens ----------
   const unit = new THREE.PlaneGeometry(1, 1);
@@ -126,14 +151,18 @@ function main() {
   SC.forEach((s, i) => {
     const si = i + 1;
     [s.key, ...s.secs].forEach((k, j) => {
-      const u = {
-        map: { value: tex(k) }, uSize: { value: new THREE.Vector2(1, 1) }, uRad: { value: 0.1 }, uIn: { value: 0 }, uOut: { value: 0 },
-        uSeed: { value: si * 1.37 + j * 0.61 }, uReady: { value: TEX[k].userData.ready ? 1 : 0 }, uEdge: { value: new THREE.Color(s.pal[2]) }
-      };
+      const mk = (solid) => ({
+        map: { value: solid ? blank : tex(k) }, uSize: { value: new THREE.Vector2(1, 1) }, uRad: { value: 0.1 }, uIn: { value: 0 }, uOut: { value: 0 },
+        uSeed: { value: si * 1.37 + j * 0.61 + (solid ? 0.29 : 0) }, uReady: { value: solid || TEX[k].userData.ready ? 1 : 0 }, uEdge: { value: new THREE.Color(s.pal[2]) },
+        uPatIn: { value: TRN[si - 1].pat }, uPatOut: { value: TRN[si].pat }, uSolid: { value: solid ? 1 : 0 }, uCol: { value: new THREE.Color().setRGB(...matCol(si)) }
+      });
+      const u = mk(false), um = mk(true);
       const mat = new THREE.ShaderMaterial({ vertexShader: SH.planeVert, fragmentShader: SH.planeFrag, uniforms: u });
       (users[k] = users[k] || []).push(mat);
       const mesh = new THREE.Mesh(unit, mat); mesh.userData = { k, s: si, j };
-      G[si].add(mesh); PL.push({ mesh, k, s: si, j, u, ph: Math.random() * 6.28 });
+      const back = new THREE.Mesh(unit, new THREE.ShaderMaterial({ vertexShader: SH.planeVert, fragmentShader: SH.planeFrag, uniforms: um })); back.position.z = -0.03; back.userData = { mat: true };
+      mesh.add(back);
+      G[si].add(mesh); PL.push({ mesh, k, s: si, j, u, um, back, ph: Math.random() * 6.28 });
       if (j === 0) KEYM[si] = mesh;
     });
   });
@@ -157,11 +186,15 @@ function main() {
   pg.setAttribute('aUvB', new THREE.BufferAttribute(aUvB, 2));
   const uvTAttr = new THREE.BufferAttribute(aUvT, 2); pg.setAttribute('aUvT', uvTAttr);
   pg.setAttribute('aRnd', new THREE.BufferAttribute(aRnd, 4));
+  const uvMAttr = new THREE.BufferAttribute(new Float32Array(N * 2), 2); pg.setAttribute('aUvM', uvMAttr);
+  let shapeOn = -1;
   const PU = {
     texA: { value: blank }, texB: { value: blank }, matA: { value: new THREE.Matrix4() }, matB: { value: new THREE.Matrix4() },
     sizeA: { value: new THREE.Vector2(1, 1) }, sizeB: { value: new THREE.Vector2(1, 1) }, uP: { value: 0 }, uTxtA: { value: 1 }, uTxtB: { value: 0 },
     uSeedA: { value: 0 }, uSeedB: { value: 0 }, uRad: { value: 0.1 }, uPtA: { value: 0.03 }, uPtB: { value: 0.03 }, uScreenK: { value: 500 },
-    uMaxPt: { value: 8 }, uTime: { value: 0 }, uSpread: { value: 14 }, uStill: { value: 0.012 }, uTxtCol: { value: new THREE.Color('#f2f2f2') }
+    uMaxPt: { value: 8 }, uTime: { value: 0 }, uSpread: { value: 14 }, uStill: { value: 0.012 }, uTxtCol: { value: new THREE.Color('#f2f2f2') },
+    matM: { value: new THREE.Matrix4() }, camA: { value: new THREE.Vector3() }, camB: { value: new THREE.Vector3() }, uMode: { value: 0 }, uVia: { value: 0 }, uPat: { value: 0 },
+    uPtM: { value: 0.03 }, uShapeCol: { value: new THREE.Color('#ffffff') }, uShapeMix: { value: 1 }
   };
   const pts = new THREE.Points(pg, new THREE.ShaderMaterial({ vertexShader: SH.ptsVert, fragmentShader: SH.ptsFrag, uniforms: PU }));
   pts.frustumCulled = false; scene.add(pts);
@@ -189,6 +222,55 @@ function main() {
     name.fill = idx.length / (cw * ch);
   }
   makeName();
+
+  // shapes the points gather into between some projects: things a designer draws
+  const SHAPE = {};
+  function sampleShape(draw, seed) {
+    const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.lineCap = 'round'; draw(g, S);
+    const d = g.getImageData(0, 0, S, S).data; const idx = [];
+    for (let i = 0; i < S * S; i += 1) if (d[i * 4 + 3] > 140) idx.push(i);
+    const uv = new Float32Array(N * 2); const q = rng(seed);
+    if (idx.length > 50) for (let i = 0; i < N; i++) { const p = idx[(q() * idx.length) | 0]; uv[i * 2] = ((p % S) + q()) / S; uv[i * 2 + 1] = 1 - (((p / S) | 0) + q()) / S; }
+    return { uv, fill: Math.max(0.02, idx.length / (S * S)) };
+  }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function makeType() {
+    SHAPE.type = sampleShape((g, S) => {
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      try { g.fontStretch = 'normal'; } catch (e) { /* older canvas */ }
+      g.font = `800 ${Math.round(S * 0.62)}px "Archivo", Arial, sans-serif`; g.fillText('Aa', S / 2, S * 0.5);
+    }, 54);
+  }
+  function makeShapes() {
+    SHAPE.board = sampleShape((g, S) => {
+      const n = 9, c = S * 0.9 / n, o = S * 0.05;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i === 0 || j === 0 || i === n - 1 || j === n - 1) { rr(g, o + i * c + 5, o + j * c + 5, c - 10, c - 10, 8); g.fill(); }
+      [[0.36, 0.42], [0.54, 0.5]].forEach(([x, y]) => { rr(g, S * x, S * y, S * 0.13, S * 0.13, 18); g.fill(); });
+      g.globalCompositeOperation = 'destination-out';
+      [[0.36, 0.42, [[.5, .5]]], [0.54, 0.5, [[.25, .25], [.5, .5], [.75, .75]]]].forEach(([x, y, P]) => P.forEach(([u, v]) => { g.beginPath(); g.arc(S * (x + 0.13 * u), S * (y + 0.13 * v), S * 0.013, 0, 7); g.fill(); }));
+    }, 51);
+    SHAPE.tangram = sampleShape((g, S) => {
+      const P7 = [[[0, 4], [4, 4], [2, 2]], [[0, 0], [0, 4], [2, 2]], [[4, 0], [4, 2], [2, 0]], [[0, 0], [2, 0], [1, 1]], [[1, 1], [2, 0], [3, 1], [2, 2]], [[2, 2], [3, 1], [3, 3]], [[3, 1], [4, 2], [4, 4], [3, 3]]];
+      const k = S * 0.82 / 4, o = S * 0.09;
+      P7.forEach(poly => { const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length; g.beginPath(); poly.forEach(([x, y], j) => { const X = o + (cx + (x - cx) * 0.93) * k, Y = o + (cy + (y - cy) * 0.93) * k; j ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); });
+    }, 52);
+    SHAPE.phone = sampleShape((g, S) => {
+      const w = S * 0.42, h = S * 0.86, x = (S - w) / 2, y = (S - h) / 2;
+      g.lineWidth = 16; rr(g, x, y, w, h, 56); g.stroke();
+      g.lineWidth = 8; rr(g, x + w * 0.36, y + 26, w * 0.28, 22, 11); g.fill();
+      const ix = x + 34, iw = w - 68; let cy = y + 90;
+      g.fillRect(ix, cy, iw * 0.55, 26); cy += 56;
+      rr(g, ix, cy, iw, h * 0.3, 18); g.stroke(); g.beginPath(); g.moveTo(ix + 10, cy + 10); g.lineTo(ix + iw - 10, cy + h * 0.3 - 10); g.moveTo(ix + iw - 10, cy + 10); g.lineTo(ix + 10, cy + h * 0.3 - 10); g.stroke();
+      cy += h * 0.3 + 40;
+      [1, 0.86, 0.94, 0.6].forEach(f => { g.fillRect(ix, cy, iw * f, 14); cy += 34; });
+      cy += 16; rr(g, ix, cy, iw, 70, 14); g.stroke(); g.fillRect(ix + iw * 0.3, cy + 29, iw * 0.4, 12);
+    }, 53);
+    makeType();
+  }
+  makeShapes();
+  const SHAPEOBJ = [];
+  TRN.forEach((X, i) => { if (X.shape) { const o = new THREE.Object3D(); scene.add(o); SHAPEOBJ[i] = o; } });
 
   // ---------- sets for each project ----------
   const PROPS = [];
@@ -293,7 +375,7 @@ function main() {
   // ACM Connect: a stone wall with the app's engravings pressed into it
   {
     const et = loader.load('i/x-engravings.webp'); et.wrapS = et.wrapT = THREE.RepeatWrapping; et.repeat.set(3, 2.2);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(56, 34), std('#a7a396', { roughness: 0.96, bumpMap: et, bumpScale: 7 }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(56, 34), std('#77746a', { roughness: 0.96, bumpMap: et, bumpScale: 7 }));
     wall.position.set(0, 0, -6);
     G[6].add(wall);
     PROPS[6] = { g: wall, upd() {} };
@@ -324,12 +406,17 @@ function main() {
   const REG = { proj: null, intro: null, end: null };
   function sizeOf(k) { const w = DATA.works[k]; return [w.w, w.h2]; }
   function fitBox(k, bw, bh) { const [w, h] = sizeOf(k); const s = Math.min(bw / w, bh / h); return [w * s, h * s]; }
-  function place(m, x, y, z, w, h, ry) { m.position.set(x, y, z); m.scale.set(w, h, 1); m.rotation.set(0, ry || 0, 0); const pl = PL.find(p => p.mesh === m); pl.u.uSize.value.set(w, h); pl.u.uRad.value = Math.min(w, h) * 0.022 + 0.04; pl.base = { x, y, z }; }
+  function place(m, x, y, z, w, h, ry) {
+    m.position.set(x, y, z); m.scale.set(w, h, 1); m.rotation.set(0, ry || 0, 0); const pl = PL.find(p => p.mesh === m);
+    const rad = Math.min(w, h) * 0.022 + 0.04, pad = Math.min(w, h) * 0.035 + 0.06;
+    pl.u.uSize.value.set(w, h); pl.u.uRad.value = rad; pl.base = { x, y, z };
+    pl.back.scale.set((w + 2 * pad) / w, (h + 2 * pad) / h, 1); pl.um.uSize.value.set(w + 2 * pad, h + 2 * pad); pl.um.uRad.value = rad + pad;
+  }
   const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
   function layout() {
     NARROW = W / H < 0.9 || W < 700;
     const sv = clamp((probe.offsetHeight || H) / H, 0.7, 1);
-    REG.proj = NARROW ? { cx: 0.5, cy: 0.69, w: 0.9, h: 0.44 } : { cx: 0.655, cy: 0.47, w: 0.6, h: 0.74 };
+    REG.proj = NARROW ? { cx: 0.5, cy: 0.69, w: 0.9, h: 0.44 } : { cx: 0.665, cy: 0.47, w: 0.63, h: 0.76 };
     REG.intro = NARROW ? { cx: 0.5, cy: 0.37, w: 0.9, h: 0.26 } : { cx: 0.5, cy: 0.39, w: 0.74, h: 0.4 };
     REG.end = NARROW ? { cx: 0.5, cy: 0.25, w: 0.86, h: 0.2 } : { cx: 0.5, cy: 0.29, w: 0.6, h: 0.3 };
     if (NARROW && sv < 1) for (const k in REG) { REG[k].cy *= sv; REG[k].h *= sv; }
@@ -337,19 +424,19 @@ function main() {
       const si = i + 1; const meshes = G[si].children.filter(c => c.isMesh && c.userData.k);
       const km = meshes[0]; const sec = meshes.slice(1);
       let bb;
+      const grow = (x, y, w, h, f) => { bb.x0 = Math.min(bb.x0, (x - w / 2) * f); bb.x1 = Math.max(bb.x1, (x + w / 2) * f); bb.y0 = Math.min(bb.y0, (y - h / 2) * f); bb.y1 = Math.max(bb.y1, (y + h / 2) * f); };
       if (NARROW) {
-        const [wk, hk] = fitBox(s.key, 6.2, 6.6); place(km, 0, 0, 0, wk, hk, 0);
+        // phones: the main screen on top, every other piece in a row under it, nothing overlapping
+        const n = sec.length; const [wk, hk] = fitBox(s.key, 6.4, n ? 5.2 : 7.0); place(km, 0, 0, 0, wk, hk, 0);
         bb = { x0: -wk / 2, x1: wk / 2, y0: -hk / 2, y1: hk / 2 };
-        const slots = [[-1, 1, -1.6, 0.16], [1, -1, -2.0, -0.16], [1, 1, -2.6, -0.1], [-1, -1, -3.0, 0.1]];
-        sec.forEach((m, j) => {
-          const sl = slots[j]; if (!sl) { m.visible = false; m.userData.hidden = true; return; }
-          m.userData.hidden = false;
-          const [w, h] = fitBox(m.userData.k, wk * 0.6, hk * 0.62);
-          const x = sl[0] * (wk / 2 - w / 2 + wk * 0.1), y = sl[1] * (hk / 2 - h / 2 + hk * 0.07);
-          place(m, x, y, sl[2], w, h, sl[3]);
-          const f = 1 / (1 + (-sl[2]) / 14);
-          bb.x0 = Math.min(bb.x0, (x - w / 2) * f); bb.x1 = Math.max(bb.x1, (x + w / 2) * f); bb.y0 = Math.min(bb.y0, (y - h / 2) * f); bb.y1 = Math.max(bb.y1, (y + h / 2) * f);
-        });
+        if (n) {
+          const gap = 0.22; let th = hk * 0.42;
+          const ws = sec.map(m => { const [w, h] = sizeOf(m.userData.k); return w / h; });
+          const tot = r => ws.reduce((a, q) => a + q * r, 0) + gap * (n - 1);
+          if (tot(th) > Math.max(wk, 5.6)) th = (Math.max(wk, 5.6) - gap * (n - 1)) / ws.reduce((a, q) => a + q, 0);
+          let x = -tot(th) / 2; const y = -hk / 2 - 0.34 - th / 2;
+          sec.forEach((m, j) => { m.userData.hidden = false; const w = ws[j] * th; place(m, x + w / 2, y, -0.4, w, th, 0); grow(x + w / 2, y, w, th, 1 / (1 + 0.4 / 14)); x += w + gap; });
+        }
       } else {
         const [wk, hk] = fitBox(s.key, 8.6, 5.6); place(km, 0, 0, 0, wk, hk, 0);
         bb = { x0: -wk / 2, x1: wk / 2, y0: -hk / 2, y1: hk / 2 };
@@ -358,13 +445,13 @@ function main() {
           const two = col.length > 1;
           col.forEach((m, j) => {
             m.userData.hidden = false;
-            const [w, h] = fitBox(m.userData.k, two ? wk * 0.4 : wk * 0.48, two ? hk * 0.5 : hk * 0.74);
-            const z = -1.7 - j * 0.7;
-            const x = side * (wk / 2 + w / 2 - w * 0.3);
-            const y = two ? (j === 0 ? 1 : -1) * (h / 2 + 0.05) + (side > 0 ? -0.25 : 0.25) : (side > 0 ? -0.35 : 0.35);
-            place(m, x, y, z, w, h, -side * 0.2);
-            const f = 1 / (1 + (-z) / 16);
-            bb.x0 = Math.min(bb.x0, (x - w / 2) * f); bb.x1 = Math.max(bb.x1, (x + w / 2) * f); bb.y0 = Math.min(bb.y0, (y - h / 2) * f); bb.y1 = Math.max(bb.y1, (y + h / 2) * f);
+            const [w, h] = fitBox(m.userData.k, two ? wk * 0.36 : wk * 0.44, two ? hk * 0.47 : hk * 0.72);
+            const z = -0.9 - j * 0.3;
+            const padK = Math.min(wk, hk) * 0.035 + 0.06, padS = Math.min(w, h) * 0.035 + 0.06;
+            const x = side * ((wk / 2 + padK + 0.25) * (1 + (-z) / 18) + padS + w / 2);
+            const y = two ? (j === 0 ? 1 : -1) * (h / 2 + 0.16) : 0;
+            place(m, x, y, z, w, h, -side * 0.12);
+            grow(x, y, w, h, 1 / (1 + (-z) / 16));
           });
         });
       }
@@ -399,6 +486,7 @@ function main() {
         P.d *= f;
       }
     });
+    placeShapes();
     scene.updateMatrixWorld(true);
   }
 
@@ -407,25 +495,63 @@ function main() {
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
   function holdPos(i, h, out) { const P = POSE[i]; const m = RM.matches ? 0 : 1; out.copy(P.target); out.x += P.side * 0.35 * (h - 0.5) * m; out.z += P.d * (1 - 0.05 * h * m); return out; }
   function bez(a, b, c, d, t, out) { const u = 1 - t; return out.set(0, 0, 0).addScaledVector(a, u * u * u).addScaledVector(b, 3 * u * u * t).addScaledVector(c, 3 * u * t * t).addScaledVector(d, t * t * t); }
-  function camAt(tl) {
+  const camOut = { pos: new THREE.Vector3(), look: new THREE.Vector3(), reg: { cx: 0.5, cy: 0.5 }, roll: 0 };
+  const V = (x, y, z) => tmpB.set(x, y, z);
+  function camPose(tl, o) {
     const { g, p } = at(tl);
-    let reg, roll = 0;
+    o.roll = 0;
     if (g.type === 'hold') {
-      holdPos(g.s, p, camera.position); look.copy(POSE[g.s].target); reg = POSE[g.s].reg;
-    } else {
-      const a = POSE[g.from], b = POSE[g.to]; const t = ease3(p); const sx = b.target.x >= a.target.x ? 1 : -1;
-      holdPos(g.from, 1, tmpA); holdPos(g.to, 0, tmpD);
-      tmpB.copy(tmpA).add(new THREE.Vector3(sx * 7, 3.5, 6)); tmpC.copy(tmpD).add(new THREE.Vector3(-sx * 4, 2, 14));
-      bez(tmpA, tmpB, tmpC, tmpD, t, camera.position);
-      look.lerpVectors(a.target, b.target, smooth(0.08, 0.92, p));
-      const k = smooth(0.2, 0.8, p); reg = { cx: lerp(a.reg.cx, b.reg.cx, k), cy: lerp(a.reg.cy, b.reg.cy, k) };
-      roll = Math.sin(Math.PI * t) * 0.07 * sx * (RM.matches ? 0 : 1);
+      holdPos(g.s, p, o.pos); o.look.copy(POSE[g.s].target); o.reg.cx = POSE[g.s].reg.cx; o.reg.cy = POSE[g.s].reg.cy;
+      if (!RM.matches) o.pos.y += 0.25 * Math.sin(p * Math.PI) * POSE[g.s].side;
+      return o;
     }
+    const a = POSE[g.from], b = POSE[g.to], X = TRN[g.from] || {}; const sx = b.target.x >= a.target.x ? 1 : -1;
+    holdPos(g.from, 1, tmpA); holdPos(g.to, 0, tmpD);
+    let t, c1 = new THREE.Vector3(), c2 = new THREE.Vector3(), roll = 0.07 * sx;
+    switch (X.cam) {
+      case 'dip': t = ease3(p); c1.copy(tmpA).add(V(sx * 3, -7, 5)); c2.copy(tmpD).add(V(-sx * 2, -8, 12)); roll = 0.04 * sx; break;
+      case 'plateau': t = plateau(p); c1.copy(tmpA).add(V(sx * 5, 2, 8)); c2.copy(tmpD).add(V(-sx * 3, 1, 12)); roll = 0.05 * sx; break;
+      case 'tunnel': t = ease3(warp(p, -0.55)); c1.lerpVectors(tmpA, tmpD, 0.33); c2.lerpVectors(tmpA, tmpD, 0.67); roll = 0; break;
+      case 'pullback': t = ease3(p); c1.copy(tmpA).add(V(0, 3, 16)); c2.copy(tmpD).add(V(0, 4, 20)); roll = 0; break;
+      default: t = ease3(p); c1.copy(tmpA).add(V(sx * 7, 3.5, 6)); c2.copy(tmpD).add(V(-sx * 4, 2, 14));
+    }
+    if (X.roll) roll = X.roll * sx;
+    bez(tmpA, c1, c2, tmpD, t, o.pos);
+    const q = X.cam === 'plateau' ? t : p;
+    o.look.lerpVectors(a.target, b.target, X.cam === 'tunnel' ? t : smooth(0.08, 0.92, q));
+    if (X.cam === 'tunnel') { o.look.copy(o.pos).add(tmpC.subVectors(tmpD, tmpA).normalize().multiplyScalar(20)); const e = smooth(0.75, 1, p); o.look.lerp(b.target, e); const e0 = 1 - smooth(0, 0.25, p); o.look.lerp(a.target, e0); }
+    const k = smooth(0.2, 0.8, q); o.reg.cx = lerp(a.reg.cx, b.reg.cx, k); o.reg.cy = lerp(a.reg.cy, b.reg.cy, k);
+    o.roll = Math.sin(Math.PI * t) * roll * (RM.matches ? 0 : 1);
+    if (X.cam === 'tunnel' && !RM.matches) o.roll = Math.sin(Math.PI * t) * 0.9 * t;
+    return o;
+  }
+  function camAt(tl) {
+    camPose(tl, camOut);
+    camera.position.copy(camOut.pos); look.copy(camOut.look);
     camera.position.x += par.x * 0.35; camera.position.y += par.y * 0.22;
     look.x += par.x * 0.05; look.y += par.y * 0.03;
-    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+    camera.up.set(Math.sin(camOut.roll), Math.cos(camOut.roll), 0);
     camera.lookAt(look);
-    camera.setViewOffset(W, H, -(reg.cx - 0.5) * W, -(reg.cy - 0.5) * H, W, H);
+    camera.setViewOffset(W, H, -(camOut.reg.cx - 0.5) * W, -(camOut.reg.cy - 0.5) * H, W, H);
+    camera.updateMatrixWorld();
+  }
+  // place each shape where the camera slows down to look at it
+  const sp = { pos: new THREE.Vector3(), look: new THREE.Vector3(), reg: { cx: 0.5, cy: 0.5 }, roll: 0 };
+  const fc2 = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
+  function placeShapes() {
+    const th = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    SHAPEOBJ.forEach((o, i) => {
+      if (!o) return;
+      camPose(MOVE_OUT[i].t0 + 0.515 * MV, sp);
+      fc2.aspect = W / H; fc2.position.copy(sp.pos); fc2.up.set(Math.sin(sp.roll), Math.cos(sp.roll), 0); fc2.lookAt(sp.look);
+      fc2.setViewOffset(W, H, -(sp.reg.cx - 0.5) * W, -(sp.reg.cy - 0.5) * H, W, H); fc2.updateMatrixWorld(); fc2.updateProjectionMatrix();
+      const D = 13; const sy = NARROW ? 0.52 : 0.47;
+      const dir = tmpC.set(0, 1 - 2 * sy, 0.5).unproject(fc2).sub(sp.pos).normalize();
+      o.position.copy(sp.pos).addScaledVector(dir, D);
+      const vh = 2 * D * th, vw = vh * W / H; const size = Math.min(vh * 0.56, vw * 0.8);
+      o.scale.set(size, size, 1); o.quaternion.copy(fc2.quaternion);
+      o.updateMatrixWorld(true);
+    });
   }
 
   // ---------- scroll ----------
@@ -477,6 +603,35 @@ function main() {
     fill.style.transform = `scaleX(${clamp(t / TOTAL)})`;
     const cur = g.type === 'hold' ? g.s : (p < 0.5 ? g.from : g.to);
     if (cur !== state.cur) { state.cur = cur; ticks.forEach(b => b.classList.toggle('cur', +b.dataset.s === cur)); now.textContent = cur >= 1 && cur <= SC.length ? SC[cur - 1].nav : ''; }
+  }
+
+  // ---------- the designer's cursor and selection on the main screen ----------
+  const sel = $('#sel'), cur = $('#cur'), selName = $('#sel .fn'); const pq = new THREE.Vector3();
+  const fig = { on: false, con: false, s: -1, x: 0, y: 0 };
+  function figma(t) {
+    const { g, p } = at(t);
+    let show = false, rect = null, s = -1;
+    const sc = g.type === 'hold' ? g.s : (p < 0.5 ? g.from : g.to);
+    if (sc >= 1 && sc <= SC.length && lb.hidden) {
+      s = sc; const m = KEYM[s];
+      if (m.visible && m.material.uniforms.uIn.value >= 1 && m.material.uniforms.uOut.value === 0) {
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const [u, v] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { pq.set(u, v, 0).applyMatrix4(m.matrixWorld).project(camera); const x = (pq.x * 0.5 + 0.5) * W, y = (0.5 - pq.y * 0.5) * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        rect = [x0, y0, x1, y1]; show = g.type === 'hold' && p > 0.1 && p < 0.94;
+      }
+    }
+    if (rect) {
+      sel.style.transform = `translate(${rect[0].toFixed(1)}px,${rect[1].toFixed(1)}px)`; sel.style.width = (rect[2] - rect[0]).toFixed(1) + 'px'; sel.style.height = (rect[3] - rect[1]).toFixed(1) + 'px';
+      if (fig.s !== s) { fig.s = s; selName.textContent = DATA.works[SC[s - 1].key].t; }
+      // the cursor glides in, clicks the frame, then rests by its corner
+      const tx = rect[2] + 4, ty = rect[3] + 4;
+      const k = RM.matches ? 1 : smooth(0, 0.1, p), away = RM.matches ? 1 : smooth(0.2, 0.32, p);
+      const x = lerp(tx + 150, tx, k) + away * 260 + (RM.matches ? 0 : 6 * Math.sin(T * 0.9)), y = lerp(ty + 110, ty, k) + away * 220 + (RM.matches ? 0 : 4 * Math.sin(T * 0.7 + 1));
+      cur.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    }
+    const con = !!rect && g.type === 'hold' && p < 0.32 && !RM.matches;
+    if (show !== fig.on) { sel.classList.toggle('on', show); fig.on = show; }
+    if (con !== fig.con) { cur.classList.toggle('on', con); fig.con = con; }
   }
 
   // ---------- lightbox ----------
@@ -531,7 +686,7 @@ function main() {
 
   function ready() { root.classList.add('ready'); }
   if (document.fonts && document.fonts.load) {
-    Promise.race([document.fonts.load('800 200px "Archivo"'), new Promise(r => setTimeout(r, 2500))]).then(() => { makeName(); layout(); }).catch(() => {});
+    Promise.race([document.fonts.load('800 200px "Archivo"'), new Promise(r => setTimeout(r, 2500))]).then(() => { makeName(); makeType(); shapeOn = -1; layout(); }).catch(() => {});
   }
 
   // ---------- frame ----------
@@ -554,8 +709,8 @@ function main() {
       const [pin, pout] = io(pl.s, tl);
       let uIn, uOut;
       if (pl.j === 0) { uIn = pin >= 1 ? 1.001 : pin; uOut = pout; }
-      else { const rr = clamp((pin - 0.5 - 0.07 * pl.j) / 0.45); uIn = rr >= 1 ? 1.001 : 0.575 + 0.425 * rr; uOut = 0.43 * clamp((pout - 0.04 * pl.j) / 0.36); }
-      pl.u.uIn.value = uIn; pl.u.uOut.value = uOut;
+      else { const rr = clamp((pin - 0.45 - 0.05 * pl.j) / 0.35); uIn = rr >= 1 ? 1.001 : 0.575 + 0.425 * rr; uOut = 0.43 * clamp((pout - 0.03 * pl.j) / 0.28); }
+      pl.u.uIn.value = pl.um.uIn.value = uIn; pl.u.uOut.value = pl.um.uOut.value = uOut;
       pl.mesh.visible = !pl.mesh.userData.hidden && uIn > (pl.j === 0 ? 0.0 : 0.576) && uOut < (pl.j === 0 ? 0.42 : 0.43) && (pl.j > 0 || pin > 0.0);
       if (pl.j > 0 && pl.base && pl.mesh.visible && !RM.matches) pl.mesh.position.y = pl.base.y + 0.05 * Math.sin(T * 0.6 + pl.ph);
     }
@@ -570,6 +725,7 @@ function main() {
       const host = P.g;
       const base = host.userData.s0 || (host.userData.s0 = host.scale.clone());
       host.scale.copy(base).multiplyScalar(Math.max(0.001, grow));
+      if (s === 6) host.position.y = -40 * smooth(0.12, 0.4, pout);
       const h = g.type === 'hold' && g.s === s ? p : pin < 1 ? 0 : 1;
       P.upd(RM.matches ? 0 : T, h, pin);
     }
@@ -581,7 +737,7 @@ function main() {
     else if (g.type === 'move') { tr = g.from; P = p; }
     pts.visible = tr >= 0;
     if (tr >= 0) {
-      const a = tr, b = tr + 1; const nb = name.box; const tArea = 50 * name.fill;
+      const a = tr, b = tr + 1, X = TRN[tr]; const tArea = 50 * name.fill;
       const setEnd = (s, pre) => {
         const txt = s === 0 || s === LAST;
         PU['uTxt' + pre].value = txt ? 1 : 0;
@@ -589,12 +745,18 @@ function main() {
         else { const m = KEYM[s]; PU['mat' + pre].value.copy(m.matrixWorld); PU['size' + pre].value.set(m.scale.x, m.scale.y); const t = TEX[SC[s - 1].key]; PU['tex' + pre].value = t.userData.ready ? t : blank; PU['uPt' + pre].value = Math.sqrt(m.scale.x * m.scale.y / N) * 1.2; PU['uSeed' + pre].value = s * 1.37; }
       };
       setEnd(a, 'A'); setEnd(b, 'B');
+      PU.uMode.value = X.mode; PU.uPat.value = X.pat; PU.uVia.value = X.tunnel ? 1 : 0;
+      if (X.mode === 2) {
+        if (X.shape) { if (shapeOn !== tr) { uvMAttr.copyArray(SHAPE[X.shape].uv); uvMAttr.needsUpdate = true; shapeOn = tr; } PU.matM.value.copy(SHAPEOBJ[tr].matrixWorld); const sc = SHAPEOBJ[tr].scale.x; PU.uPtM.value = Math.sqrt(sc * sc * SHAPE[X.shape].fill / N) * 1.35; PU.uShapeCol.value.set(SC[b - 1] ? SC[b - 1].pal[2] : '#ffffff'); PU.uShapeMix.value = 1; }
+        else { holdPos(a, 1, PU.camA.value); holdPos(b, 0, PU.camB.value); PU.uPtM.value = PU.uPtA.value * 1.6; PU.uShapeMix.value = 0; }
+      }
       PU.uRad.value = 0.12; PU.uP.value = P; PU.uTime.value = RM.matches ? 0 : T; PU.uStill.value = RM.matches ? 0 : 0.012;
       PU.uSpread.value = C[a].distanceTo(C[b]) * 0.3;
     }
 
     camAt(tl);
     overlay(tl);
+    figma(tl);
     if (hoverAt && FINE) { const m = pick(hoverAt[0], hoverAt[1]); canvas.style.cursor = m ? 'zoom-in' : ''; hoverAt = null; }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -612,7 +774,7 @@ function main() {
   caps.forEach(c => { c.inert = true; }); end.inert = true;
   if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => {});
   requestAnimationFrame(t => { last = t; frame(t); });
-  window.__film = { at, io, TOTAL, POSE, PL, PU, get tl() { return tl; } };
+  window.__film = { at, io, TOTAL, POSE, PL, PU, SHAPEOBJ, MOVE_OUT, MV, get tl() { return tl; } };
 }
 
 main();

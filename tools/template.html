@@ -17,6 +17,7 @@
   --s1:oklch(19% 0.008 280);--s2:oklch(24% 0.01 280);--s3:oklch(30% 0.012 280);
   --ease:cubic-bezier(.2,.75,.12,1);
   --f:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --fig:oklch(66% 0.17 245);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -29,10 +30,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #track{position:relative;width:1px}
 .snap{position:absolute;left:0;height:2px;width:1px;scroll-snap-align:start}
-#gl{position:fixed;top:0;left:0;right:0;width:100%;height:100vh;height:100lvh;display:block;touch-action:pan-y}
-#grain{position:fixed;inset:-60px;pointer-events:none;z-index:2;opacity:.07;background-size:180px 180px;animation:grain 1s steps(5) infinite}
+#gl{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;display:block;touch-action:pan-y}
+@supports (height:100lvh){#gl{bottom:auto;height:100lvh}}
+#grain{position:fixed;inset:-60px;pointer-events:none;z-index:2;opacity:.04;background-size:180px 180px;animation:grain 1s steps(5) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-23px,14px)}40%{transform:translate(17px,-31px)}60%{transform:translate(-9px,27px)}80%{transform:translate(29px,8px)}100%{transform:translate(0,0)}}
-html.lite #grain{animation:none;opacity:.05}
+html.lite #grain{animation:none;opacity:.03}
 
 /* letterbox */
 .bar{position:fixed;left:0;right:0;z-index:5;background:#000;display:flex;align-items:center;padding:0 clamp(16px,3.2vw,56px)}
@@ -86,16 +88,41 @@ html.ready .cue .go{opacity:1;filter:none;transform:none}
 .more{clip-path:inset(0 0 100% 0);transition:clip-path .8s var(--ease) .1s}
 .cap.on .more{clip-path:inset(0 0 -10% 0)}
 .watch{display:flex;gap:18px;margin:4px 0 12px;font-size:14px}
-.watch a,.pc,.allp{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
-.watch a:hover,.pc:hover,.allp:hover{text-decoration-color:currentColor}
+.watch a,.allp{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+.watch a:hover,.allp:hover{text-decoration-color:currentColor}
 .specs{display:flex;gap:26px;margin:6px 0 14px;padding-top:12px;border-top:1px solid var(--line)}
 .specs div{min-width:0}
 .specs dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
 .specs dd{margin:2px 0 0;font-size:13.5px;color:var(--fg2)}
-.pcs{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--fg2)}
-.pcs .lbl{width:100%;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
-.pc:hover{color:var(--fg)}
+.pnl{display:flex;gap:14px;align-items:flex-start;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:8px;margin-top:4px}
+.pnl .lbl{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%;margin:0 0 6px 6px}
+.lyr{flex:1.4;min-width:0}
+.lyr ul,.cs ul{list-style:none;margin:0;padding:0}
+.lyr ul{max-height:min(24dvh,180px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media (max-height:760px){.cs{display:none}}
+.pc{display:flex;align-items:center;gap:7px;width:100%;text-align:left;font-size:13px;line-height:1.2;color:var(--fg2);padding:4px 6px;border-radius:6px}
+.pc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .fi{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+.pc:hover{color:var(--fg);background:var(--s2)}
+.pc.sel{color:var(--fg);background:color-mix(in oklch,var(--fig) 30%,var(--s1))}
+.cs{flex:1;min-width:0}
+.cs li{display:flex;align-items:center;gap:8px;padding:3px 6px}
+.swc{flex:none;width:13px;height:13px;border-radius:3px;border:1px solid rgb(255 255 255 / .16)}
+.cs code{font:500 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);letter-spacing:.02em}
 .allp{display:none;font-size:13.5px}
+
+/* figma-style selection on the main screen */
+#sel{position:fixed;left:0;top:0;z-index:2;pointer-events:none;visibility:hidden;clip-path:inset(0 100% 100% 0);transition:clip-path .55s var(--ease),visibility 0s .55s}
+#sel.on{visibility:visible;clip-path:inset(-30px -30px -30px -30px);transition-delay:0s}
+#sel .bx{position:absolute;inset:-5px;border:1.5px solid var(--fig);border-radius:2px}
+#sel .h{position:absolute;width:9px;height:9px;background:#fff;border:1.5px solid var(--fig);border-radius:2px}
+#sel .tl{left:-9.5px;top:-9.5px}#sel .tr{right:-9.5px;top:-9.5px}#sel .bl{left:-9.5px;bottom:-9.5px}#sel .br{right:-9.5px;bottom:-9.5px}
+#sel .fn{position:absolute;left:-5px;bottom:calc(100% + 9px);font-size:12px;font-weight:600;color:var(--fig);white-space:nowrap;letter-spacing:.01em}
+#cur{position:fixed;left:0;top:0;z-index:3;pointer-events:none;visibility:hidden}
+#cur.on{visibility:visible}
+#cur svg{display:block;width:20px;height:22px;filter:drop-shadow(0 1px 1px rgb(0 0 0 / .35))}
+#cur span{position:absolute;left:15px;top:19px;background:var(--fig);color:#fff;font-size:11.5px;font-weight:600;padding:2px 7px 3px;border-radius:4px;white-space:nowrap}
+html.lbo #sel,html.lbo #cur{visibility:hidden}
 
 /* end credits */
 #end{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barb) + 5dvh);width:min(760px,90vw);text-align:center;pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
@@ -175,7 +202,7 @@ html.nogl{scroll-snap-type:none}
   .cap.on.p2 .t1 .m>span{transform:translateY(-104%)}
   .cap.on:not(.p2) .t2 .m>span{transform:translateY(104%)}
   .cap.on .t2 .m>span{transition-delay:0s}
-  .specs,.pcs{display:none}
+  .specs,.pnl{display:none}
   .allp{display:inline}
   .watch{margin:2px 0 6px;font-size:13.5px}
   .more{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
@@ -210,6 +237,8 @@ html.nogl{scroll-snap-type:none}
   <p class="l2"><span class="m"><span>I study computer science at VIT Vellore and I&#8217;m in the 3D area of ACM&#8209;VIT&#8217;s design team. I&#8217;m looking for a design or product internship.</span></span></p>
   <p class="cue" aria-hidden="true"><span class="ld">Loading the screens</span><span class="go">Scroll to play</span><span class="ph">Swipe up to play</span></p>
 </div>
+<div id="sel" aria-hidden="true"><span class="bx"></span><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i><span class="fn"></span></div>
+<div id="cur" aria-hidden="true"><svg viewBox="0 0 20 22"><path d="M2 2l15 7.2-6.4 1.6-3 6.6z" fill="#3d8bfd" style="fill:var(--fig)" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Vaidant</span></div>
 %%CAPS%%
 <section id="end" aria-labelledby="endh">
   <h2 id="endh" class="sr">Contact</h2>
