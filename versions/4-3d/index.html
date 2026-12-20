@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaidant Tyagi portfolio, 3D</title>
+<meta name="claude:search" content="Design portfolio of Vaidant Tyagi built in 3D: his actual websites, posts and app screens shown on 3D monitors, laptops, phones, an e-reader, prints and acrylic sheets standing in a studio, with a light and dark mode. Drag a scene to turn it, click a screen to lift it to the middle of the page. Covers Code2Create, z0d1ak CTF, OCS 2027-28, ACM Connect, DSP 2026 and LOGS for ACM-VIT. Also known as a 3D portfolio or WebGL showcase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script>try{var s=localStorage.getItem('vt3-theme');if(s==='dark'||(!s&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>
+:root{color-scheme:light;--bg:#E6E7E8;--ink:#151617;--sub:#5B6066;--line:rgba(21,22,23,.14);--card:#F1F1F2;--ease:cubic-bezier(.2,.8,.2,1);--f:"Schibsted Grotesk",system-ui,sans-serif}
+html[data-theme="dark"]{color-scheme:dark;--bg:#121315;--ink:#ECEDEE;--sub:#9BA1A7;--line:rgba(236,237,238,.13);--card:#1B1C1F}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:2}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px;background:var(--tint,var(--bg))}
+body{margin:0;background:var(--tint,var(--bg));color:var(--ink);font:17px/1.6 var(--f);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+#gl{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;display:block;z-index:0;pointer-events:none}
+.top,main,.hero-txt{position:relative;z-index:1}
+.top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:20px;height:60px;padding:0 clamp(16px,3vw,40px);background:var(--tint,var(--bg))}
+.top .me{font-weight:700;font-size:15px;white-space:nowrap;letter-spacing:-.01em;text-decoration:none;color:var(--ink);flex:none}
+.top .here{min-width:0;flex:1 1 auto;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s ease}
+.top .here.swap{opacity:0}
+#idxB{flex:none;display:flex;align-items:center;gap:9px;font:600 13px var(--f);color:var(--ink);background:none;border:1px solid var(--line);border-radius:3px;padding:7px 12px;cursor:pointer;min-height:36px}
+#idxB:hover{border-color:var(--ink)}
+#idxB i{display:block;width:14px;height:9px;border-top:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transition:transform .25s ease}
+#idxB[aria-expanded="true"] i{transform:scaleY(.15)}
+#idx{position:fixed;left:0;right:0;top:60px;bottom:0;z-index:9;background:var(--tint,var(--bg));overflow-y:auto;overscroll-behavior:contain;padding:clamp(12px,3vh,32px) clamp(16px,3vw,40px) 40px;opacity:0;transform:translateY(-12px);transition:opacity .3s ease,transform .3s ease;visibility:hidden}
+#idx.open{opacity:1;transform:none;visibility:visible}
+#idx ul{list-style:none;margin:0 auto;padding:0;max-width:1440px}
+#idx li{border-top:1px solid var(--line)}
+#idx li:last-child{border-bottom:1px solid var(--line)}
+#idx a{display:flex;align-items:baseline;justify-content:space-between;gap:6px 24px;flex-wrap:wrap;padding:clamp(12px,2.2vh,20px) 0;text-decoration:none;color:var(--sub)}
+#idx a .n{font-weight:750;font-size:clamp(28px,4.6vw,60px);letter-spacing:-.035em;line-height:1.02;transition:color .2s ease}
+#idx a .d{font-size:14px}
+#idx a:hover .n,#idx a.on .n{color:var(--ink)}
+#themeT{flex:none;display:flex;align-items:center;gap:8px;font:600 13px var(--f);color:var(--ink);background:none;border:1px solid var(--line);border-radius:3px;padding:7px 11px;cursor:pointer;min-height:36px}
+#themeT:hover{border-color:var(--ink)}
+#themeT svg{width:16px;height:16px}
+#themeT .sun{display:none}
+html[data-theme="dark"] #themeT .sun{display:block}
+html[data-theme="dark"] #themeT .moon{display:none}
+.hero{position:relative;height:100vh;height:100svh;min-height:600px}
+.hero .stage{position:absolute;inset:60px 0 0;touch-action:pan-y;cursor:grab}
+.hero-txt{position:absolute;left:clamp(16px,4vw,64px);bottom:clamp(32px,8vh,96px);max-width:min(520px,90vw);pointer-events:none}
+.hero-txt a,.hero-txt button{pointer-events:auto}
+h1{font-weight:800;font-size:clamp(48px,7vw,104px);line-height:.94;letter-spacing:-.045em;margin:0 0 24px}
+.lede{font-size:clamp(18px,1.45vw,21px);line-height:1.45;margin:0 0 12px;font-weight:500}
+.hero-txt p{margin:0 0 10px}
+.hint{font-size:14px;color:var(--sub)}
+main{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
+.proj{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:clamp(24px,4vw,72px);align-items:center;padding:clamp(56px,10vh,120px) 0}
+.proj.flip{grid-template-columns:minmax(0,1fr) minmax(0,370px)}
+.proj.flip .txt{order:2}
+h2{font-weight:750;font-size:clamp(32px,3.2vw,48px);line-height:1.02;letter-spacing:-.035em;margin:0 0 14px}
+.credit{font-size:14px;line-height:1.5;color:var(--sub);margin:0 0 20px}
+.txt p{margin:0 0 14px;line-height:1.62}
+.watch{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:600;font-size:15px}
+.watch a{text-decoration:none;border-bottom:1px solid currentColor}
+.specs{margin:24px 0 0}
+.specs div{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.specs div:last-child{border-bottom:1px solid var(--line)}
+.specs dt{font-size:13px;color:var(--sub)}
+.specs dd{margin:0;font-size:14px;line-height:1.4;font-weight:500}
+.sw{display:flex;gap:6px;margin-top:20px}
+.sw span{width:26px;height:26px;border-radius:2px;box-shadow:0 0 0 1px var(--line)}
+.side{display:flex;flex-direction:column;gap:14px}
+.proj .stage{height:clamp(440px,74vh,780px);touch-action:pan-y;cursor:grab;position:relative}
+.stage.drag{cursor:grabbing}
+.stage.hot{cursor:pointer}
+.pieces{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13px}
+.pieces span{color:var(--sub);margin-right:6px}
+.piece{font:500 13px var(--f);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:3px;padding:7px 11px;cursor:pointer;min-height:34px}
+.piece:hover{border-color:var(--ink)}
+.piece:focus-visible,.top a:focus-visible,#themeT:focus-visible,#idxB:focus-visible,#idx a:focus-visible,.copyb:focus-visible,.desk a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.flat{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;align-items:start;height:auto!important;padding:8px 0}
+.flat img{width:100%;height:auto;display:block;border-radius:3px;cursor:zoom-in}
+.desk{display:grid;min-height:100vh;min-height:100svh}
+.desk>*{grid-area:1/1}
+.desk .stage{min-height:100%;cursor:grab;touch-action:pan-y}
+.fin{position:relative;z-index:1;align-self:start;width:100%;max-width:1440px;margin:0 auto;padding:clamp(56px,10vh,110px) clamp(16px,3vw,40px) 0;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.6fr) minmax(0,1fr);gap:26px clamp(24px,4vw,64px);pointer-events:none;opacity:0;transform:translateY(28px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.desk.in .fin{opacity:1;transform:none}
+.fin a,.fin button{pointer-events:auto}
+.fname{font-weight:750;font-size:clamp(28px,3vw,42px);letter-spacing:-.03em;line-height:1.05;margin:0 0 12px}
+.fline{color:var(--sub);max-width:30em;margin:0 0 18px;font-size:15.5px;line-height:1.55}
+.fsoc{display:flex;gap:16px;margin:0}
+.fsoc a{display:inline-flex;color:var(--ink)}
+.fsoc svg{width:19px;height:19px}
+.fh{font-size:13px;color:var(--sub);margin:0 0 12px}
+.fin ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:15px}
+.fin li{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.fin a{color:inherit;text-decoration:none}
+.fin a:hover{text-decoration:underline;text-underline-offset:4px}
+.fbot{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.desk .copyb{min-height:26px;padding:2px 9px;font-size:12px}
+.strip{height:clamp(84px,13vh,130px);width:100vw;margin-left:calc(50% - 50vw);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#lbbg{position:fixed;inset:0;z-index:60;background:var(--tint,var(--bg));opacity:0;transition:opacity .35s ease}
+#lbbg.on{opacity:1}
+#lbbg[hidden]{display:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:61;pointer-events:none;display:none}
+#fx.on{display:block}
+#lb{position:fixed;inset:0;z-index:62;color:var(--ink);display:grid;grid-template-rows:minmax(0,1fr) auto;padding:64px clamp(12px,3vw,32px) clamp(12px,3vh,24px)}
+#lb[hidden]{display:none}
+.lbstage{display:grid;place-items:center;min-height:0}
+#lb.fx .lbstage{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#lb.fx .lbstage:active{cursor:grabbing}
+#lb.fx:not(.flat) #lbimg{visibility:hidden}
+#lbimg{display:block;max-width:100%;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);width:auto;height:auto;object-fit:contain;border-radius:3px}
+.lbbar{display:flex;align-items:center;gap:12px 20px;padding-top:16px;flex-wrap:wrap;padding-right:88px;animation:lbin .45s .15s var(--ease) both}
+#lbclose{animation:lbin .45s .15s var(--ease) both}
+@keyframes lbin{from{opacity:0;transform:translateY(8px)}}
+#lbcap{margin:0;font-size:14px;line-height:1.4;flex:1 1 260px}
+#lbcap span{color:var(--sub)}
+#lbcap a{color:var(--ink);border-bottom:1px solid currentColor;text-decoration:none;margin-left:10px}
+.lbnav{display:flex;gap:8px;flex-wrap:wrap}
+#lb button{font:600 14px var(--f);color:var(--ink);background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:3px;cursor:pointer;min-height:40px}
+#lb button:hover{border-color:var(--ink)}
+#lb button[hidden]{display:none}
+#lb button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#lbclose{position:absolute;top:12px;right:clamp(12px,3vw,32px)}
+#lbhint{font-size:13px;color:var(--sub);margin:0 0 0 auto}
+#lb:not(.fx) #lbhint,#lb.flat #lbhint{display:none}
+@media (prefers-reduced-motion:reduce){#idx,.top .here{transition:none}.lbbar,#lbclose{animation:none}#lbbg{transition:none}.fin{transition:none;opacity:1;transform:none}}
+@media (max-width:900px){
+  .proj,.proj.flip{grid-template-columns:1fr}
+  .proj.flip .txt{order:0}
+    .proj .stage{height:48vh;min-height:320px}
+  .top{gap:12px}
+  #themeT .lbl{display:none}
+  .fin{grid-template-columns:1fr 1fr}
+  .fl,.fbot{grid-column:1/-1}
+  .desk{display:flex;flex-direction:column;min-height:0}
+  .desk .fin{order:0;padding-bottom:8px}
+  .desk .stage{order:1;min-height:0;height:58vh;flex:none}
+}
+@media (min-width:901px){
+  html{scroll-snap-type:y proximity}
+  .hero,.desk{scroll-snap-align:start}
+  .proj{min-height:calc(100vh - 60px);min-height:calc(100svh - 60px);padding:20px 0;box-sizing:border-box;scroll-snap-align:start;grid-template-columns:minmax(0,400px) minmax(0,1fr)}
+  .proj.flip{grid-template-columns:minmax(0,1fr) minmax(0,400px)}
+  .proj .side{height:calc(100vh - 100px);height:calc(100svh - 100px)}
+  .proj .stage{flex:1 1 auto;height:auto;min-height:300px}
+}
+@media (min-width:901px) and (max-height:760px){
+  .txt p{font-size:15.5px;line-height:1.55;margin-bottom:10px}
+  h2{font-size:34px;margin-bottom:10px}
+  .credit{margin-bottom:12px}
+  .specs{margin-top:14px}
+  .specs div{padding:6px 0}
+  .sw{margin-top:12px}
+  .sw span{width:22px;height:22px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="top"><a class="me" href="#top">Vaidant Tyagi</a><span class="here" aria-hidden="true"></span>
+<button type="button" id="themeT" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">Dark</span></button><button type="button" id="idxB" aria-expanded="false" aria-controls="idx"><i></i><span>Index</span></button></header>
+<div id="idx" role="dialog" aria-modal="true" aria-label="Projects on this page"><ul><li><a href="#screen" data-id="screen" data-name="Instagram"><span class="n">Instagram</span><span class="d">Two reels and the posts here</span></a></li><li><a href="#c2c" data-id="c2c" data-name="Code2Create"><span class="n">Code2Create</span><span class="d">RSVP site, every post and story</span></a></li><li><a href="#zod" data-id="zod" data-name="z0d1ak"><span class="n">z0d1ak</span><span class="d">Every post and story, both reels</span></a></li><li><a href="#ocs" data-id="ocs" data-name="OCS"><span class="n">OCS</span><span class="d">Home and landing pages</span></a></li><li><a href="#ocsd" data-id="ocsd" data-name="OCS Design"><span class="n">OCS Design</span><span class="d">The whole Design domain</span></a></li><li><a href="#acm" data-id="acm" data-name="ACM Connect"><span class="n">ACM Connect</span><span class="d">Screens across the app, and its look</span></a></li><li><a href="#dsp" data-id="dsp" data-name="DSP"><span class="n">DSP</span><span class="d">Event site and story</span></a></li><li><a href="#logs" data-id="logs" data-name="LOGS"><span class="n">LOGS</span><span class="d">Every post and LinkedIn banner</span></a></li><li><a href="#desk" data-id="desk" data-name="Contact"><span class="n">Contact</span><span class="d">Email, phone and LinkedIn</span></a></li></ul></div>
+<section class="hero" id="top">
+  <div class="stage" data-scene="hero" role="img" aria-label="A turntable carrying a monitor, a laptop, phones, a print and an e-reader, each showing one of the projects below"></div>
+  <div class="hero-txt">
+    <h1>Vaidant<br>Tyagi</h1>
+    <p class="lede">I design for ACM&#8209;VIT, mostly for events: the sign-up site and the Instagram posts around it.</p>
+    <p>I study computer science at VIT Vellore and I&#8217;m in the 3D area of ACM&#8209;VIT&#8217;s design team, which is why this portfolio is in 3D. I&#8217;m looking for a design or product internship.</p>
+    <p class="hint">Drag the turntable to turn it, or click any screen to pick it up and look closer.</p>
+  </div>
+</section>
+<main>
+<section class="proj" id="screen">
+  <div class="txt"><div class="lead"><h2>On ACM&#8209;VIT&#8217;s Instagram</h2><p class="credit">Reels and posts that went out on the chapter&#8217;s account.</p></div><div class="body"><p>I made both z0d1ak reels on my own, from start to finish. I also designed the LOGS posts and the post for Dr. Mehdi Bahrami&#8217;s Distinguished Speaker session.</p><p class="watch"><a href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">Watch the teaser on Instagram</a><a href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">Watch the wrap-up on Instagram</a></p><dl class="specs"><div><dt>Made</dt><dd>Two reels and the posts here</dd></div><div><dt>Where</dt><dd>ACM&#8209;VIT&#8217;s Instagram</dd></div></dl></div></div>
+  <div class="side"><div class="stage" data-scene="screen" aria-label="3D view of On ACM‑VIT’s Instagram" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="reel1-a">z0d1ak CTF teaser</button><button type="button" class="piece" data-k="reel2-a">z0d1ak CTF wrap-up</button><button type="button" class="piece" data-k="pub-logs">LOGS posts</button><button type="button" class="piece" data-k="pub-dsp">Distinguished Speaker posts</button></div></div>
+</section>
+<section class="proj flip" id="c2c">
+  <div class="txt"><div class="lead"><h2>Code2Create</h2><p class="credit">Hackathon by ACM and ACM&#8209;W at graVITas&#8217;26, 6 to 8 September 2026.</p></div><div class="body"><p>I designed the RSVP site and every Instagram post and story for it.</p><p>It&#8217;s all set at night under a cherry tree, with falling petals and paper lanterns. The logo uses a blossom for the second &#8220;o&#8221; and a petal for the &#8220;e&#8221;. I kept the same scene on the site and on every post, so it all reads as one event.</p><dl class="specs"><div><dt>Role</dt><dd>RSVP site, every post and story</dd></div><div><dt>When</dt><dd>September 2026</dd></div></dl><div class="sw" aria-label="Colours used"><span style="background:#000000" title="#000000"></span><span style="background:#49290D" title="#49290D"></span><span style="background:#6A4359" title="#6A4359"></span><span style="background:#B44E75" title="#B44E75"></span><span style="background:#E38AAB" title="#E38AAB"></span></div></div></div>
+  <div class="side"><div class="stage" data-scene="c2c" aria-label="3D view of Code2Create" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="c2c-landing">RSVP site</button><button type="button" class="piece" data-k="c2c-teaser">Teaser</button><button type="button" class="piece" data-k="c2c-post">What is Code2Create?</button></div></div>
+</section>
+<section class="proj" id="zod">
+  <div class="txt"><div class="lead"><h2>z0d1ak CTF</h2><p class="credit">Capture-the-flag contest at graVITas&#8217;26.</p></div><div class="body"><p>I designed all of its Instagram posts and stories, and made both reels.</p><p>The theme is the bottom of the sea. In the logo, a turtle and a seahorse replace two of the letters. Each post puts its message on a sandy stone slab with sea life around it, so a headline, a prize or a row of sponsor logos all fit the same layout.</p><dl class="specs"><div><dt>Role</dt><dd>Every post and story, both reels</dd></div><div><dt>For</dt><dd>graVITas&#8217;26</dd></div></dl><div class="sw" aria-label="Colours used"><span style="background:#002654" title="#002654"></span><span style="background:#005A7D" title="#005A7D"></span><span style="background:#2395C7" title="#2395C7"></span><span style="background:#87C9E7" title="#87C9E7"></span><span style="background:#D6D1C6" title="#D6D1C6"></span></div></div></div>
+  <div class="side"><div class="stage" data-scene="zod" aria-label="3D view of z0d1ak CTF" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="z-post7">Competition structure</button><button type="button" class="piece" data-k="z-post-prize">Prize sponsor</button><button type="button" class="piece" data-k="z-post-sponsors1">Sponsors</button><button type="button" class="piece" data-k="z-post-sponsors2">More sponsors</button><button type="button" class="piece" data-k="z-story">Sponsor teaser</button><button type="button" class="piece" data-k="z-aftermovie">Aftermovie</button></div></div>
+</section>
+<section class="proj flip" id="ocs">
+  <div class="txt"><div class="lead"><h2>OCS 2027&#8209;28</h2><p class="credit">Application site for ACM&#8209;VIT&#8217;s next organizing committee. It&#8217;s still being built.</p></div><div class="body"><p>I designed the home page and the landing page.</p><p>The home page is a board game. The five domains are tiles along the top, events and projects run down the sides, and there are dice and a corner for meets. When you pick a tile, the board tilts toward it in 3D, the tile lights up in its domain&#8217;s colour and its card opens next to it.</p><dl class="specs"><div><dt>Role</dt><dd>Home and landing pages</dd></div><div><dt>When</dt><dd>Being built now</dd></div></dl></div></div>
+  <div class="side"><div class="stage" data-scene="ocs" aria-label="3D view of OCS 2027‑28" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="ocs-l-board">The board</button><button type="button" class="piece" data-k="ocs-l-design">Landed on Design</button><button type="button" class="piece" data-k="ocs-l-events1">Landed on Events</button><button type="button" class="piece" data-k="ocs-l-faq2">Landed on FAQ</button></div></div>
+</section>
+<div class="strip" id="strip" aria-hidden="true"></div>
+<section class="proj" id="ocsd">
+  <div class="txt"><div class="lead"><h2>OCS, the Design domain</h2><p class="credit">The part of the same site where people apply to the design team.</p></div><div class="body"><p>Each domain on the site has its own game. For Design I chose tangram, and I designed every page in the domain from the same seven pieces.</p><p>Applicants start on the welcome page, read the story and instructions, pick their areas, answer a few questions and book an interview.</p><dl class="specs"><div><dt>Role</dt><dd>The whole Design domain</dd></div><div><dt>Pages</dt><dd>Welcome to interview booking</dd></div></dl><div class="sw" aria-label="Colours used"><span style="background:#501E20" title="#501E20"></span><span style="background:#FF793E" title="#FF793E"></span><span style="background:#F0A3C2" title="#F0A3C2"></span><span style="background:#5AA635" title="#5AA635"></span><span style="background:#FFD82E" title="#FFD82E"></span></div></div></div>
+  <div class="side"><div class="stage" data-scene="ocsd" aria-label="3D view of OCS, the Design domain" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="ocs-design-welcome">Welcome</button><button type="button" class="piece" data-k="ocs-design-landing">Landing page</button><button type="button" class="piece" data-k="ocs-design-aoi">Areas of interest</button><button type="button" class="piece" data-k="ocs-design-flow">From landing to interview</button></div></div>
+</section>
+<section class="proj flip" id="acm">
+  <div class="txt"><div class="lead"><h2>ACM Connect</h2><p class="credit">An app for ACM&#8209;VIT members to keep up with events, meetings and resources. 30 screens.</p></div><div class="body"><p>I designed screens across the app and proposed its look: stone-coloured paper, a serif font and old engravings of an hourglass, a key, a ticket, a pocket watch and a snow globe, linked by a dashed line. We tested it with members, they liked it, and it stayed.</p><p>Members sign in with their VIT registration number, so there&#8217;s no new account to make.</p><dl class="specs"><div><dt>Role</dt><dd>Screens across the app, and its look</dd></div><div><dt>Size</dt><dd>30 screens</dd></div></dl><div class="sw" aria-label="Colours used"><span style="background:#22201E" title="#22201E"></span><span style="background:#555248" title="#555248"></span><span style="background:#979488" title="#979488"></span><span style="background:#C4C4B6" title="#C4C4B6"></span><span style="background:#DDD9C8" title="#DDD9C8"></span></div></div></div>
+  <div class="side"><div class="stage" data-scene="acm" aria-label="3D view of ACM Connect" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="acm-final-system-overview">The final app</button><button type="button" class="piece" data-k="acm-splash">Splash</button><button type="button" class="piece" data-k="acm-login">Log in</button><button type="button" class="piece" data-k="acm-signup">Finish your account</button><button type="button" class="piece" data-k="acm-events">Events</button><button type="button" class="piece" data-k="acm-calendar">Calendar</button><button type="button" class="piece" data-k="acm-error">Error</button><button type="button" class="piece" data-k="acm-engraving-library">Engravings</button></div></div>
+</section>
+<section class="proj" id="dsp">
+  <div class="txt"><div class="lead"><h2>DSP 2026</h2><p class="credit">ACM Distinguished Speaker session with Dr. Mehdi Bahrami, online, 30 July 2026.</p></div><div class="body"><p>I designed the event site, which was live while the event ran.</p><p>The session was a one-hour workshop, &#8220;Building Advanced AI Applications and Agents in One Hour&#8221;. The site covers the session, the speaker and the event details on a dark wireframe background.</p><dl class="specs"><div><dt>Role</dt><dd>Event site and story</dd></div><div><dt>When</dt><dd>30 July 2026</dd></div></dl><div class="sw" aria-label="Colours used"><span style="background:#000000" title="#000000"></span><span style="background:#27201C" title="#27201C"></span><span style="background:#334349" title="#334349"></span><span style="background:#6F8197" title="#6F8197"></span><span style="background:#CECFCF" title="#CECFCF"></span></div></div></div>
+  <div class="side"><div class="stage" data-scene="dsp" aria-label="3D view of DSP 2026" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="dsp-landing">Event site</button><button type="button" class="piece" data-k="dsp-story">Join now</button></div></div>
+</section>
+<section class="proj flip" id="logs">
+  <div class="txt"><div class="lead"><h2>LOGS</h2><p class="credit">ACM&#8209;VIT&#8217;s blog series. Members write long articles that get shared on Instagram and LinkedIn.</p></div><div class="body"><p>The e-reader was my idea. Each post shows the article&#8217;s title, author and link on an e-reader screen, for topics from Kolmogorov complexity to brain-computer interfaces.</p><p>I designed every post in the series and a matching LinkedIn banner for each of the six authors.</p><dl class="specs"><div><dt>Role</dt><dd>Every post and LinkedIn banner</dd></div><div><dt>Authors</dt><dd>Six</dd></div></dl><div class="sw" aria-label="Colours used"><span style="background:#172119" title="#172119"></span><span style="background:#414141" title="#414141"></span><span style="background:#80716A" title="#80716A"></span><span style="background:#B5ADA7" title="#B5ADA7"></span><span style="background:#FFFFFF" title="#FFFFFF"></span></div></div></div>
+  <div class="side"><div class="stage" data-scene="logs" aria-label="3D view of LOGS" role="img"></div>
+  <div class="pieces"><span>Pieces</span><button type="button" class="piece" data-k="logs-jiya">LOGS post</button></div></div>
+</section>
+</main>
+<footer class="desk" id="desk">
+  <div class="stage" data-scene="foot" role="img" aria-label="A long plinth where a monitor, a laptop, a phone, an e-reader and a print from the projects above come to rest, with dice, tangram pieces and petals around them"></div>
+  <div class="fin">
+    <div class="fl">
+      <p class="fname">Vaidant Tyagi</p>
+      <p class="fline">I&#8217;m looking for a design or product internship. I also work in web development, machine learning and hardware, so I usually know how a design will get built.</p>
+      <p class="fsoc"><a href="mailto:vaidant.tyagi2007@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 7 8.5-7"/></svg></a><a href="tel:+919654530152" aria-label="Phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3.5h3.2l1.6 4.2-2.1 1.4a11 11 0 0 0 7.2 7.2l1.4-2.1 4.2 1.6V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></svg></a><a href="https://www.linkedin.com/in/vaidant-tyagi/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-4.95c0-1.18-.02-2.7-1.65-2.7-1.65 0-1.9 1.29-1.9 2.62V21h-4z"/></svg></a></p>
+    </div>
+    <div class="fc"><p class="fh">Projects</p><ul><li><a href="#screen">Instagram</a></li><li><a href="#c2c">Code2Create</a></li><li><a href="#zod">z0d1ak</a></li><li><a href="#ocs">OCS</a></li><li><a href="#ocsd">OCS Design</a></li><li><a href="#acm">ACM Connect</a></li><li><a href="#dsp">DSP</a></li><li><a href="#logs">LOGS</a></li></ul></div>
+    <div class="fc"><p class="fh">Contact</p><ul>
+      <li><a href="mailto:vaidant.tyagi2007@gmail.com">vaidant.tyagi2007@gmail.com</a><button type="button" class="copyb" data-v="vaidant.tyagi2007@gmail.com">Copy</button></li>
+      <li><a href="tel:+919654530152">+91 96545 30152</a><button type="button" class="copyb" data-v="+91 9654530152">Copy</button></li>
+      <li><a href="https://www.linkedin.com/in/vaidant-tyagi/" target="_blank" rel="noopener">linkedin.com/in/vaidant-tyagi</a></li>
+    </ul></div>
+    <div class="fbot"><span>Every screen on this page is my own work for ACM&#8209;VIT. The 3D is drawn with three.js.</span><span>Vaidant Tyagi, 2026</span></div>
+  </div>
+</footer>
+<div id="lbbg" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Enlarged view" hidden>
+  <button type="button" id="lbclose">Close</button>
+  <div class="lbstage"><img id="lbimg" alt=""></div>
+  <div class="lbbar"><p id="lbcap"></p><p id="lbhint">Drag to turn it</p><div class="lbnav"><button type="button" id="lbgo" hidden>Go to the project</button><button type="button" id="lbflat" hidden>See it flat</button><button type="button" id="lbprev">Previous</button><button type="button" id="lbnext">Next</button></div></div>
+</div>
+<script type="application/json" id="works">{"reel1-a": {"t": "z0d1ak CTF teaser", "m": "Instagram reel, plays on Instagram", "a": "Stone letters spelling z0d1ak on the seabed, with a turtle and a seahorse as two of the letters", "h": "https://www.instagram.com/reel/DbtSFvFS3mr/", "room": "screen", "w": 1106, "hh": 586}, "reel2-a": {"t": "z0d1ak CTF wrap-up", "m": "Instagram reel, plays on Instagram", "a": "The z0d1ak CTF finals on stage at VIT, with the title on the hall screen", "h": "https://www.instagram.com/reel/De9rYEhSb7f/", "room": "screen", "w": 1106, "hh": 586}, "pub-logs": {"t": "LOGS posts", "m": "On the feed, as published", "a": "Three LOGS blog posts as published on ACM-VIT's Instagram", "h": null, "room": "screen", "w": 1772, "hh": 781}, "pub-dsp": {"t": "Distinguished Speaker posts", "m": "On the feed, as published", "a": "Three published posts for the Distinguished Speaker session with Dr. Mehdi Bahrami", "h": null, "room": "screen", "w": 1698, "hh": 792}, "c2c-landing": {"t": "RSVP site", "m": "Landing page, designed in Figma", "a": "Code2Create website landing: a blossoming cherry tree at night, lanterns, the wordmark and a Register Now button", "h": null, "room": "c2c", "w": 1280, "hh": 832}, "c2c-teaser": {"t": "Teaser", "m": "Instagram story", "a": "Code2Create teaser story with the cherry tree", "h": null, "room": "c2c", "w": 635, "hh": 1200}, "c2c-post": {"t": "What is Code2Create?", "m": "Instagram post", "a": "Instagram post: What is Code2Create, framed between two cherry trees", "h": null, "room": "c2c", "w": 864, "hh": 1080}, "z-post7": {"t": "Competition structure", "m": "Instagram post", "a": "Instagram post: z0d1ak CTF Competition Structure", "h": null, "room": "zod", "w": 864, "hh": 1080}, "z-post-prize": {"t": "Prize sponsor", "m": "Instagram post", "a": "Post: prize sponsor Dataflow Security, with divers, a shark and a school of fish", "h": null, "room": "zod", "w": 720, "hh": 900}, "z-post-sponsors1": {"t": "Sponsors", "m": "Instagram post", "a": "Post: sponsors on the stone slab", "h": null, "room": "zod", "w": 720, "hh": 900}, "z-post-sponsors2": {"t": "More sponsors", "m": "Instagram post", "a": "Post: more sponsors on the stone slab", "h": null, "room": "zod", "w": 720, "hh": 900}, "z-story": {"t": "Sponsor teaser", "m": "Instagram story", "a": "Story: prize sponsor coming soon, with sharks and seahorses", "h": null, "room": "zod", "w": 635, "hh": 1200}, "z-aftermovie": {"t": "Aftermovie", "m": "Instagram story", "a": "Aftermovie story: the sea surface with dolphins jumping", "h": null, "room": "zod", "w": 476, "hh": 900}, "ocs-l-board": {"t": "The board", "m": "Home page, before anyone rolls", "a": "OCS home: a board-game layout with domain tiles along the top, projects and events down the sides, dice and a music player", "h": null, "room": "ocs", "w": 1440, "hh": 1024}, "ocs-l-design": {"t": "Landed on Design", "m": "Home page, tilted toward the tile", "a": "The board tilted in 3D toward the Design tile, with the Design card beside it", "h": null, "room": "ocs", "w": 1600, "hh": 1130}, "ocs-l-events1": {"t": "Landed on Events", "m": "Home page, tilted toward the tile", "a": "The Events rail in 3D with a fan of event cards, Code2Create in front", "h": null, "room": "ocs", "w": 1600, "hh": 1130}, "ocs-l-faq2": {"t": "Landed on FAQ", "m": "Home page, tilted toward the tile", "a": "The FAQ tile in 3D with a deck of question cards, one pulled out to show its answer", "h": null, "room": "ocs", "w": 1600, "hh": 1130}, "ocs-design-welcome": {"t": "Welcome", "m": "Figma frame", "a": "Welcome To ACM's DESIGN, with DESIGN spelled in tangram pieces", "h": null, "room": "ocsd", "w": 1440, "hh": 1024}, "ocs-design-landing": {"t": "Landing page", "m": "Figma frame", "a": "DESIGN in tangram letters above the seven tangram pieces fitted together as one square", "h": null, "room": "ocsd", "w": 1440, "hh": 1024}, "ocs-design-aoi": {"t": "Areas of interest", "m": "Figma frame", "a": "Areas of interest page with a tangram camera for video editing", "h": null, "room": "ocsd", "w": 1440, "hh": 1024}, "ocs-design-flow": {"t": "From landing to interview", "m": "The applicant flow, start to finish", "a": "The Design domain flow from landing to interview scheduler", "h": null, "room": "ocsd", "w": 1600, "hh": 625}, "acm-final-system-overview": {"t": "The final app", "m": "Every screen, grouped by flow", "a": "The final ACM Connect app grouped by flow", "h": null, "room": "acm", "w": 1600, "hh": 726}, "acm-splash": {"t": "Splash", "m": "App screen", "a": "Splash screen", "h": null, "room": "acm", "w": 393, "hh": 852}, "acm-login": {"t": "Log in", "m": "App screen", "a": "Log in screen", "h": null, "room": "acm", "w": 393, "hh": 852}, "acm-signup": {"t": "Finish your account", "m": "App screen", "a": "Finish your account screen", "h": null, "room": "acm", "w": 393, "hh": 852}, "acm-events": {"t": "Events", "m": "App screen", "a": "Events screen", "h": null, "room": "acm", "w": 381, "hh": 830}, "acm-calendar": {"t": "Calendar", "m": "App screen", "a": "Calendar screen", "h": null, "room": "acm", "w": 393, "hh": 852}, "acm-error": {"t": "Error", "m": "App screen", "a": "Error screen with a snow globe", "h": null, "room": "acm", "w": 393, "hh": 852}, "acm-engraving-library": {"t": "Engravings", "m": "The library of objects used across the app", "a": "Library of engraved objects used across the app", "h": null, "room": "acm", "w": 1400, "hh": 588}, "dsp-landing": {"t": "Event site", "m": "Landing page, designed in Figma", "a": "DSP session website: a dark wireframe mesh behind the workshop title", "h": null, "room": "dsp", "w": 1440, "hh": 1024}, "dsp-story": {"t": "Join now", "m": "Instagram story", "a": "DSP story: ACM Distinguished Speaker Program, Join now", "h": null, "room": "dsp", "w": 675, "hh": 1200}, "logs-jiya": {"t": "LOGS post", "m": "Instagram post", "a": "LOGS post: an e-reader showing an article title, author and blog link", "h": null, "room": "logs", "w": 960, "hh": 1200}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
