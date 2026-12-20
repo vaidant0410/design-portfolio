@@ -771,6 +771,24 @@ function main() {
     for (const k of ['map', 'normalMap']) if (cardMat[0][k]) cardMat[0][k].dispose();
     cardMat[0].map = ctex; cardMat[0].normalMap = ntex; cardMat[0].normalScale.set(1, 1); cardMat[0].needsUpdate = true;
     const zc = CARD.zc, z0 = zc - 0.031;
+    // the back of the card: its own face, so the spin shows a real back and not the front in a mirror
+    { const g0 = geo.groups[0], half = g0.count / 2, zA = pa.getZ(g0.start), zB = pa.getZ(g0.start + half);
+      const backFirst = zA < zB; geo.clearGroups();
+      geo.addGroup(g0.start, half, backFirst ? 2 : 0); geo.addGroup(g0.start + half, half, backFirst ? 0 : 2);
+      const gs = geo.attributes.position.count; geo.addGroup(g0.start + g0.count, gs - g0.count - g0.start, 1); }
+    { const bc = document.createElement('canvas'), BW = 512, BH = Math.round(512 * sh / sw); bc.width = BW; bc.height = BH; const bg = bc.getContext('2d');
+      bg.translate(BW, 0); bg.scale(-1, 1); // the back is seen from behind
+      bg.fillStyle = C.base; bg.fillRect(0, 0, BW, BH);
+      bg.fillStyle = okHex(0.16, 0.006, 285); bg.fillRect(0, BH * 0.1, BW, BH * 0.14);
+      const u = BW / sw, fs = Math.min(BW * 0.045, BH * 0.06);
+      bg.fillStyle = C.lab; bg.textAlign = 'left'; bg.textBaseline = 'alphabetic';
+      bg.font = `600 ${fs * 0.8}px ${FAM}`; try { bg.letterSpacing = (fs * 0.1).toFixed(1) + 'px'; } catch (e) { /* older canvas */ }
+      bg.fillText('IF FOUND, RETURN TO', b.m * u, BH * 0.4); try { bg.letterSpacing = '0px'; } catch (e) { /* older canvas */ }
+      bg.fillStyle = C.val; bg.font = `700 ${fs * 1.3}px ${FAM}`; bg.fillText('Vaidant Tyagi', b.m * u, BH * 0.4 + fs * 1.7);
+      bg.fillStyle = C.lab; bg.font = `500 ${fs}px ${FAM}`; bg.fillText('ACM-VIT design team, VIT Vellore', b.m * u, BH * 0.4 + fs * 3.1);
+      bg.fillStyle = C.pink; bg.fillRect(b.m * u, BH * 0.82, BW - 2 * b.m * u, Math.max(2, BH * 0.012));
+      if (cardMat[2]) { if (cardMat[2].map) cardMat[2].map.dispose(); } else cardMat[2] = std('#ffffff', { roughness: 0.6 });
+      const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; cardMat[2].map = bt; cardMat[2].needsUpdate = true; }
     const card = new THREE.Mesh(geo, cardMat); card.position.z = z0; CARDG.add(card); CARD.parts.push(card); CARD.mesh = card;
     const holo = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: rtex, alphaMap: mtex, transparent: true, opacity: 0.9, depthWrite: false }));
     holo.position.set(b.cx, (y0 + y1) / 2, z0 + 0.0625 + 0.004); holo.userData.own = true; CARDG.add(holo); CARD.parts.push(holo); CARD.holo = rtex;
@@ -827,7 +845,9 @@ function main() {
       ty += CARD.tv * 0.5;
       CARD.yv += ((ty - CARD.yaw) * 26 - CARD.yv * 5.5) * h; CARD.yaw += CARD.yv * h;
     }
-    BADGE.rotation.set(0, 0, CARD.th); HANG.rotation.set(clamp(-CARD.tv * 0.04, -0.03, 0.03), CARD.yaw, 0);
+    // scrolling spins it: the card turns one full time on its clip as it is lowered in, and lands face on
+    const kin = still ? 1 : smooth(0, 0.95, pin), spin = still ? 0 : Math.PI * 2 * Math.pow(1 - kin, 1.6);
+    BADGE.rotation.set(0, 0, CARD.th); HANG.rotation.set(clamp(-CARD.tv * 0.04, -0.03, 0.03), CARD.yaw + spin, 0);
     // it is lowered in on its strap as the end card arrives
     const k = still ? 1 : smooth(0, 0.95, pin), drop = (1 - k) * (1 - k) * CARD.box.sh * 0.9;
     // rubber band: pull past the end of the page and the card stretches down on its strap, then springs back on release
