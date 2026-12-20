@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaidant Tyagi portfolio, canvas edition</title>
+<meta name="claude:search" content="A design portfolio laid out like a Figma file: a large canvas of the actual screens, posts and app designs grouped into sections, with a layers list and an inspector panel. Scrolling flies the camera from one project to the next while the inspector tells each project's story; screens open full size on click. Also known as a design case study page or student design portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--blue:#0d99ff;--ink:#1e1e1e;--mute:#6f6f6f;--line:#e6e6e6;--canvas:#e5e5e5;--ease:cubic-bezier(.2,.9,.25,1);--s:1}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--canvas);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+#spacer{width:1px}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:232px 1fr 392px;grid-template-rows:44px 1fr}
+.bar{grid-column:1/-1;background:#2c2c2c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:13px;gap:16px}
+.bar .file{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .file span{color:#a8a8a8}
+.bar .crumb{font-weight:500;white-space:nowrap}
+.bar .zoom{font:12px var(--mono);color:#cfcfcf;min-width:44px;text-align:right}
+.layers{background:#fff;border-right:1px solid var(--line);overflow:auto;padding:10px 0}
+.layers h3,.insp .k{margin:0;padding:6px 16px 8px;font-size:11px;font-weight:600;color:var(--ink)}
+.layers ul{list-style:none;margin:0;padding:0}
+.layers button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:7px 16px;font-size:12.5px;text-align:left;cursor:pointer;color:#333}
+.layers button svg{width:12px;height:12px;fill:none;stroke:#8a8a8a;stroke-width:1.3;flex:none}
+.layers button:hover{background:#f3f3f3}
+.layers button[aria-current="true"]{background:#e5f4ff;color:var(--ink)}
+.layers button[aria-current="true"] svg{stroke:var(--blue)}
+#vp{position:relative;overflow:hidden;background:var(--canvas)}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.sec{position:absolute;background:#f5f5f5;border:calc(1px / var(--s)) solid #d2d2d2;border-radius:calc(4px / var(--s))}
+.sl{position:absolute;left:0;bottom:100%;transform-origin:0 100%;transform:scale(calc(1 / var(--s)));padding:0 0 6px;font:500 12px var(--sans);color:#5c5c5c;white-space:nowrap}
+.sec.on .sl{color:var(--blue)}
+.fr{position:absolute;margin:0}
+.fl{position:absolute;left:0;bottom:100%;transform-origin:0 100%;transform:scale(calc(1 / var(--s)));padding-bottom:4px;font:400 11px var(--sans);color:#7a7a7a;white-space:nowrap}
+.fl em{font-style:normal;color:var(--blue);margin-left:6px}
+.shot,.reel{display:block;width:100%;height:100%;padding:0;margin:0;border:0;background:#d9d9d9;cursor:zoom-in;position:relative}
+.reel{cursor:pointer}
+.fr img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.fr:hover .shot,.fr:hover .reel,.shot:focus-visible,.reel:focus-visible{outline:calc(2px / var(--s)) solid var(--blue);outline-offset:0}
+.fr:hover .fl{color:var(--blue)}
+.play{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#fff;display:grid;place-items:center;transform:scale(calc(.5 / var(--s)));transition:transform .2s var(--ease)}
+.play svg{width:34px;height:34px;fill:#1e1e1e;margin-left:4px}
+.rx,.ry,.corner{position:absolute;background:#f7f7f7;z-index:3}
+.rx{left:22px;top:0;right:0;height:22px;border-bottom:1px solid #dcdcdc}
+.ry{left:0;top:22px;bottom:0;width:22px;border-right:1px solid #dcdcdc}
+.corner{left:0;top:0;width:22px;height:22px;border-right:1px solid #dcdcdc;border-bottom:1px solid #dcdcdc}
+.rx canvas,.ry canvas{display:block;width:100%;height:100%}
+#sel{position:absolute;left:0;top:0;border:1.5px solid var(--blue);pointer-events:none;z-index:2;display:none}
+#sel i{position:absolute;width:8px;height:8px;background:#fff;border:1.5px solid var(--blue)}
+#sel i:nth-child(1){left:-5px;top:-5px}#sel i:nth-child(2){right:-5px;top:-5px}#sel i:nth-child(3){left:-5px;bottom:-5px}#sel i:nth-child(4){right:-5px;bottom:-5px}
+#sel b{position:absolute;left:50%;top:100%;margin-top:8px;transform:translateX(-50%);background:var(--blue);color:#fff;font:500 11px var(--mono);padding:2px 6px;border-radius:3px;white-space:nowrap}
+.hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;border:1px solid #d6d6d6;padding:9px 14px;font-size:13px;color:#333;z-index:3;transition:transform .3s var(--ease),visibility .3s;white-space:nowrap;box-shadow:0 6px 18px -10px rgba(0,0,0,.3)}
+.hint.gone{transform:translate(-50%,90px);visibility:hidden}
+.insp{background:#fff;border-left:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
+.insp .k{padding:0 0 8px}
+.insp-in{padding:26px 30px 40px}
+.insp h1{font-size:44px;line-height:1.02;letter-spacing:-.025em;font-weight:600;margin:0 0 22px}
+.insp h2{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0 0 10px}
+.insp p{font-size:15.5px;line-height:1.65;color:#2f2f2f;margin:0 0 14px}
+.insp .lede{font-size:19px;line-height:1.5;color:var(--ink)}
+.insp .meta{font-size:13.5px;line-height:1.55;color:var(--mute);margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.insp .mute{color:var(--mute);font-size:13.5px}
+.insp .links a{display:block;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#bdbdbd;padding:4px 0;font-weight:500}
+.insp .links a:hover{text-decoration-color:var(--blue)}
+.fills{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.fill{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:6px 6px;margin:0 -6px;cursor:pointer;text-align:left;font:12px var(--mono);border-radius:3px}
+.fill:hover{background:#f3f3f3}
+.fill i{width:16px;height:16px;border:1px solid rgba(0,0,0,.14);flex:none;border-radius:2px}
+.fill span{flex:1}
+.fill b{font-weight:400;color:#9a9a9a}
+.contact{margin-top:24px;border-top:1px solid var(--line)}
+.contact>*{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;padding:16px 0;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-decoration:none;color:var(--ink);font-size:17px;font-weight:600;text-align:left}
+.contact b{font-size:12px;font-weight:400;color:var(--mute);white-space:nowrap}
+.contact>*:hover b{color:var(--blue)}
+.contact span{overflow-wrap:anywhere}
+.enter>*{animation:rise .5s var(--ease) both;animation-delay:calc(var(--d,0) * 45ms)}
+@keyframes rise{from{transform:translateY(16px);clip-path:inset(0 0 100% 0)}to{transform:none;clip-path:inset(0 0 -20% 0)}}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(30,30,30,.88);visibility:hidden}
+#lb.open{visibility:visible}
+#lb p{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#ddd;font-size:13px;margin:0;padding:0 20px}
+.flip{position:fixed;z-index:60;object-fit:contain;transform-origin:0 0;transition:transform .42s var(--ease);cursor:zoom-out}
+@media (max-width:980px){
+  #app{grid-template-columns:1fr;grid-template-rows:44px 1fr 44vh}
+  .layers{display:none}
+  .insp{border-left:0;border-top:1px solid var(--line)}
+  .insp-in{padding:20px 20px 30px}
+  .insp h1{font-size:34px}.insp h2{font-size:24px}
+  .bar .file span{display:none}
+  .hint{bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="spacer" aria-hidden="true"></div>
+<div id="app">
+  <header class="bar"><div class="file">Vaidant Tyagi <span>/ portfolio.fig</span></div><div class="crumb" id="crumb">Vaidant Tyagi</div><div class="zoom" id="zoom">10%</div></header>
+  <nav class="layers" aria-label="Projects"><h3>Layers</h3><ul id="layers"><li><button type="button" data-i="0"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>Vaidant Tyagi</button></li><li><button type="button" data-i="1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>On Instagram</button></li><li><button type="button" data-i="2"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>Code2Create</button></li><li><button type="button" data-i="3"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>z0d1ak CTF</button></li><li><button type="button" data-i="4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>OCS, the board</button></li><li><button type="button" data-i="5"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>OCS, Design domain</button></li><li><button type="button" data-i="6"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>ACM Connect</button></li><li><button type="button" data-i="7"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>DSP 2026</button></li><li><button type="button" data-i="8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>LOGS</button></li><li><button type="button" data-i="9"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>Let&#8217;s talk</button></li></ul></nav>
+  <main id="vp" aria-label="Canvas of design work">
+    <div class="corner"></div><div class="rx"><canvas id="rx"></canvas></div><div class="ry"><canvas id="ry"></canvas></div>
+    <div id="world"><div class="sec" data-g="ig" style="left:0.0px;top:0px;width:2036px;height:1198px"><span class="sl">On Instagram</span></div>
+<figure class="fr" style="left:90.0px;top:90px;width:900px;height:506px"><figcaption class="fl">z0d1ak teaser reel <em>plays on Instagram</em></figcaption><a class="reel" href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener" aria-label="z0d1ak teaser reel, opens on Instagram"><img src="i/reel1-a.webp" alt="Stone letters spelling z0d1ak on the seabed, with a turtle and a seahorse as two of the letters" decoding="async" draggable="false"><span class="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span></a></figure>
+<figure class="fr" style="left:1046.0px;top:90px;width:900px;height:506px"><figcaption class="fl">z0d1ak wrap-up reel <em>plays on Instagram</em></figcaption><a class="reel" href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener" aria-label="z0d1ak wrap-up reel, opens on Instagram"><img src="i/reel2-a.webp" alt="The z0d1ak CTF finals on stage at VIT, with the title on the hall screen" decoding="async" draggable="false"><span class="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span></a></figure>
+<figure class="fr" style="left:90.0px;top:706px;width:900px;height:394px"><figcaption class="fl">LOGS posts, as published</figcaption><button class="shot" type="button" aria-label="Open LOGS posts, as published"><img src="i/pub-logs.webp" alt="Three LOGS blog posts as published on ACM-VIT&#x27;s Instagram" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:1046.0px;top:706px;width:900px;height:402px"><figcaption class="fl">Distinguished Speaker posts, as published</figcaption><button class="shot" type="button" aria-label="Open Distinguished Speaker posts, as published"><img src="i/pub-dsp.webp" alt="Three published posts for the Distinguished Speaker session with Dr. Mehdi Bahrami" decoding="async" draggable="false"></button></figure>
+<div class="sec" data-g="c2c" style="left:2556.0px;top:0px;width:2734px;height:1091px"><span class="sl">Code2Create</span></div>
+<figure class="fr" style="left:2646.0px;top:90px;width:1400px;height:910px"><figcaption class="fl">RSVP site / landing</figcaption><button class="shot" type="button" aria-label="Open RSVP site / landing"><img src="i/c2c-landing.webp" alt="Code2Create website landing: a blossoming cherry tree at night, lanterns, the wordmark and a Register Now button" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:4102.0px;top:90px;width:482px;height:911px"><figcaption class="fl">Story / teaser</figcaption><button class="shot" type="button" aria-label="Open Story / teaser"><img src="i/c2c-teaser.webp" alt="Code2Create teaser story with the cherry tree" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:4640.0px;top:90px;width:560px;height:700px"><figcaption class="fl">Post / what is Code2Create</figcaption><button class="shot" type="button" aria-label="Open Post / what is Code2Create"><img src="i/c2c-post.webp" alt="Instagram post: What is Code2Create, framed between two cherry trees" decoding="async" draggable="false"></button></figure>
+<div class="sec" data-g="zod" style="left:5810.0px;top:0px;width:2468px;height:1840px"><span class="sl">z0d1ak CTF</span></div>
+<figure class="fr" style="left:5900.0px;top:90px;width:620px;height:775px"><figcaption class="fl">Post / competition structure</figcaption><button class="shot" type="button" aria-label="Open Post / competition structure"><img src="i/z-post7.webp" alt="Instagram post: z0d1ak CTF Competition Structure" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:6576.0px;top:90px;width:500px;height:625px"><figcaption class="fl">Post / prize sponsor</figcaption><button class="shot" type="button" aria-label="Open Post / prize sponsor"><img src="i/z-post-prize.webp" alt="Post: prize sponsor Dataflow Security, with divers, a shark and a school of fish" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:7132.0px;top:90px;width:500px;height:625px"><figcaption class="fl">Post / sponsors 1</figcaption><button class="shot" type="button" aria-label="Open Post / sponsors 1"><img src="i/z-post-sponsors1.webp" alt="Post: sponsors on the stone slab" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:7688.0px;top:90px;width:500px;height:625px"><figcaption class="fl">Post / sponsors 2</figcaption><button class="shot" type="button" aria-label="Open Post / sponsors 2"><img src="i/z-post-sponsors2.webp" alt="Post: more sponsors on the stone slab" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:5900.0px;top:975px;width:410px;height:775px"><figcaption class="fl">Story / sponsor teaser</figcaption><button class="shot" type="button" aria-label="Open Story / sponsor teaser"><img src="i/z-story.webp" alt="Story: prize sponsor coming soon, with sharks and seahorses" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:6366.0px;top:975px;width:410px;height:775px"><figcaption class="fl">Story / aftermovie</figcaption><button class="shot" type="button" aria-label="Open Story / aftermovie"><img src="i/z-aftermovie.webp" alt="Aftermovie story: the sea surface with dolphins jumping" decoding="async" draggable="false"></button></figure>
+<div class="sec" data-g="ocs" style="left:1643.0px;top:2360px;width:2236px;height:1707px"><span class="sl">OCS, the board</span></div>
+<figure class="fr" style="left:1733.0px;top:2450px;width:1000px;height:711px"><figcaption class="fl">Home / board</figcaption><button class="shot" type="button" aria-label="Open Home / board"><img src="i/ocs-l-board.webp" alt="OCS home: a board-game layout with domain tiles along the top, projects and events down the sides, dice and a music player" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:2789.0px;top:2450px;width:1000px;height:706px"><figcaption class="fl">Landed on / Design</figcaption><button class="shot" type="button" aria-label="Open Landed on / Design"><img src="i/ocs-l-design.webp" alt="The board tilted in 3D toward the Design tile, with the Design card beside it" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:1733.0px;top:3271px;width:1000px;height:706px"><figcaption class="fl">Landed on / Events</figcaption><button class="shot" type="button" aria-label="Open Landed on / Events"><img src="i/ocs-l-events1.webp" alt="The Events rail in 3D with a fan of event cards, Code2Create in front" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:2789.0px;top:3271px;width:1000px;height:706px"><figcaption class="fl">Landed on / FAQ</figcaption><button class="shot" type="button" aria-label="Open Landed on / FAQ"><img src="i/ocs-l-faq2.webp" alt="The FAQ tile in 3D with a deck of question cards, one pulled out to show its answer" decoding="async" draggable="false"></button></figure>
+<div class="sec" data-g="ocsd" style="left:4399.0px;top:2360px;width:2236px;height:1712px"><span class="sl">OCS, Design domain</span></div>
+<figure class="fr" style="left:4489.0px;top:2450px;width:1000px;height:711px"><figcaption class="fl">Design / welcome</figcaption><button class="shot" type="button" aria-label="Open Design / welcome"><img src="i/ocs-design-welcome.webp" alt="Welcome To ACM&#x27;s DESIGN, with DESIGN spelled in tangram pieces" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:5545.0px;top:2450px;width:1000px;height:711px"><figcaption class="fl">Design / landing</figcaption><button class="shot" type="button" aria-label="Open Design / landing"><img src="i/ocs-design-landing.webp" alt="DESIGN in tangram letters above the seven tangram pieces fitted together as one square" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:4489.0px;top:3271px;width:1000px;height:711px"><figcaption class="fl">Design / areas of interest</figcaption><button class="shot" type="button" aria-label="Open Design / areas of interest"><img src="i/ocs-design-aoi.webp" alt="Areas of interest page with a tangram camera for video editing" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:5545.0px;top:3271px;width:1000px;height:391px"><figcaption class="fl">Design / applicant flow</figcaption><button class="shot" type="button" aria-label="Open Design / applicant flow"><img src="i/ocs-design-flow.webp" alt="The Design domain flow from landing to interview scheduler" decoding="async" draggable="false"></button></figure>
+<div class="sec" data-g="acm" style="left:1011.0px;top:4592px;width:2260px;height:2200px"><span class="sl">ACM Connect</span></div>
+<figure class="fr" style="left:1101.0px;top:4682px;width:1600px;height:726px"><figcaption class="fl">Final app, grouped by flow</figcaption><button class="shot" type="button" aria-label="Open Final app, grouped by flow"><img src="i/acm-final-system-overview.webp" alt="The final ACM Connect app grouped by flow" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:1101.0px;top:5518px;width:300px;height:650px"><figcaption class="fl">Splash</figcaption><button class="shot" type="button" aria-label="Open Splash"><img src="i/acm-splash.webp" alt="Splash screen" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:1457.0px;top:5518px;width:300px;height:650px"><figcaption class="fl">Log in</figcaption><button class="shot" type="button" aria-label="Open Log in"><img src="i/acm-login.webp" alt="Log in screen" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:1813.0px;top:5518px;width:300px;height:650px"><figcaption class="fl">Finish your account</figcaption><button class="shot" type="button" aria-label="Open Finish your account"><img src="i/acm-signup.webp" alt="Finish your account screen" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:2169.0px;top:5518px;width:300px;height:654px"><figcaption class="fl">Events</figcaption><button class="shot" type="button" aria-label="Open Events"><img src="i/acm-events.webp" alt="Events screen" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:2525.0px;top:5518px;width:300px;height:650px"><figcaption class="fl">Calendar</figcaption><button class="shot" type="button" aria-label="Open Calendar"><img src="i/acm-calendar.webp" alt="Calendar screen" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:2881.0px;top:5518px;width:300px;height:650px"><figcaption class="fl">Error</figcaption><button class="shot" type="button" aria-label="Open Error"><img src="i/acm-error.webp" alt="Error screen with a snow globe" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:1101.0px;top:6282px;width:1000px;height:420px"><figcaption class="fl">Engraving library</figcaption><button class="shot" type="button" aria-label="Open Engraving library"><img src="i/acm-engraving-library.webp" alt="Library of engraved objects used across the app" decoding="async" draggable="false"></button></figure>
+<div class="sec" data-g="dsp" style="left:3791.0px;top:4592px;width:2056px;height:1104px"><span class="sl">DSP 2026</span></div>
+<figure class="fr" style="left:3881.0px;top:4682px;width:1300px;height:924px"><figcaption class="fl">Event site / home</figcaption><button class="shot" type="button" aria-label="Open Event site / home"><img src="i/dsp-landing.webp" alt="DSP session website: a dark wireframe mesh behind the workshop title" decoding="async" draggable="false"></button></figure>
+<figure class="fr" style="left:5237.0px;top:4682px;width:520px;height:924px"><figcaption class="fl">Story / join</figcaption><button class="shot" type="button" aria-label="Open Story / join"><img src="i/dsp-story.webp" alt="DSP story: ACM Distinguished Speaker Program, Join now" decoding="async" draggable="false"></button></figure>
+<div class="sec" data-g="logs" style="left:6367.0px;top:4592px;width:900px;height:1080px"><span class="sl">LOGS</span></div>
+<figure class="fr" style="left:6457.0px;top:4682px;width:720px;height:900px"><figcaption class="fl">Post / e-reader</figcaption><button class="shot" type="button" aria-label="Open Post / e-reader"><img src="i/logs-jiya.webp" alt="LOGS post: an e-reader showing an article title, author and blog link" decoding="async" draggable="false"></button></figure></div>
+    <div id="sel"><i></i><i></i><i></i><i></i><b id="dims"></b></div>
+    <div class="hint" id="hint">Scroll to move through the work</div>
+  </main>
+  <aside class="insp" id="insp" aria-live="polite"><div class="insp-in" id="inspIn"></div></aside>
+</div>
+<div id="lb"><p id="lbcap"></p></div>
+<template id="t0"><h1>Vaidant Tyagi</h1>
+<p class="lede">I design for ACM&#8209;VIT, mostly for its events: the site people sign up on, and everything they see about the event on Instagram after that.</p>
+<p>I&#8217;m a computer science student at VIT Vellore, looking for a design or product internship. This page is laid out like one of my Figma files. Scroll, and the canvas will move from one project to the next.</p>
+<p class="mute">Click any screen to see it bigger.</p></template><template id="t1"><h2>On ACM&#8209;VIT&#8217;s Instagram</h2>
+<p class="meta">Reels and posts on the chapter&#8217;s own account</p>
+<p>Before the case studies, here&#8217;s some of my work that actually went out. I made both z0d1ak reels myself, from the first frame to the last.</p>
+<p>The posts for LOGS and for Dr. Mehdi Bahrami&#8217;s Distinguished Speaker session went out on the same account.</p>
+<p class="links"><a href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">Watch the z0d1ak teaser</a><a href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">Watch the z0d1ak wrap-up</a></p></template><template id="t2"><h2>Code2Create</h2>
+<p class="meta">Hackathon by ACM and ACM&#8209;W at graVITas&#8217;26, 6 to 8 September 2026. I designed the RSVP site and every Instagram post and story.</p>
+<p>The whole event lives in one night scene: a cherry tree in full bloom, petals drifting down and paper lanterns hanging in the dark. Even the wordmark joins in, with a blossom for the second &#8220;o&#8221; and a petal for the &#8220;e&#8221;.</p>
+<p>I carried that scene from the site where students signed up through every post and story, so wherever someone came across Code2Create, it felt like the same event. The tagline sums it up: &#8220;Don&#8217;t just code for the vibes, Code2Create.&#8221;</p><div class="fills"><p class="k">Fill</p><button class="fill" type="button" data-hex="#000000"><i style="background:#000000"></i><span>#000000</span><b>100%</b></button><button class="fill" type="button" data-hex="#49290D"><i style="background:#49290D"></i><span>#49290D</span><b>100%</b></button><button class="fill" type="button" data-hex="#6A4359"><i style="background:#6A4359"></i><span>#6A4359</span><b>100%</b></button><button class="fill" type="button" data-hex="#B44E75"><i style="background:#B44E75"></i><span>#B44E75</span><b>100%</b></button><button class="fill" type="button" data-hex="#E38AAB"><i style="background:#E38AAB"></i><span>#E38AAB</span><b>100%</b></button></div></template><template id="t3"><h2>z0d1ak CTF</h2>
+<p class="meta">Capture-the-flag contest at graVITas&#8217;26, set at the bottom of the sea. I designed its Instagram posts and stories.</p>
+<p>Every post is built from the same few pieces: the logo, where a turtle and a seahorse stand in for two of the letters, a slab of mossy, sand-coloured stone that holds the message, and sea life drifting through deep blue water.</p>
+<p>Since the slab can carry anything, from a headline to a row of sponsor logos to a simple &#8220;Coming soon&#8221;, each new post still feels like part of the same world. The reels you saw earlier come from this campaign too.</p><div class="fills"><p class="k">Fill</p><button class="fill" type="button" data-hex="#002654"><i style="background:#002654"></i><span>#002654</span><b>100%</b></button><button class="fill" type="button" data-hex="#005A7D"><i style="background:#005A7D"></i><span>#005A7D</span><b>100%</b></button><button class="fill" type="button" data-hex="#2395C7"><i style="background:#2395C7"></i><span>#2395C7</span><b>100%</b></button><button class="fill" type="button" data-hex="#87C9E7"><i style="background:#87C9E7"></i><span>#87C9E7</span><b>100%</b></button><button class="fill" type="button" data-hex="#D6D1C6"><i style="background:#D6D1C6"></i><span>#D6D1C6</span><b>100%</b></button></div></template><template id="t4"><h2>OCS 2027&#8209;28</h2>
+<p class="meta">Application site for ACM&#8209;VIT&#8217;s next organizing committee, still being built. I designed the home and landing pages.</p>
+<p>The home page is a board game. The five domains sit along the top as tiles, events and projects run down the sides, and there are dice and a corner for meets.</p>
+<p>When you land on a tile, the board tips into 3D and leans toward it. The tile lights up in its domain&#8217;s colour, and its card comes up beside it.</p></template><template id="t5"><h2>OCS, the Design domain</h2>
+<p class="meta">The part of the same site where people apply to the design team. I designed the whole domain.</p>
+<p>Every domain on the site gets its own game, with its own colours and type, so no two feel alike. For Design I picked tangram, and every page is put together from the same seven pieces.</p>
+<p>Applicants arrive at the welcome page, read the story and the instructions, pick their areas of interest, answer a few questions and book an interview, all without leaving that tangram world.</p><div class="fills"><p class="k">Fill</p><button class="fill" type="button" data-hex="#501E20"><i style="background:#501E20"></i><span>#501E20</span><b>100%</b></button><button class="fill" type="button" data-hex="#FF793E"><i style="background:#FF793E"></i><span>#FF793E</span><b>100%</b></button><button class="fill" type="button" data-hex="#F0A3C2"><i style="background:#F0A3C2"></i><span>#F0A3C2</span><b>100%</b></button><button class="fill" type="button" data-hex="#5AA635"><i style="background:#5AA635"></i><span>#5AA635</span><b>100%</b></button><button class="fill" type="button" data-hex="#FFD82E"><i style="background:#FFD82E"></i><span>#FFD82E</span><b>100%</b></button></div></template><template id="t6"><h2>ACM Connect</h2>
+<p class="meta">An app that helps chapter members keep up with events, meetings, resources and each other, across 30 screens.</p>
+<p>Members sign in with their VIT registration number and reset their password through their VTOP email, so there&#8217;s no new account to remember.</p>
+<p>I designed screens all over the app and pitched its look: stone-coloured paper, a classic serif and old engravings of an hourglass, a key, a ticket, a pocket watch and a snow globe, all joined by a dashed line. Members liked it when we tested it, so it stayed.</p><div class="fills"><p class="k">Fill</p><button class="fill" type="button" data-hex="#22201E"><i style="background:#22201E"></i><span>#22201E</span><b>100%</b></button><button class="fill" type="button" data-hex="#555248"><i style="background:#555248"></i><span>#555248</span><b>100%</b></button><button class="fill" type="button" data-hex="#979488"><i style="background:#979488"></i><span>#979488</span><b>100%</b></button><button class="fill" type="button" data-hex="#C4C4B6"><i style="background:#C4C4B6"></i><span>#C4C4B6</span><b>100%</b></button><button class="fill" type="button" data-hex="#DDD9C8"><i style="background:#DDD9C8"></i><span>#DDD9C8</span><b>100%</b></button></div></template><template id="t7"><h2>DSP 2026</h2>
+<p class="meta">ACM Distinguished Speaker session with Dr. Mehdi Bahrami, held online on 30 July 2026. I designed the event site, which stayed live while the event ran.</p>
+<p>The session was a one-hour workshop called &#8220;Building Advanced AI Applications and Agents in One Hour&#8221;. The site walked people through the session, the speaker and the event details, all set against a dark wireframe mesh.</p><div class="fills"><p class="k">Fill</p><button class="fill" type="button" data-hex="#000000"><i style="background:#000000"></i><span>#000000</span><b>100%</b></button><button class="fill" type="button" data-hex="#27201C"><i style="background:#27201C"></i><span>#27201C</span><b>100%</b></button><button class="fill" type="button" data-hex="#334349"><i style="background:#334349"></i><span>#334349</span><b>100%</b></button><button class="fill" type="button" data-hex="#6F8197"><i style="background:#6F8197"></i><span>#6F8197</span><b>100%</b></button><button class="fill" type="button" data-hex="#CECFCF"><i style="background:#CECFCF"></i><span>#CECFCF</span><b>100%</b></button></div></template><template id="t8"><h2>LOGS</h2>
+<p class="meta">ACM&#8209;VIT&#8217;s blog series, where chapter members write long pieces that get shared on Instagram and LinkedIn.</p>
+<p>The topics wander from Kolmogorov complexity to brain-computer interfaces. Each post puts the article&#8217;s title, author and blog link on the screen of an e-reader, and every one of the six authors got a LinkedIn banner to match.</p>
+<p>The e-reader was my idea, and I designed every post and banner in the series.</p><div class="fills"><p class="k">Fill</p><button class="fill" type="button" data-hex="#172119"><i style="background:#172119"></i><span>#172119</span><b>100%</b></button><button class="fill" type="button" data-hex="#414141"><i style="background:#414141"></i><span>#414141</span><b>100%</b></button><button class="fill" type="button" data-hex="#80716A"><i style="background:#80716A"></i><span>#80716A</span><b>100%</b></button><button class="fill" type="button" data-hex="#B5ADA7"><i style="background:#B5ADA7"></i><span>#B5ADA7</span><b>100%</b></button><button class="fill" type="button" data-hex="#FFFFFF"><i style="background:#FFFFFF"></i><span>#FFFFFF</span><b>100%</b></button></div></template><template id="t9"><h2>Let&#8217;s talk</h2>
+<p>That&#8217;s the whole file. I also work in web development, machine learning and hardware, so when I design something, I usually know how it would get built.</p>
+<div class="contact"><button class="mail" type="button" id="mail" data-v="vaidant.tyagi2007@gmail.com"><span>vaidant.tyagi2007@gmail.com</span><b id="mailTag">Copy</b></button>
+<a class="hf" href="https://huggingface.co/Vaidant0410" target="_blank" rel="noopener"><span>Hugging Face</span><b>Vaidant0410</b></a></div></template>
+<script>
+const STOPS=[["all", "Vaidant Tyagi"], ["ig", "On Instagram"], ["c2c", "Code2Create"], ["zod", "z0d1ak CTF"], ["ocs", "OCS, the board"], ["ocsd", "OCS, Design domain"], ["acm", "ACM Connect"], ["dsp", "DSP 2026"], ["logs", "LOGS"], ["all", "Let's talk"]],BB={"ig": [0.0, 0, 2036, 1198], "c2c": [2556.0, 0, 2734, 1091], "zod": [5810.0, 0, 2468, 1840], "ocs": [1643.0, 2360, 2236, 1707], "ocsd": [4399.0, 2360, 2236, 1712], "acm": [1011.0, 4592, 2260, 2200], "dsp": [3791.0, 4592, 2056, 1104], "logs": [6367.0, 4592, 900, 1080], "all": [0, 0, 8278, 6792]},N=10;
+const $=id=>document.getElementById(id);
+const vp=$('vp'),world=$('world'),sel=$('sel'),dims=$('dims'),zoomEl=$('zoom'),crumb=$('crumb'),inspIn=$('inspIn'),insp=$('insp'),hint=$('hint'),spacer=$('spacer');
+const rx=$('rx'),ry=$('ry'),lbtn=[...document.querySelectorAll('#layers button')],secs=[...document.querySelectorAll('.sec')];
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const R=22;let unit=1,vw=0,vh=0,curP=0,tgtP=0,shown=-1,raf=0;
+function measure(){unit=Math.round(innerHeight*1.1);spacer.style.height=((N-1)*unit+innerHeight)+'px';const r=vp.getBoundingClientRect();vw=r.width;vh=r.height;
+  const dpr=devicePixelRatio||1;rx.width=Math.max(1,(vw-R)*dpr);rx.height=R*dpr;ry.width=R*dpr;ry.height=Math.max(1,(vh-R)*dpr)}
+function cam(i){const b=BB[STOPS[Math.max(0,Math.min(N-1,i))][0]],aw=vw-R,ah=vh-R;
+  let s=Math.min(aw/b[2],ah/b[3])*(STOPS[i]&&STOPS[i][0]==='all'?.94:.88);s=Math.min(s,1.1);
+  return{cx:b[0]+b[2]/2,cy:b[1]+b[3]/2,s}}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function frame(){
+  raf=0;curP+= still?(tgtP-curP):(tgtP-curP)*.13;if(Math.abs(tgtP-curP)<.0004)curP=tgtP;
+  const p=Math.max(0,Math.min(N-1,curP)),k=Math.min(N-1,Math.floor(p)),f=p-k;
+  const e=f<.22?0:ease(Math.min(1,(f-.22)/.78));
+  const a=cam(k),b=k<N-1?cam(k+1):a;
+  const s=Math.exp(Math.log(a.s)+(Math.log(b.s)-Math.log(a.s))*e)*(1-.3*Math.sin(Math.PI*e));
+  const cx=a.cx+(b.cx-a.cx)*e,cy=a.cy+(b.cy-a.cy)*e;
+  const tx=R+(vw-R)/2-cx*s,ty=R+(vh-R)/2-cy*s;
+  world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;world.style.setProperty('--s',s);
+  zoomEl.textContent=Math.round(s*100)+'%';
+  const idx=f<.6?k:Math.min(N-1,k+1);if(idx!==shown)show(idx);
+  const g=STOPS[idx][0];let hl=null;
+  if(g!=='all'){const bb=BB[g];hl=[bb[0]*s+tx,bb[1]*s+ty,bb[2]*s,bb[3]*s];sel.style.display='block';
+    Object.assign(sel.style,{transform:`translate(${hl[0]}px,${hl[1]}px)`,width:hl[2]+'px',height:hl[3]+'px'});dims.textContent=bb[2]+' × '+bb[3]}
+  else sel.style.display='none';
+  rulers(tx,ty,s,hl);hint.classList.toggle('gone',p>.12);
+  if(curP!==tgtP)raf=requestAnimationFrame(frame)}
+function kick(){tgtP=scrollY/unit;if(!raf)raf=requestAnimationFrame(frame)}
+function step(s){for(const v of [10,20,50,100,200,500,1000,2000,5000,10000])if(v*s>=64)return v;return 20000}
+function rulers(tx,ty,s,hl){const dpr=devicePixelRatio||1,st=step(s);
+  [[rx,true],[ry,false]].forEach(([cv,hz])=>{const c=cv.getContext('2d'),L=hz?cv.width/dpr:cv.height/dpr,t=hz?tx:ty;
+    c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,hz?L:R,hz?R:L);
+    if(hl){const a=(hz?hl[0]:hl[1])-R,w=hz?hl[2]:hl[3];c.fillStyle='rgba(13,153,255,.16)';hz?c.fillRect(a,0,w,R):c.fillRect(0,a,R,w)}
+    c.strokeStyle='#b5b5b5';c.fillStyle='#8c8c8c';c.font='9px "Geist Mono",monospace';c.lineWidth=1;
+    const w0=(R-t)/s,w1=(R+L-t)/s,minor=st/5;
+    c.beginPath();
+    for(let w=Math.floor(w0/minor)*minor;w<=w1;w+=minor){const u=Math.round(w*s+t-R)+.5,major=Math.abs(w/st-Math.round(w/st))<1e-6,len=major?10:4;
+      if(hz){c.moveTo(u,R);c.lineTo(u,R-len)}else{c.moveTo(R,u);c.lineTo(R-len,u)}
+      if(major){if(hz)c.fillText(Math.round(w),u+3,10);else{c.save();c.translate(10,u-3);c.rotate(-Math.PI/2);c.fillText(Math.round(w),0,0);c.restore()}}}
+    c.stroke()})}
+function show(i){shown=i;const t=document.getElementById('t'+i);inspIn.innerHTML='';inspIn.appendChild(t.content.cloneNode(true));
+  [...inspIn.children].forEach((el,n)=>el.style.setProperty('--d',n));inspIn.classList.remove('enter');void inspIn.offsetWidth;inspIn.classList.add('enter');insp.scrollTop=0;
+  lbtn.forEach((b,n)=>b.setAttribute('aria-current',n===i?'true':'false'));crumb.textContent=STOPS[i][1];
+  secs.forEach(s=>s.classList.toggle('on',s.dataset.g===STOPS[i][0]));wire()}
+function go(i){i=Math.max(0,Math.min(N-1,i));scrollTo({top:i*unit,behavior:still?'auto':'smooth'})}
+lbtn.forEach(b=>b.addEventListener('click',()=>go(+b.dataset.i)));
+addEventListener('keydown',e=>{if(lb.classList.contains('open')){if(e.key==='Escape')closeLb();return}
+  if(['ArrowDown','ArrowRight','PageDown','j'].includes(e.key)){e.preventDefault();go(shown+1)}
+  else if(['ArrowUp','ArrowLeft','PageUp','k'].includes(e.key)){e.preventDefault();go(shown-1)}});
+function copy(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(()=>fallback(t));fallback(t);return Promise.resolve()}
+function fallback(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
+function wire(){inspIn.querySelectorAll('.fill').forEach(b=>b.addEventListener('click',()=>{const sp=b.querySelector('span'),h=b.dataset.hex;copy(h);sp.textContent='Copied '+h;setTimeout(()=>sp.textContent=h,1200)}));
+  const m=inspIn.querySelector('#mail');if(m)m.addEventListener('click',()=>{copy(m.dataset.v);const t=m.querySelector('#mailTag');t.textContent='Copied';setTimeout(()=>t.textContent='Copy',1400)})}
+// lightbox
+const lb=$('lb'),lbcap=$('lbcap');let clone=null,src=null;
+function fit(img){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,W=innerWidth*.92,H=innerHeight*.84,k=Math.min(W/iw,H/ih);const w=iw*k,h=ih*k;return{x:(innerWidth-w)/2,y:(innerHeight-h)/2-10,w,h}}
+function openLb(img,cap){if(clone)return;src=img;const r=img.getBoundingClientRect(),f=fit(img);
+  clone=new Image();clone.src=img.currentSrc||img.src;clone.alt=img.alt;clone.className='flip';
+  Object.assign(clone.style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px',transition:'none',transform:`translate(${r.left-f.x}px,${r.top-f.y}px) scale(${r.width/f.w},${r.height/f.h})`});
+  document.body.appendChild(clone);lbcap.textContent=cap;lb.classList.add('open');document.documentElement.style.overflow='hidden';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{clone.style.transition='';clone.style.transform='none'}));clone.addEventListener('click',closeLb)}
+function closeLb(){if(!clone)return;const c=clone,r=src.getBoundingClientRect(),f={x:parseFloat(c.style.left),y:parseFloat(c.style.top),w:parseFloat(c.style.width),h:parseFloat(c.style.height)};
+  c.style.transform=`translate(${r.left-f.x}px,${r.top-f.y}px) scale(${r.width/f.w},${r.height/f.h})`;lb.classList.remove('open');document.documentElement.style.overflow='';
+  setTimeout(()=>c.remove(),430);clone=null;src=null}
+lb.addEventListener('click',closeLb);
+document.querySelectorAll('.shot').forEach(b=>b.addEventListener('click',()=>{const im=b.querySelector('img'),cap=b.closest('.fr').querySelector('.fl').textContent;openLb(im,cap)}));
+addEventListener('scroll',kick,{passive:true});
+addEventListener('resize',()=>{measure();kick()});
+measure();show(0);tgtP=curP=scrollY/unit;frame();
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(()=>{if(!raf)frame()});
+</script>
+</body>
+</html>
