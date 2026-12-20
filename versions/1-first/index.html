@@ -2,377 +2,720 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vaidant Tyagi portfolio</title>
-<meta name="claude:search" content="A design portfolio for a student product and interface designer. It walks through a mobile app case study from moodboards to a full set of finished screens, a board-game themed website case study told as a timeline of decisions, and a health-tech project. Dark charcoal and stone-paper bands with real phone screens, like a Behance or personal portfolio site.">
+<meta name="claude:search" content="A design portfolio laid out as a printer's press proof, one sheet per project, with crop marks and colour swatches. Visitors scroll through event identities, social posts, websites and an app design, open screens full size and use a loupe to look closer. Also known as a design case study page or student design portfolio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--char:#161616;--char2:#202020;--stone:#d9d6c9;--stone2:#cfcbbd;--ink:#141414;--paper:#f4f2ec;--blue:#2f5bff;--blue-ink:#1f3fd6;--muted:#5c5a52;--line:rgba(20,20,20,.18)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;scroll-behavior:smooth}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--char);color:var(--paper);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
-img{max-width:100%;display:block}
+:root{
+  --table:#cfd4d9; --paper:#fdfdfc; --ink:#121314; --mute:#575c62;
+  --c:#00a8e6; --m:#e6007e; --y:#ffe600;
+  --sans:"Archivo",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.9,.25,1);
+  --rule:#d7dadd; --bar:#121314; --blend:multiply; --zod:#0b6d95; --frame:#1b1c1e;
+}
+html[data-theme="dark"]{--table:#0c0d0e;--paper:#1a1b1d;--ink:#ebe9e4;--mute:#a4a9ae;--rule:#333639;--blend:screen;--zod:#4fb2df;--frame:#060707;color-scheme:dark}
+/* dark-mode wipe: the new theme spreads out from the switch */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:2}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:var(--table);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
 a{color:inherit}
-h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
-h1{font-size:clamp(40px,6vw,76px);letter-spacing:-.01em}
-h2{font-size:clamp(36px,4.6vw,56px)}
-h3{font-size:clamp(26px,2.6vw,34px)}
-p{margin:0 0 1em;max-width:66ch}
-.band{padding-block:clamp(40px,6vw,96px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-.stone{background:var(--stone);color:var(--ink)}
-.dark{background:var(--char);color:var(--paper)}
-.dark2{background:var(--char2);color:var(--paper)}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.02em}
 
-/* top bar */
-nav{position:sticky;top:0;z-index:5;background:rgba(22,22,22,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
-nav .wrap{display:flex;align-items:center;gap:24px;padding:14px max(5vw,16px);max-width:none}
-nav .name{font-family:"Instrument Serif",serif;font-size:24px;margin-right:auto;text-decoration:none}
-nav .links{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
-nav .links a{flex:none;text-decoration:none;color:#bdbab0;font-size:15px;padding:10px 0}
-nav .links a:hover,nav .links a:focus-visible{color:#fff}
-@media(max-width:640px){nav .name{display:none}}
+/* ---------- the colour bar at the top is the navigation ---------- */
+.nav{position:fixed;top:0;left:0;right:0;z-index:60;height:64px;display:flex;background:var(--bar)}
+.inks{flex:1;display:flex;min-width:0}
+.ink{flex:1;position:relative;text-decoration:none;background:var(--strip);transition:opacity .16s,flex-grow .25s var(--ease);min-width:0}
+.ink span{position:absolute;left:8px;bottom:8px;background:var(--paper);color:var(--ink);font:600 12px/1 var(--mono);padding:5px 7px;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+.ink.on{flex-grow:1.6}
+.ink.on span{background:var(--ink);color:var(--paper);outline:2px solid var(--paper)}
+.inks:has(.ink:hover) .ink:not(:hover){opacity:.45}
+.ink.pulse,.tool.pulse,.sw.pulse{animation:pulse .32s var(--ease)}
+@keyframes pulse{0%{transform:scale(1)}35%{transform:scale(.93)}100%{transform:scale(1)}}
+.tool{width:118px;flex:none;background:var(--bar);color:#fdfdfc;border:0;border-left:1px solid #34373b;cursor:pointer;display:flex;align-items:center;gap:10px;padding:0 14px;font:600 12px var(--mono)}
+.tool:hover{background:#26292d}
+.ico{position:relative;width:22px;height:22px;flex:none}
+.ico svg{position:absolute;inset:0;width:22px;height:22px;transition:opacity .22s,filter .22s,transform .22s var(--ease)}
+.ico svg.off{opacity:0;filter:blur(4px);transform:scale(.6)}
+.tool[aria-pressed="true"] .ico .a{opacity:0;filter:blur(4px);transform:scale(.6)}
+.tool[aria-pressed="true"] .ico .off{opacity:1;filter:none;transform:none}
 
-/* hero */
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,64px);align-items:center}
-.hero .kicker{color:#a9a69b;font-size:15px;margin-bottom:18px}
-.hero h1 em{font-style:italic}
-.hero .lede{font-size:18px;color:#d6d3c9;margin-top:24px}
-.hero .lede b{color:#fff;font-weight:500}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
-.chips a{text-decoration:none;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:10px 16px;font-size:15px}
-.chips a:hover,.chips a:focus-visible{background:#fff;color:var(--ink)}
-.fan{position:relative;height:clamp(420px,46vw,620px)}
-.fan img{position:absolute;width:42%;border-radius:22px;box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
-.fan img:nth-child(1){left:2%;top:12%;transform:rotate(-8deg)}
-.fan img:nth-child(2){left:29%;top:2%;transform:rotate(-1deg);z-index:2}
-.fan img:nth-child(3){left:56%;top:10%;transform:rotate(7deg);z-index:1}
-.fan .cap{position:absolute;left:0;right:0;bottom:-6px;text-align:center;color:#8d8a80;font-size:14px}
-@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.fan{height:clamp(360px,95vw,520px)}}
+/* ---------- sheets, crop marks, register marks, slugs ---------- */
+.sheet{position:relative;width:min(1240px,92vw);margin:80px auto;background:var(--paper);padding:68px 64px 92px}
+.marks{position:absolute;inset:-40px;pointer-events:none;--l:linear-gradient(var(--ink),var(--ink));
+  background:
+  var(--l) 0 40px/30px 1px no-repeat, var(--l) 40px 0/1px 30px no-repeat,
+  var(--l) 100% 40px/30px 1px no-repeat, var(--l) calc(100% - 40px) 0/1px 30px no-repeat,
+  var(--l) 0 calc(100% - 40px)/30px 1px no-repeat, var(--l) 40px 100%/1px 30px no-repeat,
+  var(--l) 100% calc(100% - 40px)/30px 1px no-repeat, var(--l) calc(100% - 40px) 100%/1px 30px no-repeat}
+.reg{color:var(--ink);position:absolute;top:-34px;left:50%;width:24px;height:24px;margin-left:-12px;pointer-events:none}
+.slug{position:absolute;left:64px;bottom:30px;font:11px/22px var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 128px - 130px)}
+.swatches{position:absolute;right:64px;bottom:30px;display:flex;gap:0}
+.sw{width:22px;height:22px;border:0;background:var(--s);cursor:copy;position:relative;box-shadow:inset 0 0 0 1px rgba(128,128,128,.3)}
+.sw::after{content:attr(data-hex);position:absolute;bottom:28px;right:0;font:11px var(--mono);background:var(--ink);color:var(--paper);padding:3px 6px;opacity:0;pointer-events:none;transition:opacity .12s;white-space:nowrap}
+.sw:hover::after,.sw:focus-visible::after{opacity:1}
+.sw.done::after{content:"copied " attr(data-hex);opacity:1}
 
-/* drafts / questions */
-.q{border:1.5px dashed var(--blue);background:rgba(47,91,255,.07);border-radius:12px;padding:14px 16px;margin:18px 0;font-size:15.5px;max-width:66ch}
-.dark .q,.dark2 .q{background:rgba(47,91,255,.14);border-color:#6f8cff}
-.q b{color:var(--blue-ink)}
-.dark .q b,.dark2 .q b{color:#9db0ff}
-.draftbar{background:var(--blue);color:#fff;font-size:15px}
-.draftbar .wrap{padding:12px max(5vw,16px);max-width:none;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* ---------- type ---------- */
+h2{font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(48px,8vw,112px);line-height:.88;letter-spacing:-.005em;overflow-wrap:normal;word-break:normal;hyphens:none;max-width:100%}
+.head{display:grid;grid-template-columns:1.15fr 1fr;gap:44px;align-items:end;margin-bottom:44px}
+.head p{font-size:19px;line-height:1.45;max-width:40ch}
+h2,h3,.lede{text-wrap:balance}p,figcaption{text-wrap:pretty}
+.body p{max-width:58ch;margin-bottom:16px}
+.cap{margin-top:10px;font-size:14px;line-height:1.45;color:var(--mute);max-width:56ch}
+.head>*,.cols>*,.cols3>*,.cover-grid>*,.reels>*{min-width:0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:start}
+.gap{margin-top:36px}
+.list{list-style:none;columns:2;column-gap:30px;font-size:15px;border-top:2px solid var(--ink)}
+.list li{break-inside:avoid;padding:6px 0;border-bottom:1px solid var(--rule)}
 
-/* project head */
-.phead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end;margin-bottom:clamp(28px,4vw,48px)}
-.num{font-size:15px;color:var(--muted);margin-bottom:14px}
-.dark .num,.dark2 .num{color:#9a978d}
-.phead .sum{font-size:18px;margin-top:18px}
-.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;border-top:1px solid var(--line);padding-top:18px}
-.dark .meta,.dark2 .meta{border-color:rgba(255,255,255,.14)}
-.meta div{font-size:15px}
-.meta span{display:block;font-size:13px;color:var(--muted)}
-.dark .meta span,.dark2 .meta span{color:#9a978d}
-@media(max-width:820px){.phead{grid-template-columns:1fr}}
 
-/* figures */
-figure{margin:0}
-figcaption{font-size:14px;color:var(--muted);margin-top:10px;max-width:70ch}
-.dark figcaption,.dark2 figcaption{color:#9a978d}
-.shot{border-radius:14px;overflow:hidden;background:#1d1d1d}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
-@media(max-width:820px){.two{grid-template-columns:1fr}}
+/* images: click to expand the same element, hover to stage the focus */
+.shot{cursor:zoom-in;transition:opacity .18s,filter .18s}
+.stage:has(.shot:hover) .shot:not(:hover){opacity:.35;filter:grayscale(.7)}
+.browser{background:var(--frame);padding-top:18px}
+.phone{border-radius:28px;overflow:hidden;border:6px solid #101112;background:#101112}
 
-/* process steps */
-.steps{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;gap:clamp(36px,5vw,72px)}
-.steps>li{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:clamp(20px,4vw,56px);align-items:start}
-.steps .tag{display:inline-block;font-size:13px;background:var(--ink);color:var(--stone);border-radius:999px;padding:4px 12px;margin-bottom:14px}
-.steps h3{margin-bottom:14px}
-@media(max-width:820px){.steps>li{grid-template-columns:1fr}}
+/* ---------- cover sheet ---------- */
+.cover{padding-top:76px;padding-bottom:70px}
+.plates{position:relative;max-width:100%;font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(84px,17vw,236px);line-height:.8;letter-spacing:-.01em;cursor:default;outline:none}
+.plates .p{display:block;white-space:nowrap}
+.plates .p.cy,.plates .p.mg,.plates .p.ye{position:absolute;inset:0;mix-blend-mode:var(--blend);transition:transform .26s var(--ease)}
+.plates .p.k{position:relative;mix-blend-mode:var(--blend)}
+.plates .cy{color:var(--c);transform:translate(-6px,4px)}
+.plates .mg{color:var(--m);transform:translate(5px,-3px)}
+.plates .ye{color:var(--y);transform:translate(3px,7px)}
+.plates:hover .p,.plates:focus .p,.plates.inreg .p{transform:none}
+.cover-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:48px;margin-top:40px;align-items:start}
+.lede{font-size:clamp(22px,2.4vw,28px);line-height:1.3;font-weight:500;max-width:30ch}
+.how{font-size:15px;color:var(--mute);max-width:40ch;margin-top:14px}
+.how kbd{font:600 12px var(--mono);border:1px solid #9aa0a6;padding:1px 5px;color:var(--ink)}
 
-/* phone rail */
-.rail-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-.rail-btns{display:flex;gap:8px}
-.rail-btns button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
-.rail-btns button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.rail{display:flex;gap:clamp(14px,2vw,24px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:16px;scrollbar-width:thin}
-.rail figure{flex:0 0 clamp(200px,24vw,280px);scroll-snap-align:start}
-.rail img{border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.08)}
-.rail figcaption{color:var(--ink)}
-.rail figcaption small{display:block;color:var(--muted);font-size:13px}
+/* ---------- published work: film strip ---------- */
+.film{background:#141516;color:#e9eaeb;padding:34px 26px;position:relative;margin:0 -64px}
+.film::before,.film::after{content:"";position:absolute;left:0;right:0;height:9px;background:repeating-linear-gradient(90deg,transparent 0 12px,#fdfdfc 12px 26px,transparent 26px 40px)}
+.film::before{top:11px}.film::after{bottom:11px}
+.film .cap{color:#a8adb2}
+.film a{color:#fff}
+.reels{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.reel{display:block;text-decoration:none;color:#e9eaeb}
+.reel .v{position:relative;aspect-ratio:1166/656;overflow:hidden;background:#000}
+.reel .v img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reel .v img+img{clip-path:circle(0% at 50% 50%);transition:clip-path .7s var(--ease)}
+.reel:hover .v img+img,.reel:focus-visible .v img+img{clip-path:circle(80% at 50% 50%)}
+.play{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:#fdfdfc;display:grid;place-items:center;transition:transform .2s var(--ease)}
+.play svg{width:26px;height:26px;margin-left:4px}
+.reel:hover .play{transform:scale(1.08)}
+.reel:active .play{transform:scale(.94)}
+.reel h3{font-stretch:80%;font-weight:800;font-size:24px;line-height:1.1;color:#fff;margin:16px 0 6px}
+.reel p{font-size:15px;color:#b9bdc1;max-width:46ch}
+.reel q{color:#e9eaeb}
 
-/* noticed list */
-.noticed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px;margin-top:28px}
-.noticed div{border-top:2px solid var(--ink);padding-top:14px}
-.noticed b{display:block;font-weight:600;margin-bottom:6px}
+/* ---------- per-project touches ---------- */
+.logs-title{font-family:"Literata",serif;font-weight:600;text-transform:none;font-stretch:100%;letter-spacing:.04em}
+.logs-title{white-space:nowrap}
+.logs-title i{font-style:normal;display:inline-block}
+.logs-title i:nth-child(1){transform:translateY(-.06em)}
+.logs-title i:nth-child(2){transform:translateY(.05em)}
+.logs-title i:nth-child(3){transform:translateY(-.02em)}
+.logs-title i:nth-child(4){transform:translateY(-.28em)}
+.c2c-o{color:#c4507a}
+.zod-title b{color:var(--zod)}
+.credit{display:grid;grid-template-columns:repeat(5,1fr);margin:34px 0 40px;border-top:2px solid var(--ink)}
+.credit div{padding:12px 12px 0 0;font-size:15px}
+.credit div strong{display:block;font-stretch:70%;font-weight:800;font-size:22px;line-height:1.05}
+.credit .mine strong{color:var(--ink)}
+.credit .theirs{color:#7c8187}
 
-/* timeline */
-.tl{list-style:none;padding:0;margin:clamp(28px,4vw,40px) 0 0;position:relative}
-.tl:before{content:"";position:absolute;left:11px;top:6px;bottom:6px;width:2px;background:rgba(255,255,255,.16)}
-.tl li{position:relative;padding:0 0 26px 44px}
-.tl li:before{content:"";position:absolute;left:4px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--char2);border:2px solid #8d8a80}
-.tl li.keep:before{background:var(--blue);border-color:var(--blue)}
-.tl li.drop{color:#a9a69b}
-.tl li.drop b{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.4)}
-.tl b{display:block;font-weight:500;color:#fff}
-.tl li.drop b{color:#cfccc2}
-.tl .when{font-size:13px;color:#8d8a80;display:block;margin-bottom:2px}
-.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:20px}
-.games div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px}
-.games span{display:block;font-size:13px;color:#9a978d}
-.games b{font-family:"Instrument Serif",serif;font-weight:400;font-size:26px}
-.games .unk b{color:#9db0ff;font-size:18px;font-family:Inter,sans-serif}
-.slot{border:1.5px dashed #6f8cff;border-radius:16px;min-height:260px;display:grid;place-items:center;text-align:center;padding:24px;color:#c7d1ff;background:rgba(47,91,255,.08)}
-.slot p{margin:0 auto}
+/* ---------- rails with rubber-band edges ---------- */
+.rail{overflow-x:auto;scrollbar-width:thin;padding:6px 0 18px;cursor:grab;user-select:none;-webkit-user-select:none}
+.rail.drag{cursor:grabbing}
+.rail-in{display:flex;gap:20px;width:max-content;will-change:transform;padding:0 calc(50% - 103px)}
+.rail figure{width:206px;flex:none;transform-origin:50% 40%}
+.rail img{border-radius:24px;border:5px solid #151515;-webkit-user-drag:none}
+.rail figcaption{font-size:14px;margin-top:9px;color:var(--mute)}
+.rail figcaption b{display:block;color:var(--ink);font-weight:700}
 
-/* facts */
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:24px;margin-top:28px}
-.facts b{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(34px,4vw,48px);display:block;line-height:1}
-.facts span{font-size:15px;color:#bdbab0}
+/* ---------- loupe ---------- */
+.loupe{position:fixed;width:220px;height:220px;border-radius:50%;pointer-events:none;z-index:80;border:2px solid var(--ink);box-shadow:0 0 0 6px var(--paper),0 0 0 7px var(--ink);background-repeat:no-repeat;background-color:var(--paper);display:none}
+body.loupe-on .shot{cursor:crosshair}
 
-footer{font-size:14px;color:#8d8a80}
-footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.flowcount{display:grid;gap:8px;margin-top:20px;max-width:520px}
-.flowcount div{display:grid;grid-template-columns:150px minmax(0,1fr) 28px;align-items:center;gap:12px;font-size:15px}
-.flowcount i{display:block;height:10px;border-radius:6px;background:var(--ink)}
-.flowcount em{font-style:normal;text-align:right;color:var(--muted)}
+/* ---------- expanded image ---------- */
+.ov{position:fixed;inset:0;z-index:90;background:rgba(207,212,217,0);pointer-events:none;transition:background .26s}
+.ov.open{background:rgba(18,19,20,.92);pointer-events:auto;cursor:zoom-out}
+.flip{position:fixed;z-index:91;transform-origin:0 0;transition:transform .3s var(--ease);cursor:zoom-out}
+.ov p{position:fixed;left:0;right:0;bottom:18px;text-align:center;color:#e9eaeb;font-size:14px;padding:0 20px;opacity:0;transition:opacity .2s}
+.ov.open p{opacity:1}
+
+/* ---------- contact ---------- */
+
+
+/* ---------- sheet counter: each digit rolls into place ---------- */
+.count{flex:none;display:flex;align-items:center;gap:9px;padding:0 16px;background:var(--bar);color:#fdfdfc;border-left:1px solid #34373b;font:600 12px var(--mono)}
+.count .lbl{color:#9da2a7}
+.odo{display:inline-flex;height:22px;overflow:hidden;font:700 18px/22px var(--mono)}
+.odo .col{display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.3,1.35,.5,1)}
+.odo .col b{display:block;height:22px;font-weight:700}
+.count .of{font:700 18px/22px var(--mono);color:#9da2a7}
+
+/* ---------- cover: stacked prints fan out ---------- */
+.fan{display:flex;align-items:flex-end;height:84px;margin-top:20px}
+.fan a{position:relative;width:60px;height:60px;flex:none;margin-left:-42px;background:var(--paper);border:3px solid var(--paper);outline:1px solid var(--ink);transform:rotate(calc((var(--i) - 2.5) * 4deg));transition:margin-left .36s var(--ease),transform .36s var(--ease);transition-delay:calc(var(--i) * 22ms)}
+.fan a:first-child{margin-left:0}
+.fan img{width:100%;height:100%;object-fit:cover}
+.fan span{display:none;position:absolute;left:-1px;bottom:calc(100% + 8px);background:var(--ink);color:var(--paper);font:600 11px var(--mono);padding:3px 6px;white-space:nowrap}
+.fan:hover a,.fan:focus-within a{margin-left:10px;transform:none}
+.fan:hover a:first-child,.fan:focus-within a:first-child{margin-left:0}
+.fan a:hover,.fan a:focus-visible{transform:translateY(-8px)!important}
+.fan a:hover span,.fan a:focus-visible span{display:block}
+
+/* ---------- drag a post: it lifts, the grid parts ---------- */
+.sortable figure{touch-action:pan-y;cursor:grab}
+.sortable img{-webkit-touch-callout:none;-webkit-user-drag:none}
+.sortable figure .shot{transition:opacity .18s,filter .18s,transform .22s var(--ease),box-shadow .22s var(--ease)}
+.sortable figure.lifted{position:relative;z-index:5;cursor:grabbing}
+.sortable figure.lifted .shot{transform:scale(1.05) rotate(-1.2deg);box-shadow:0 30px 44px -16px rgba(0,0,0,.5)}
+.sortable.sorting .shot{opacity:1!important;filter:none!important}
+.sortable.sorting{user-select:none;-webkit-user-select:none}
+
+/* ---------- contact rows: swipe left, the action stretches in ---------- */
+.contact{display:block;margin-top:34px;border-top:2px solid var(--ink)}
+.row{position:relative;overflow:hidden;border-bottom:1px solid var(--rule)}
+.row .act{position:absolute;top:0;right:0;bottom:0;width:var(--w,0px);display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--paper);font:600 12px var(--mono);overflow:hidden;white-space:nowrap}
+.row .act svg{width:20px;height:20px;flex:none;transform:scale(var(--k,.4))}
+.row.back .act{transition:width .38s cubic-bezier(.3,1.3,.5,1)}
+.face{position:relative;z-index:1;display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;min-height:64px;padding:12px 0;background:var(--paper);border:0;cursor:pointer;text-decoration:none;color:var(--ink);font-stretch:80%;font-weight:800;font-size:clamp(20px,2.6vw,30px);text-align:left;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.row.back .face{transition:transform .38s cubic-bezier(.3,1.3,.5,1)}
+.face .tag{display:inline-flex;align-items:center;gap:8px;font:600 12px var(--mono);color:var(--mute);flex:none}
+.face:hover .nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.face .nm{min-width:0;overflow-wrap:anywhere}
+.face.pulse{animation:pulse .32s var(--ease)}
+
+/* ---------- checkmark: the circle closes, then the tick draws itself ---------- */
+.tick{width:18px;height:18px;flex:none}
+.tick circle{stroke-dasharray:63;animation:draw .34s var(--ease) both}
+.tick path{stroke-dasharray:16;animation:draw .26s var(--ease) .28s both}
+@keyframes draw{from{stroke-dashoffset:var(--len,63)}to{stroke-dashoffset:0}}
+.tick path{--len:16}
+
+/* ---------- toasts: a pile that opens up on hover ---------- */
+.toasts{position:fixed;left:20px;bottom:20px;z-index:85;width:290px;pointer-events:none}
+.toast{position:absolute;right:0;bottom:0;width:290px;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);font:600 12px var(--mono);box-shadow:0 10px 24px -14px rgba(0,0,0,.45);transform-origin:50% 100%;transition:transform .32s var(--ease),opacity .2s;pointer-events:auto}
+.toast .chip{width:18px;height:18px;flex:none;background:var(--s);box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
+.toast .msg{flex:1;min-width:0}
+.toast .x{width:28px;height:28px;flex:none;border:0;background:none;cursor:pointer;color:var(--mute);font:600 16px/1 var(--mono)}
+.toast .x:hover{color:var(--ink)}
+.tour .browser{padding:0;background:#1f1f1f;overflow:hidden}
+.tour .browser img{display:block;width:100%;aspect-ratio:1600/1130;object-fit:cover;object-position:left top}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.tl{position:relative;min-width:0;height:58px;padding:18px 10px 6px;border:1px solid var(--rule,#d9dcdf);background:#1f1f1f;color:#e9dcc0;font:600 12px/1.15 var(--mono);text-align:left;cursor:pointer;overflow:hidden;overflow-wrap:anywhere}
+.tl b{position:absolute;left:0;top:0;height:8px;width:100%;background:var(--c);opacity:.45}
+.tl[aria-pressed="true"]{outline:2px solid var(--c);outline-offset:-2px;color:#fff}
+.tl[aria-pressed="true"] b{opacity:1}
+.tl:hover b{opacity:1}
+@media (max-width:640px){.count{display:none}.toasts{left:12px;right:12px;width:auto}.toast{width:100%}}
+
+@media (max-width:900px){
+  .sheet{padding:48px 22px 96px;margin:64px auto}
+  .slug{left:22px;bottom:58px;max-width:calc(100% - 44px)}
+  .swatches{left:22px;right:auto;bottom:24px}
+  .film{margin:0 -22px}
+  .head,.cols,.cover-grid,.reels{grid-template-columns:1fr}
+  .cols3{grid-template-columns:1fr 1fr}
+  .credit{grid-template-columns:1fr 1fr}
+  .list{columns:1}
+  .ink span{font-size:10px;left:4px;bottom:6px;padding:4px}
+  .tool{width:56px;justify-content:center;padding:0}
+  .tool .t{display:none}
+  .fan a{width:46px;height:46px;margin-left:-30px}
+  .fan:hover a,.fan:focus-within a{margin-left:6px}
+}
+@media (pointer:coarse){#loupeT{display:none}.fan a{margin-left:6px;transform:none}.fan a:first-child{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="regmark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 0v24M0 12h24" stroke="currentColor" stroke-width="1"/></symbol>
+</svg>
 
-<nav><div class="wrap">
-  <a class="name" href="#top">Vaidant Tyagi</a>
-  <div class="links scroll">
-    <a href="#acm-connect">ACM Connect</a>
-    <a href="#oc-site">OC selection site</a>
-    <a href="#heartician">Heartician</a>
-    <a href="#about">About</a>
+<nav class="nav" aria-label="Projects">
+  <div class="inks" id="inks">
+    <a class="ink" href="#c2c" style="--strip:linear-gradient(90deg,#000 0 20%,#49290d 20% 40%,#6a4359 40% 60%,#b44e75 60% 80%,#e38aab 80%)"><span>Code2Create</span></a>
+    <a class="ink" href="#zod" style="--strip:linear-gradient(90deg,#002654 0 20%,#005a7d 20% 40%,#2395c7 40% 60%,#87c9e7 60% 80%,#d6d1c6 80%)"><span>z0d1ak CTF</span></a>
+    <a class="ink" href="#ocs" style="--strip:linear-gradient(90deg,#501e20 0 20%,#ff793e 20% 40%,#f0a3c2 40% 60%,#5aa635 60% 80%,#ffd82e 80%)"><span>OCS</span></a>
+    <a class="ink" href="#acm" style="--strip:linear-gradient(90deg,#22201e 0 20%,#555248 20% 40%,#979488 40% 60%,#c4c4b6 60% 80%,#ddd9c8 80%)"><span>ACM Connect</span></a>
+    <a class="ink" href="#dsp" style="--strip:linear-gradient(90deg,#000 0 20%,#27201c 20% 40%,#334349 40% 60%,#6f8197 60% 80%,#cecfcf 80%)"><span>DSP</span></a>
+    <a class="ink" href="#logs" style="--strip:linear-gradient(90deg,#172119 0 20%,#414141 20% 40%,#80716a 40% 60%,#b5ada7 60% 80%,#fff 80%)"><span>LOGS</span></a>
   </div>
-</div></nav>
+  <div class="count" aria-hidden="true"><span class="lbl">SHEET</span><span class="odo" id="odo"><span class="col"></span><span class="col"></span></span><span class="of">/<span id="odoN">09</span></span></div>
+  <button class="tool" id="themeT" aria-pressed="false" title="Dark sheets">
+    <span class="ico"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><span class="t" id="themeL">Dark</span>
+  </button>
+  <button class="tool" id="loupeT" aria-pressed="false" title="Loupe (L)">
+    <span class="ico"><svg class="a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></span><span class="t">Loupe</span>
+  </button>
+</nav>
 
-<div class="draftbar"><div class="wrap">
-  <span>Draft for you to edit. The dashed blue notes are questions only you can answer; delete each one once it's filled in.</span>
-</div></div>
-
-<header class="band dark hero" id="top"><div class="wrap">
-  <div>
-    <div class="kicker">Vaidant Tyagi · Product and interface design · VIT Vellore</div>
-    <h1>I design for the community I'm part of, from <em>moodboard</em> to working code.</h1>
-    <p class="lede">Computer science student at VIT Vellore and a member of <b>ACM-VIT</b>. I design the chapter's mobile app, I'm building its organizing-committee selection site, and I led the technical side of a health-tech project. I also work in web development, machine learning and hardware, so I design things I know how to build.</p>
-    <div class="chips">
-      <a href="#acm-connect">ACM Connect, mobile app</a>
-      <a href="#oc-site">OC selection site</a>
-      <a href="#heartician">Heartician</a>
-    </div>
-  </div>
-  <div class="fan" aria-label="Three screens from ACM Connect">
-    <img src="img/splash.png" alt="ACM Connect splash screen: the words acm connect in a serif over stone-coloured paper, with an engraved hourglass">
-    <img src="img/events.png" alt="Events screen listing a design review, a core team meeting and a web development workshop">
-    <img src="img/calendar.png" alt="Calendar screen for June 2026 with event dots and an events this month list">
-    <div class="cap">ACM Connect, final direction</div>
-  </div>
-</div></header>
-
-<!-- ============ ACM CONNECT ============ -->
-<section class="band stone" id="acm-connect"><div class="wrap">
-  <div class="phead">
+<!-- COVER -->
+<header class="sheet cover" id="top">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <h1 class="plates" id="plates" tabindex="0" aria-label="Vaidant Tyagi">
+    <span class="p cy" aria-hidden="true">Vaidant<br>Tyagi</span>
+    <span class="p mg" aria-hidden="true">Vaidant<br>Tyagi</span>
+    <span class="p ye" aria-hidden="true">Vaidant<br>Tyagi</span>
+    <span class="p k" aria-hidden="true">Vaidant<br>Tyagi</span>
+  </h1>
+  <div class="cover-grid">
+    <p class="lede">I design for ACM&#8209;VIT, mostly for its events: the site people sign up on, and everything they see about the event on Instagram after that.</p>
     <div>
-      <div class="num">Case study one · Mobile app</div>
-      <h2>ACM Connect: one place for a student chapter's events, meetings and people</h2>
-      <p class="sum">A member app for ACM-VIT, the student chapter of the Association for Computing Machinery at VIT Vellore. It went from moodboards and type studies through several distinct visual directions to a finished system of 30 screens.</p>
+      <p>I&#8217;m a computer science student at VIT Vellore, and I&#8217;m looking for a design or product internship.</p>
+      <p class="how">Every project sits on its own sheet. Click any screen to see it bigger, or press <kbd>L</kbd> to look closer with a loupe.</p>
+      <nav class="fan" aria-label="Jump to a project">
+        <a href="#c2c" style="--i:0"><img src="i/c2c-landing.webp" alt=""><span>Code2Create</span></a>
+        <a href="#zod" style="--i:1"><img src="i/z-post7.webp" alt=""><span>z0d1ak CTF</span></a>
+        <a href="#ocs" style="--i:2"><img src="i/ocs-design-welcome.webp" alt=""><span>OCS</span></a>
+        <a href="#acm" style="--i:3"><img src="i/acm-splash.webp" alt=""><span>ACM Connect</span></a>
+        <a href="#dsp" style="--i:4"><img src="i/dsp-landing.webp" alt=""><span>DSP 2026</span></a>
+        <a href="#logs" style="--i:5"><img src="i/logs-jiya.webp" alt=""><span>LOGS</span></a>
+      </nav>
     </div>
-    <div class="meta">
-      <div><span>Role</span>Interface design</div>
-      <div><span>Team</span>ACM-VIT</div>
-      <div><span>Platform</span>Mobile, 393 × 852</div>
-      <div><span>Tool</span>Figma</div>
+  </div>
+  <p class="slug">VAIDANT_TYAGI_portfolio.proof / proof 7 / 17 Dec 2026</p>
+</header>
+
+<!-- PUBLISHED -->
+<section class="sheet" id="out">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <div class="head">
+    <h2>On ACM&#8209;VIT's Instagram</h2>
+    <p>All of these went out on the chapter&#8217;s own account. I made both z0d1ak reels myself, from the first frame to the last.</p>
+  </div>
+  <div class="film">
+    <div class="reels">
+      <a class="reel" href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">
+        <div class="v"><img src="i/reel1-a.webp" alt="Stone letters spelling z0d1ak on the seabed, with a turtle and a seahorse as two of the letters"><img src="i/reel1-b.webp" alt="" aria-hidden="true"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z" fill="#121314"/></svg></span></div>
+        <h3>z0d1ak CTF teaser</h3>
+        <p>Posted 6 August 2026. <q>Uncover all the flags, one piece at a time.</q></p>
+      </a>
+      <a class="reel" href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">
+        <div class="v"><img src="i/reel2-a.webp" alt="The z0d1ak CTF finals on stage at VIT, with the title on the hall screen"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z" fill="#121314"/></svg></span></div>
+        <h3>z0d1ak CTF wrap-up</h3>
+        <p>Posted 26 October 2026. <q>And with that, we wrap up z0d1ak CTF 2026!</q></p>
+      </a>
     </div>
   </div>
-
-  <div class="q"><b>Question for you:</b> which directions and screens on this page are yours, and who else worked on ACM Connect? A recruiter will read the role line as exactly what you did, so it should name your part (for example "visual direction and the events, meetings and lists flows").</div>
-
-  <figure>
-    <div class="shot"><img src="img/final-system-overview.png" alt="Overview of the final ACM Connect system in Figma: grouped flows for sign in, notifications and settings, profile, meetings, resources, posts, events and calendar, and lists"></div>
-    <figcaption>The final system in Figma, grouped by flow: sign in, system screens, profile, meetings, resources, posts, events and calendar, and lists.</figcaption>
-  </figure>
-
-  <h3 style="margin-top:clamp(40px,5vw,64px)">What the app had to do</h3>
-  <p style="margin-top:14px">Members of the chapter needed to see what's happening (events, meetings, announcements), find shared resources, and keep track of who is doing what. The screens in the file cover sign up and sign in, events and a calendar, meetings, resources, posts, lists and profiles.</p>
-  <div class="flowcount" aria-label="Screens per flow">
-    <div>Lists<i style="width:100%"></i><em>6</em></div>
-    <div>Events and calendar<i style="width:83%"></i><em>5</em></div>
-    <div>Sign in<i style="width:67%"></i><em>4</em></div>
-    <div>System<i style="width:67%"></i><em>4</em></div>
-    <div>Resources<i style="width:50%"></i><em>3</em></div>
-    <div>Meetings<i style="width:50%"></i><em>3</em></div>
-    <div>Posts<i style="width:50%"></i><em>3</em></div>
-    <div>Profile<i style="width:33%"></i><em>2</em></div>
+  <div class="cols gap stage">
+    <figure><img class="shot" src="i/pub-logs.webp" alt="Three LOGS blog posts as published on ACM-VIT's Instagram, each an e-reader showing a blog title and a blog.acmvit.in link" loading="lazy"><figcaption class="cap">LOGS posts. Each one links to the full article on blog.acmvit.in.</figcaption></figure>
+    <figure><img class="shot" src="i/pub-dsp.webp" alt="Three published posts for the ACM Distinguished Speaker session with Dr. Mehdi Bahrami" loading="lazy"><figcaption class="cap">The posts for Dr. Mehdi Bahrami&#8217;s Distinguished Speaker session on 30 July 2026.</figcaption></figure>
   </div>
+  <p class="slug">@acmvit / reels and posts</p>
+</section>
 
-  <ol class="steps">
-    <li>
-      <div>
-        <span class="tag">Research</span>
-        <h3>Moodboards before screens</h3>
-        <p>The first board collected references in named groups: radar systems, control panels, operating-system interfaces and the existing ACM website's visual language. The idea under it was the app as a control centre for the chapter.</p>
-      </div>
-      <figure><div class="shot"><img src="img/moodboards-radar.png" alt="Figma page of moodboards: radar systems, control panels, colour and app inspiration, the ACM website's look, and early screen drafts"></div>
-      <figcaption>Reference boards and first drafts, side by side on one Figma page.</figcaption></figure>
-    </li>
-    <li>
-      <div>
-        <span class="tag">Type and colour</span>
-        <h3>Testing palettes and type in pairs</h3>
-        <p>Each palette was tried as a small type-and-colour sheet, then on a real home screen, in both light and dark mode. One family used warm golden-yellow and olive green with Plus Jakarta Sans.</p>
-      </div>
-      <figure><div class="shot"><img src="img/ideation-type-colour.png" alt="Figma page of type and colour sheets, home screen tests, and the same screen in dark mode and light mode"></div>
-      <figcaption>Type and colour sheets next to the screens they were tested on, with dark and light mode versions.</figcaption></figure>
-    </li>
-    <li>
-      <div>
-        <span class="tag">Directions</span>
-        <h3>Many directions, side by side</h3>
-        <p>Before settling, the team put whole directions next to each other on one page: a dark radar dashboard, a retro pixel calendar, glassy blue screens, a gold-accent dark set and a sci-fi feed.</p>
-      </div>
-      <div class="two">
-        <figure><div class="shot"><img src="img/explorations-wall.png" alt="A wall of about twenty five exploratory screens in different styles: dark radar dashboards, pixel art calendars, blue glass screens, and a gold accented dark set"></div>
-        <figcaption>The explorations page.</figcaption></figure>
-        <figure><img src="img/radar-dashboard.png" alt="Dark radar dashboard: system status counts, an event radar with events placed around today, next event, and a list" style="border-radius:18px;max-width:300px;margin:0 auto"><figcaption style="text-align:center;margin-inline:auto">The radar direction: events placed on a radar around "today".</figcaption></figure>
-      </div>
-    </li>
-    <li>
-      <div>
-        <span class="tag">Final direction</span>
-        <h3>Stone paper, a classic serif and engraved objects</h3>
-        <p>The chosen look is quiet and print-like: a stone-coloured ground, black serif type, and old engraved objects (an hourglass, a key, a ticket, an anchor, a pocket watch, a music box, a snow globe) on each screen, with a dashed line that wanders across them. The engravings were kept as a library on their own page so every screen draws from the same set.</p>
-        <div class="q"><b>Question for you:</b> why did this direction win over the radar one? Who decided, and what did the dashed line and the objects mean to you? This is the part of the story recruiters care about most.</div>
-      </div>
-      <figure><div class="shot"><img src="img/engraving-library.png" alt="Figma page holding the engraving library: clocks, keys, lamps, an hourglass, ornaments and frames, beside the finished flows"></div>
-      <figcaption>The engraving library next to the finished flows.</figcaption></figure>
-    </li>
-  </ol>
-
-  <div class="rail-head" style="margin-top:clamp(48px,6vw,80px)">
-    <h3>The finished screens</h3>
-    <div class="rail-btns"><button type="button" id="prev" aria-label="Previous screens">←</button><button type="button" id="next" aria-label="Next screens">→</button></div>
+<!-- CODE2CREATE -->
+<section class="sheet" id="c2c">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <div class="head">
+    <h2>C<span class="c2c-o">o</span>de2Create</h2>
+    <p>A hackathon run by ACM and ACM&#8209;W at graVITas'26, held at VIT from 6 to 8 September 2026.</p>
   </div>
-  <div class="rail" id="rail" tabindex="0" aria-label="Finished ACM Connect screens">
-    <figure><img src="img/splash.png" alt="Splash screen"><figcaption>Splash<small>The tagline "Connecting builders, creators &amp; thinkers"</small></figcaption></figure>
-    <figure><img src="img/login.png" alt="Login screen asking for registration number and password"><figcaption>Log in<small>Members sign in with their VIT registration number</small></figcaption></figure>
-    <figure><img src="img/signup.png" alt="Sign up screen with a domain checklist"><figcaption>Finish your account<small>New members pick their domains: technical, research, CC, design, management</small></figcaption></figure>
-    <figure><img src="img/forgot.png" alt="Forgot password screen asking for the VTOP email"><figcaption>Forgot password<small>Reset goes to the student's VTOP email</small></figcaption></figure>
-    <figure><img src="img/events.png" alt="Events list"><figcaption>Events<small>Grouped by today, tomorrow and this week</small></figcaption></figure>
-    <figure><img src="img/event-detail.png" alt="Event detail screen with register button"><figcaption>Event details<small>Time, place, what to bring, register</small></figcaption></figure>
-    <figure><img src="img/calendar.png" alt="Calendar for June 2026"><figcaption>Calendar<small>Dots mark days with events</small></figcaption></figure>
-    <figure><img src="img/day-detail.png" alt="Day detail screen with four event cards"><figcaption>Day details<small>Every event on one day, across domains</small></figcaption></figure>
-    <figure><img src="img/meetings.png" alt="Meetings overview with create meeting button"><figcaption>Meetings<small>Filter by today or this week; create a meeting</small></figcaption></figure>
-    <figure><img src="img/error.png" alt="Error page: Oops, something's out of tune"><figcaption>Error page<small>"Something's out of tune", with a snow globe</small></figcaption></figure>
-  </div>
-
-  <h3 style="margin-top:clamp(40px,5vw,64px)">Details worth a second look</h3>
-  <div class="noticed">
-    <div><b>Built around VIT's own accounts</b>Sign in uses the registration number and password reset goes to the VTOP email, so members don't make yet another account.</div>
-    <div><b>Domains from the first screen</b>Sign up asks which domains you belong to, so events and meetings can be tagged by domain later.</div>
-    <div><b>Two views of the same list</b>Lists have a separate members screen for admins and for everyone else.</div>
-    <div><b>A voice of its own</b>The error page says "We hit a wrong note while trying to find this page", which fits the music box and the old-object theme.</div>
-  </div>
-
-  <div class="q"><b>Question for you:</b> was ACM Connect built or tested with members, and did anything change because of their feedback? One real outcome (a launch, a number of members, a change you made after a review) would make this case study much stronger.</div>
-</div></section>
-
-<!-- ============ OC SITE ============ -->
-<section class="band dark2" id="oc-site"><div class="wrap">
-  <div class="phead">
+  <div class="cols body">
     <div>
-      <div class="num">Case study two · Website</div>
-      <h2>ACM-VIT's organizing-committee selection site, told as board games</h2>
-      <p class="sum">The site where students apply for ACM-VIT's organizing committee across five domains: competitive coding, management, research, design and tech. Each domain gets its own board game, and the main screen is a Monopoly board.</p>
+      <p>The whole event lives in one night scene: a cherry tree in full bloom, petals drifting down and paper lanterns hanging in the dark. Even the wordmark joins in, with a blossom for the second &#8220;o&#8221; and a petal for the &#8220;e&#8221;.</p>
+      <p>I carried that scene from the RSVP site, where students signed up, through every Instagram post and story, so wherever someone came across Code2Create it felt like the same event. The tagline sums it up: &#8220;Don&#8217;t just code for the vibes, Code2Create.&#8221;</p>
     </div>
-    <div class="meta">
-      <div><span>Role</span>Design and front end</div>
-      <div><span>Reviewed by</span>ACM-VIT seniors</div>
-      <div><span>Platform</span>Web</div>
-      <div><span>Status</span>In progress, December 2026</div>
-    </div>
+    <ul class="list">
+      <li>RSVP site: landing, stats, timeline, FAQs and about pages, on desktop and phone</li>
+      <li>Every Instagram post and story</li>
+    </ul>
   </div>
+  <div class="cols gap stage" style="grid-template-columns:2.3fr 1fr">
+    <figure><div class="browser"><img class="shot" src="i/c2c-landing.webp" alt="Code2Create website landing: a blossoming cherry tree at night, lanterns, the Code2Create wordmark and a Register Now button" loading="lazy"></div><figcaption class="cap">The landing page of the RSVP site.</figcaption></figure>
+    <figure><div class="phone"><img class="shot" src="i/c2c-teaser.webp" alt="Code2Create teaser story with the cherry tree and the word Teaser" loading="lazy"></div><figcaption class="cap">The teaser story.</figcaption></figure>
+  </div>
+  <div class="gap stage" style="max-width:420px">
+    <figure><img class="shot" src="i/c2c-post.webp" alt="Instagram post: What is Code2Create, framed between two cherry trees" loading="lazy"><figcaption class="cap">The post that explains what Code2Create is.</figcaption></figure>
+  </div>
+  <p class="slug">Code2Create-2026.fig / RSVP site and Instagram</p>
+  <div class="swatches"><button class="sw" style="--s:#000000" data-hex="#000000"></button><button class="sw" style="--s:#49290d" data-hex="#49290D"></button><button class="sw" style="--s:#6a4359" data-hex="#6A4359"></button><button class="sw" style="--s:#b44e75" data-hex="#B44E75"></button><button class="sw" style="--s:#e38aab" data-hex="#E38AAB"></button></div>
+</section>
 
-  <div class="two">
+<!-- Z0D1AK -->
+<section class="sheet" id="zod">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <div class="head">
+    <h2 class="zod-title">z<b>0</b>d<b>1</b>ak CTF</h2>
+    <p>A capture-the-flag contest at graVITas'26, set at the bottom of the sea. I designed its Instagram posts and stories.</p>
+  </div>
+  <div class="cols body">
     <div>
-      <h3>The rule that shaped everything</h3>
-      <p style="margin-top:14px">No two domains' pages can look the same. Each one needs its own colour scheme, fonts and overall look, not only a different game.</p>
-      <div class="games">
-        <div><span>Main screen</span><b>Monopoly</b></div>
-        <div><span>Design domain</span><b>Tangram</b></div>
-        <div><span>Tech domain</span><b>Risk</b></div>
-        <div class="unk"><span>Competitive coding, management, research</span><b>Games to add</b></div>
-      </div>
-      <div class="q"><b>Question for you:</b> which games are the competitive coding, management and research pages based on?</div>
+      <p>Every post is built from the same few pieces: the logo, where a turtle and a seahorse stand in for two of the letters, a slab of mossy, sand-coloured stone that holds the message, and sea life drifting through deep blue water.</p>
+      <p>Since the slab can carry anything, from a headline to a row of sponsor logos to a simple &#8220;Coming soon&#8221;, each new post still feels like it belongs to the same world. The reels at the top come from this campaign too.</p>
     </div>
-    <div class="slot"><p><b style="display:block;font-size:18px;margin-bottom:6px">Screens go here</b>The Monopoly landing board, the tilted-board inner pages, the tangram design pages and the Risk tech pages. I couldn't find this Figma file from your account; share its link and I'll pull the real screens in.</p></div>
+    <figure class="stage"><img class="shot" src="i/z-post7.webp" alt="Instagram post: z0d1ak CTF Competition Structure" loading="lazy"><figcaption class="cap">How the competition was structured.</figcaption></figure>
   </div>
+  <div class="cols3 gap stage sortable" id="zsort">
+    <figure><img class="shot" src="i/z-post-prize.webp" alt="Post: Prize Sponsor Dataflow Security, with divers, a shark and a school of fish" loading="lazy"><figcaption class="cap">The prize sponsor.</figcaption></figure>
+    <figure><img class="shot" src="i/z-post-sponsors1.webp" alt="Post: sponsors hackerdna, .xyz and hackviser on the stone slab" loading="lazy"><figcaption class="cap">Sponsors, part one.</figcaption></figure>
+    <figure><img class="shot" src="i/z-post-sponsors2.webp" alt="Post: sponsors hackinghub, CyberWarFare Labs and Knight Squad Academy" loading="lazy"><figcaption class="cap">Sponsors, part two.</figcaption></figure>
+  </div>
+  <p class="cap">You can pick up a post and drop it somewhere else to try a different order.</p>
+  <div class="cols gap stage" style="max-width:760px">
+    <figure><div class="phone"><img class="shot" src="i/z-story.webp" alt="Story: prize sponsor Dataflow Security, coming soon, with sharks and seahorses" loading="lazy"></div><figcaption class="cap">The sponsor teaser story.</figcaption></figure>
+    <figure><div class="phone"><img class="shot" src="i/z-aftermovie.webp" alt="Aftermovie story: the sea surface with dolphins jumping and the word Aftermovie on the stone slab" loading="lazy"></div><figcaption class="cap">The aftermovie cover, where we finally come up for air.</figcaption></figure>
+  </div>
+  <p class="slug">z0d1ak-CTF.fig / Instagram posts and stories only</p>
+  <div class="swatches"><button class="sw" style="--s:#002654" data-hex="#002654"></button><button class="sw" style="--s:#005a7d" data-hex="#005A7D"></button><button class="sw" style="--s:#2395c7" data-hex="#2395C7"></button><button class="sw" style="--s:#87c9e7" data-hex="#87C9E7"></button><button class="sw" style="--s:#d6d1c6" data-hex="#D6D1C6"></button></div>
+</section>
 
-  <h3 style="margin-top:clamp(40px,5vw,64px)">How the concept changed</h3>
-  <ol class="tl">
-    <li class="drop"><span class="when">First idea</span><b>An old-school Xbox-style dashboard</b>Each domain was a game tile. Seniors asked for something more inventive than boxes stacked behind each other, so it was dropped.</li>
-    <li class="drop"><span class="when">Second idea</span><b>Pick a disc, play the domain</b>A stack of discs, one per domain; the chosen disc goes into a console and that domain's "game" plays. Meant to be minimal and to the point.</li>
-    <li class="keep"><span class="when">Chosen theme</span><b>A different board game for every domain</b>Monopoly for the main screen, with domain tiles, projects and events on the board.</li>
-    <li class="keep"><span class="when">Design domain</span><b>Tangram pages, approved by seniors</b>Areas of interest (UI/UX, video editing, motion graphics, illustration, 3D), round-two instructions and a questions page, built from tangram tiles on a cream ground.</li>
-    <li class="drop"><span class="when">Inner pages, first try</span><b>Content inside the centre of the board</b>A senior said it didn't look good, so it was scrapped.</li>
-    <li class="keep"><span class="when">13 December</span><b>Tilt the board and zoom into the tile</b>Clicking a tile tilts the landing board in 3D, zooms onto that tile and shows the page beside it.</li>
-    <li class="keep"><span class="when">14 December</span><b>Built and pushed</b>About, the domain pages, Events and Projects in the tilted-board layout, coded and pushed to the team's repository.</li>
-    <li><span class="when">Now</span><b>FAQ, Blogs, then the Risk tech pages</b>The team agreed to leave out Monopoly's jail imagery.</li>
-  </ol>
-</div></section>
-
-<!-- ============ HEARTICIAN ============ -->
-<section class="band dark" id="heartician"><div class="wrap">
-  <div class="phead">
+<!-- OCS -->
+<section class="sheet" id="ocs">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <div class="head">
+    <h2>OCS 2027&#8209;28</h2>
+    <p>The application site for ACM&#8209;VIT&#8217;s next organizing committee, which is still being built. My part was the home and landing pages, and the Design domain.</p>
+  </div>
+  <div class="cols body">
     <div>
-      <div class="num">Project three · Health tech</div>
-      <h2>Heartician: cardiovascular risk, from a sensor to a screen</h2>
-      <p class="sum">An AI-powered heart-risk assessment platform that joins hardware, machine learning and a web front end. Built by a five-person team (DiscoDiwaane) for the course BACSE191, where I led technical development.</p>
+      <p>The home page is a board game. The five domains sit along the top as tiles, events and projects run down the sides, and there are dice and a corner for meets.</p>
+      <p>When you land on a tile, the board tips into 3D and leans toward it. The tile lights up in its domain&#8217;s colour, and its card comes up beside it.</p>
     </div>
-    <div class="meta">
-      <div><span>Role</span>Technical lead</div>
-      <div><span>Team</span>Five people</div>
-      <div><span>Stack</span>ESP32, AD8232, FastAPI</div>
-      <div><span>Course</span>BACSE191</div>
+    <figure class="stage"><img class="shot" src="i/ocs-l-board.webp" alt="OCS home: a board-game layout with About, Research, Management, Competitive Coding, Design and Tech tiles along the top, projects and events down the sides, dice and a music player" loading="lazy"><figcaption class="cap">The board, before anyone rolls.</figcaption></figure>
+  </div>
+  <div class="tour gap" id="tour">
+    <figure class="browser"><img class="shot" id="tourImg" src="i/ocs-l-design.webp" alt="Design tile landing: the board tilted in 3D toward the Design tile, with the Design card on the right" loading="lazy"></figure>
+    <div class="tiles" aria-label="Choose a tile to land on"><button type="button" class="tl" style="--c:#f03b7d" data-src="i/ocs-l-design.webp" data-cap="Landing on Design, my own domain." data-alt="Design tile landing: the board tilted in 3D toward the Design tile, with the Design card on the right" aria-label="Design"><b></b>Design</button><button type="button" class="tl" style="--c:#f2793a" data-src="i/ocs-l-events1.webp" data-cap="Events, where the event cards fan out from the side of the board." data-alt="Events landing with the Events rail in 3D and a fan of event cards, Code2Create in front" aria-label="Events"><b></b>Events</button><button type="button" class="tl" style="--c:#f2793a" data-src="i/ocs-l-projects1.webp" data-cap="Projects, with the project cards stacked up beside their rail." data-alt="Projects landing with the Projects rail in 3D and a stack of project cards, UniPool on top" aria-label="Projects"><b></b>Projects</button><button type="button" class="tl" style="--c:#f03b7d" data-src="i/ocs-l-faq2.webp" data-cap="The FAQ, a deck of question cards. Pull one out and it opens up to show the answer." data-alt="FAQ landing with question card three pulled out and enlarged beside the FAQ tile" aria-label="FAQ"><b></b>FAQ</button></div>
+    <p class="cap" id="tourCap" aria-live="polite">Landing on Design, my own domain.</p>
+  </div>
+  <div class="body gap">
+    <p>Every domain on the site gets its own game, with its own colours and type, so no two feel alike. For Design I picked tangram, and every page in the domain is put together from the same seven pieces.</p>
+  </div>
+  <div class="cols gap stage">
+    <figure><img class="shot" src="i/ocs-design-welcome.webp" alt="Welcome To ACM's DESIGN, with DESIGN spelled in tangram pieces and loose tangram shapes around the page" loading="lazy"><figcaption class="cap">Where applicants arrive in the Design domain.</figcaption></figure>
+    <figure><img class="shot" src="i/ocs-design-landing.webp" alt="DESIGN in tangram letters above the seven tangram pieces fitted together as one square" loading="lazy"><figcaption class="cap">All seven pieces as one square, before they turn into anything else.</figcaption></figure>
+  </div>
+  <div class="cols gap stage">
+    <figure><img class="shot" src="i/ocs-design-aoi.webp" alt="Design areas of interest page with a tangram camera for video editing" loading="lazy"><figcaption class="cap">Areas of interest, each drawn as a tangram figure. The camera stands for video editing.</figcaption></figure>
+    <figure><img class="shot" src="i/ocs-design-flow.webp" alt="Design domain flow: landing, about, instructions, areas of interest, questions, scheduler" loading="lazy"><figcaption class="cap">The whole journey, from landing through the story, instructions, areas of interest and questions to booking an interview.</figcaption></figure>
+  </div>
+  <p class="slug">OCS-2027-2028.fig / home, landing and Design domain only</p>
+  <div class="swatches"><button class="sw" style="--s:#501e20" data-hex="#501E20"></button><button class="sw" style="--s:#ff793e" data-hex="#FF793E"></button><button class="sw" style="--s:#f0a3c2" data-hex="#F0A3C2"></button><button class="sw" style="--s:#5aa635" data-hex="#5AA635"></button><button class="sw" style="--s:#ffd82e" data-hex="#FFD82E"></button></div>
+</section>
+
+<!-- ACM CONNECT -->
+<section class="sheet" id="acm">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <div class="head">
+    <h2>ACM Connect</h2>
+    <p>An app that helps chapter members keep up with events, meetings, resources and each other, across 30 screens.</p>
+  </div>
+  <div class="cols body">
+    <div>
+      <p>Members sign in with their VIT registration number and reset their password through their VTOP email, so there&#8217;s no new account to remember.</p>
+      <p>I designed screens all over the app and pitched its look: stone-coloured paper, a classic serif and old engravings of an hourglass, a key, a ticket, a pocket watch and a snow globe, all joined by a dashed line. Members liked it when we tested it, so it stayed.</p>
+    </div>
+    <figure class="stage"><img class="shot" src="i/acm-final-system-overview.webp" alt="The final ACM Connect system grouped by flow" loading="lazy"><figcaption class="cap">The final app, grouped by flow.</figcaption></figure>
+  </div>
+  <div class="rail gap" id="rail" aria-label="ACM Connect screens, drag sideways">
+    <div class="rail-in stage">
+      <figure><img class="shot" src="i/acm-splash.webp" alt="Splash screen" loading="lazy"><figcaption><b>Splash</b>"Connecting builders, creators &amp; thinkers"</figcaption></figure>
+      <figure><img class="shot" src="i/acm-login.webp" alt="Log in screen" loading="lazy"><figcaption><b>Log in</b>With the VIT registration number</figcaption></figure>
+      <figure><img class="shot" src="i/acm-signup.webp" alt="Finish your account screen" loading="lazy"><figcaption><b>Finish your account</b>Members pick their domains from day one</figcaption></figure>
+      <figure><img class="shot" src="i/acm-events.webp" alt="Events screen" loading="lazy"><figcaption><b>Events</b>Sorted into today, tomorrow and this week</figcaption></figure>
+      <figure><img class="shot" src="i/acm-event-detail.webp" alt="Event details screen" loading="lazy"><figcaption><b>Event details</b>Time, place and what to bring</figcaption></figure>
+      <figure><img class="shot" src="i/acm-calendar.webp" alt="Calendar screen" loading="lazy"><figcaption><b>Calendar</b>Marks show the days with events</figcaption></figure>
+      <figure><img class="shot" src="i/acm-meetings.webp" alt="Meetings screen" loading="lazy"><figcaption><b>Meetings</b>Filter them or set up a new one</figcaption></figure>
+      <figure><img class="shot" src="i/acm-error.webp" alt="Error screen with a snow globe" loading="lazy"><figcaption><b>Error</b>"We hit a wrong note"</figcaption></figure>
     </div>
   </div>
-  <div class="facts">
-    <div><b>About 92.8%</b><span>accuracy after moving the model to a LightGBM, HistGradientBoosting and random forest ensemble</span></div>
-    <div><b>1 critical bug</b><span>a data-encoding error, found and fixed</span></div>
-    <div><b>Backend rewritten</b><span>in FastAPI</span></div>
-    <div><b>Front end redesigned</b><span>with accessibility improvements</span></div>
+  <div class="gap stage" style="max-width:760px">
+    <figure><img class="shot" src="i/acm-engraving-library.webp" alt="Library of engraved objects used across the app" loading="lazy"><figcaption class="cap">The library of engravings that every screen draws from.</figcaption></figure>
   </div>
-  <div class="q"><b>Question for you:</b> can you share screens of the redesigned Heartician front end (before and after, if you have them), and say what the accessibility changes were? For a design or product internship, that redesign is the part to show here.</div>
-</div></section>
+  <p class="slug">ACM-Connect.fig / mobile app, 393 by 852</p>
+  <div class="swatches"><button class="sw" style="--s:#22201e" data-hex="#22201E"></button><button class="sw" style="--s:#555248" data-hex="#555248"></button><button class="sw" style="--s:#979488" data-hex="#979488"></button><button class="sw" style="--s:#c4c4b6" data-hex="#C4C4B6"></button><button class="sw" style="--s:#ddd9c8" data-hex="#DDD9C8"></button></div>
+</section>
 
-<!-- ============ ABOUT ============ -->
-<section class="band stone" id="about"><div class="wrap two">
-  <div>
-    <h2>About</h2>
-    <p style="margin-top:18px">I'm Vaidant, a computer science student at VIT Vellore and a member of ACM-VIT. Most of my design work is for the student community I'm part of, and I build what I design: the OC selection site's pages are coded and in the team's repository.</p>
-    <p>Alongside design I work on web development, machine learning and hardware projects.</p>
+<!-- DSP -->
+<section class="sheet" id="dsp">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <div class="head">
+    <h2>DSP 2026</h2>
+    <p>An ACM Distinguished Speaker session with Dr. Mehdi Bahrami, held online on 30 July 2026. I designed the event site, which stayed live while the event ran.</p>
   </div>
-  <div>
-    <h3>Get in touch</h3>
-    <div class="q"><b>Question for you:</b> which email, LinkedIn, GitHub or Behance should go here? I haven't added any contact details yet.</div>
+  <div class="cols stage" style="grid-template-columns:2.2fr 1fr">
+    <figure><div class="browser"><img class="shot" src="i/dsp-landing.webp" alt="DSP session website landing: a dark wireframe mesh behind the title A Hands-On Workshop: Building Advanced AI Applications and Agents in One Hour" loading="lazy"></div><figcaption class="cap">The event site, built around a wireframe mesh.</figcaption></figure>
+    <figure><div class="phone"><img class="shot" src="i/dsp-story.webp" alt="DSP story: ACM Distinguished Speaker Program, Join now" loading="lazy"></div><figcaption class="cap">The story inviting people to join.</figcaption></figure>
   </div>
-</div></section>
+  <div class="body gap">
+    <p>The session was a one-hour workshop called &#8220;Building Advanced AI Applications and Agents in One Hour&#8221;. The site walked people through the session, the speaker and the event details, and the posts that went out are up on the Instagram sheet.</p>
+  </div>
+  <p class="slug">DSP-2026.fig / web, social, YouTube</p>
+  <div class="swatches"><button class="sw" style="--s:#000000" data-hex="#000000"></button><button class="sw" style="--s:#27201c" data-hex="#27201C"></button><button class="sw" style="--s:#334349" data-hex="#334349"></button><button class="sw" style="--s:#6f8197" data-hex="#6F8197"></button><button class="sw" style="--s:#cecfcf" data-hex="#CECFCF"></button></div>
+</section>
 
-<footer class="band dark" style="padding-block:28px"><div class="wrap">
-  <span>Vaidant Tyagi</span>
-  <span>Screens are exports from the original Figma files.</span>
-</div></footer>
+<!-- LOGS -->
+<section class="sheet" id="logs">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <div class="head">
+    <h2 class="logs-title" aria-label="LOGS"><i>L</i><i>O</i><i>G</i><i>S</i></h2>
+    <p>ACM&#8209;VIT&#8217;s blog series, where chapter members write long pieces that get shared on Instagram and LinkedIn.</p>
+  </div>
+  <div class="cols stage">
+    <figure><img class="shot" src="i/logs-jiya.webp" alt="LOGS post: an e-reader showing Kolmogorov Complexity: Is compression the same as understanding? by Jiya Patel" loading="lazy"><figcaption class="cap">Every article turns into an e-reader on its charging cable, with the link right on the screen.</figcaption></figure>
+    <div class="body">
+      <p>The topics wander from Kolmogorov complexity to brain-computer interfaces. Each post puts the article&#8217;s title, author and blog link on the screen of an e-reader, and every one of the six authors got a LinkedIn banner to match.</p>
+      <p>The e-reader was my idea, and I designed every post and banner in the series.</p>
+    </div>
+  </div>
+  <p class="slug">Blog-Post.fig / Instagram posts and LinkedIn banners</p>
+  <div class="swatches"><button class="sw" style="--s:#172119" data-hex="#172119"></button><button class="sw" style="--s:#414141" data-hex="#414141"></button><button class="sw" style="--s:#80716a" data-hex="#80716A"></button><button class="sw" style="--s:#b5ada7" data-hex="#B5ADA7"></button><button class="sw" style="--s:#ffffff" data-hex="#FFFFFF"></button></div>
+</section>
+
+<!-- CONTACT -->
+<footer class="sheet" id="contact">
+  <i class="marks"></i><svg class="reg"><use href="#regmark"/></svg>
+  <h2>Let's talk</h2>
+  <p class="lede" style="margin-top:24px">I also work in web development, machine learning and hardware, so when I design something, I usually know how it would get built.</p>
+  <div class="contact">
+    <div class="row" data-act="copy">
+      <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg>Copy</div>
+      <button class="face" id="mail" data-v="vaidant.tyagi2007@gmail.com"><span class="nm">vaidant.tyagi2007@gmail.com</span><span class="tag" id="mailTag">Copy, or swipe left</span></button>
+    </div>
+    <div class="row" data-act="copy">
+      <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg>Copy</div>
+      <button class="face" id="phone" data-v="+91 9654530152"><span class="nm">+91 96545 30152</span><span class="tag">Copy, or swipe left</span></button>
+    </div>
+    <div class="row" data-act="open">
+      <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5h10v10M19 5L5 19"/></svg>Open</div>
+      <a class="face" href="https://www.linkedin.com/in/vaidant-tyagi/" target="_blank" rel="noopener" draggable="false"><span class="nm">LinkedIn</span><span class="tag">vaidant-tyagi</span></a>
+    </div>
+  </div>
+  <p class="slug">end of proof 7</p>
+</footer>
+
+<div class="loupe" id="loupe"></div>
+<div class="ov" id="ov"><p id="ovcap"></p></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
-{
-  const rail=document.getElementById('rail');
-  const step=()=>{const f=rail.querySelector('figure');return f?f.getBoundingClientRect().width+20:300};
-  document.getElementById('prev').addEventListener('click',()=>rail.scrollBy({left:-step()*2,behavior:'smooth'}));
-  document.getElementById('next').addEventListener('click',()=>rail.scrollBy({left:step()*2,behavior:'smooth'}));
-  rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();rail.scrollBy({left:step(),behavior:'smooth'})}if(e.key==='ArrowLeft'){e.preventDefault();rail.scrollBy({left:-step(),behavior:'smooth'})}});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function pulse(el){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
+
+// colour-bar navigation: confirm the press, then go; mark the sheet in view
+const inks=$$('.ink');
+inks.forEach(a=>a.addEventListener('click',()=>pulse(a)));
+const sheets=inks.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){inks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}})},{rootMargin:'-45% 0px -50% 0px'});
+sheets.forEach(s=>io.observe(s));
+const top_=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)inks.forEach(a=>a.classList.remove('on'))})},{rootMargin:'-45% 0px -50% 0px'});
+['top','out','contact'].forEach(id=>top_.observe(document.getElementById(id)));
+
+// big titles: shrink until the longest word fits its column, never break a word
+function fitTitles(){$$('h2,.plates').forEach(el=>{el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize),n=0;
+  const tgt=el.classList.contains('plates')?el.querySelector('.k'):el;
+  while((tgt.scrollWidth>el.clientWidth+1)&&f>28&&n<60){f-=2;n++;el.style.fontSize=f+'px'}})}
+fitTitles();(document.fonts&&document.fonts.ready||Promise.resolve()).then(fitTitles);
+{let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fitTitles,120)})}
+// plates come into register on tap too
+const plates=$('#plates');
+plates.addEventListener('click',()=>plates.classList.toggle('inreg'));
+
+// ---------- toasts: newest in front, older ones pile behind; hover opens the pile ----------
+const tbox=$('#toasts');let toasts=[],tOpen=false;
+const TICK='<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" transform="rotate(-90 12 12)"/><path d="M7.5 12.4l3 3 6-6.2"/></svg>';
+function layoutToasts(){let y=0;toasts.forEach((t,i)=>{const h=t.el.offsetHeight;
+  if(tOpen){t.el.style.transform=`translateY(${-y}px)`;y+=h+8}
+  else t.el.style.transform=`translateY(${-i*9}px) scale(${1-i*.05})`;
+  t.el.style.zIndex=100-i;t.el.style.opacity=(!tOpen&&i>2)?0:1;t.el.style.pointerEvents=(!tOpen&&i>2)?'none':'auto'});
+  tbox.style.pointerEvents=tOpen?'auto':'none';tbox.style.height=(tOpen?Math.max(y-8,0):(toasts[0]?toasts[0].el.offsetHeight+Math.min(toasts.length-1,2)*9:0))+'px'}
+function dropToast(t){if(!toasts.includes(t))return;clearTimeout(t.timer);toasts=toasts.filter(x=>x!==t);
+  // delete collapse: the toast folds away, the pile closes the gap
+  const cur=t.el.style.transform||'none';
+  const a=t.el.animate([{transform:cur,opacity:1},{transform:cur+' translateX(24px) scaleY(0)',opacity:0}],{duration:220,easing:'cubic-bezier(.4,0,.6,1)'});
+  a.onfinish=()=>t.el.remove();layoutToasts();if(!toasts.length){tOpen=false}}
+function arm(t){clearTimeout(t.timer);t.timer=setTimeout(()=>{if(tOpen)arm(t);else dropToast(t)},4200)}
+function toast(msg,hex){const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');
+  el.innerHTML=(hex?`<span class="chip" style="--s:${hex}"></span>`:'')+TICK+'<span class="msg"></span><button class="x" aria-label="Dismiss">\u00d7</button>';
+  el.querySelector('.msg').textContent=msg;const t={el};el.querySelector('.x').onclick=()=>dropToast(t);
+  tbox.appendChild(el);toasts.unshift(t);if(toasts.length>6)dropToast(toasts[toasts.length-1]);
+  el.style.transform='translateY(40px)';el.style.opacity=0;void el.offsetWidth;layoutToasts();arm(t)}
+tbox.addEventListener('pointerenter',()=>{tOpen=true;layoutToasts()});
+tbox.addEventListener('pointerleave',()=>{tOpen=false;layoutToasts();toasts.forEach(arm)});
+function copyText(v){return navigator.clipboard?navigator.clipboard.writeText(v).catch(()=>{}):Promise.resolve()}
+
+// email: click (or swipe) copies; the tag draws a tick
+const mail=$('#mail'),mailTag=$('#mailTag');
+function copyFace(f){const tag=f.querySelector('.tag');copyText(f.dataset.v).then(()=>{pulse(f);tag.innerHTML=TICK+'Copied';clearTimeout(f._t);f._t=setTimeout(()=>tag.textContent='Copy, or swipe left',2200);toast('Copied '+f.dataset.v)})}
+function copyMail(){copyFace(mail)}
+// swatches copy their hex, and pulse to confirm
+$$('.sw').forEach(b=>{b.setAttribute('aria-label','Copy '+b.dataset.hex);b.addEventListener('click',()=>{
+  copyText(b.dataset.hex).then(()=>{pulse(b);b.classList.add('done');setTimeout(()=>b.classList.remove('done'),1100);toast('Copied '+b.dataset.hex,b.dataset.hex)});
+})});
+
+// ---------- contact rows: drag left, the action stretches in behind ----------
+$$('.row').forEach(row=>{const face=row.querySelector('.face'),act=row.querySelector('.act');let st=null,swiped=false;
+  const doIt=()=>{if(row.dataset.act==='copy')copyFace(face);else{const a=document.createElement('a');a.href=face.href;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();toast('Opened LinkedIn in a new tab')}};
+  face.addEventListener('pointerdown',e=>{if(e.button!==0)return;st={x:e.clientX,y:e.clientY,id:e.pointerId,on:false,dx:0};swiped=false;row.classList.remove('back')});
+  face.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const dx=Math.min(0,e.clientX-st.x),dy=e.clientY-st.y;
+    if(!st.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st=null;return}if(dx<-8){st.on=true;swiped=true;face.setPointerCapture(e.pointerId)}else return}
+    const w=row.clientWidth,max=w*.6,d=-dx>max?max+Math.pow(-dx-max,.7):-dx;st.dx=d;
+    face.style.transform=`translateX(${-d}px)`;act.style.setProperty('--w',d+'px');act.style.setProperty('--k',Math.min(1.15,.4+d/160).toFixed(3));
+    act.style.background=d>Math.min(150,w*.35)?'var(--m)':''});
+  const end=()=>{if(!st)return;const fire=st.on&&st.dx>Math.min(150,row.clientWidth*.35);st=null;
+    row.classList.add('back');face.style.transform='';act.style.setProperty('--w','0px');act.style.background='';if(fire)doIt()};
+  face.addEventListener('pointerup',end);face.addEventListener('pointercancel',end);
+  face.addEventListener('dragstart',e=>e.preventDefault());
+  face.addEventListener('click',e=>{if(swiped){e.preventDefault();swiped=false;return}if(row.dataset.act==='copy')copyFace(face)});
+});
+
+// ---------- dark sheets: the new theme spreads out from the switch ----------
+const themeT=$('#themeT'),themeL=$('#themeL'),root=document.documentElement;
+function applyTheme(d){if(d)root.dataset.theme='dark';else delete root.dataset.theme;themeT.setAttribute('aria-pressed',d);themeL.textContent=d?'Light':'Dark';themeT.title=d?'Light sheets':'Dark sheets'}
+try{if(localStorage.getItem('vt-theme')==='dark')applyTheme(true)}catch(e){}
+themeT.addEventListener('click',e=>{const d=root.dataset.theme!=='dark';pulse(themeT);try{localStorage.setItem('vt-theme',d?'dark':'light')}catch(_){}
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!document.startViewTransition||still){applyTheme(d);return}
+  const r=themeT.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  document.startViewTransition(()=>applyTheme(d)).ready.then(()=>{
+    root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:700,easing:'cubic-bezier(.5,0,.2,1)',pseudoElement:'::view-transition-new(root)'})})});
+
+// ---------- sheet counter: digits roll, never swap ----------
+const odo=$$('#odo .col'),allSheets=$$('.sheet');
+odo.forEach(c=>c.innerHTML=[...'0123456789'].map(n=>'<b>'+n+'</b>').join(''));
+$('#odoN').textContent=String(allSheets.length).padStart(2,'0');
+function setOdo(n){const t=String(n).padStart(2,'0');odo.forEach((c,i)=>c.style.transform=`translateY(${-22*(+t[i])}px)`)}
+setOdo(1);
+const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setOdo(allSheets.indexOf(e.target)+1)}),{rootMargin:'-45% 0px -50% 0px'});
+allSheets.forEach(s=>sio.observe(s));
+
+// ---------- titles: letters scramble, then resolve into the headline ----------
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function decode(h){const nodes=[],w=document.createTreeWalker(h,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(n.data.trim())nodes.push([n,n.data]);
+  const full=nodes.map(x=>x[1]).join(''),pool=[...new Set(full.replace(/[^A-Za-z0-9]/g,'').toUpperCase())].join('')||'ACM',L=full.length,dur=520+L*28,t0=performance.now();
+  const rnd=c=>/[A-Za-z0-9]/.test(c)?pool[Math.random()*pool.length|0]:c;
+  (function f(now){const p=Math.min(1,(now-t0)/dur);let k=0;
+    nodes.forEach(([node,orig])=>{let out='';for(const c of orig){out+=(k/L<p*1.15-.15)?c:rnd(c);k++}node.data=out});
+    if(p<1)requestAnimationFrame(f);else nodes.forEach(([node,orig])=>node.data=orig)})(t0)}
+const hs=$$('.sheet h2');hs.forEach(h=>{if(!h.hasAttribute('aria-label'))h.setAttribute('aria-label',h.textContent)});
+if(!still){const dio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){dio.unobserve(e.target);decode(e.target)}}),{threshold:.6});hs.forEach(h=>dio.observe(h))}
+
+// ---------- drag a post: it lifts, its shadow grows, the grid parts around it ----------
+let dragMoved=false;
+function sortable(box){let st=null,cool=0;
+  const natural=f=>{const o=f.offsetParent.getBoundingClientRect(),l=o.left+f.offsetLeft,t=o.top+f.offsetTop;return{left:l,top:t,right:l+f.offsetWidth,bottom:t+f.offsetHeight}};
+  function lift(){st.on=true;dragMoved=true;clearTimeout(st.timer);const r=st.f.getBoundingClientRect();st.ox=st.x-r.left;st.oy=st.y-r.top;st.f.classList.add('lifted');box.classList.add('sorting');if(st.f.setPointerCapture)try{st.f.setPointerCapture(st.id)}catch(_){}}
+  function follow(cx,cy){const n=natural(st.f);st.f.style.transform=`translate(${cx-st.ox-n.left}px,${cy-st.oy-n.top}px)`}
+  function reorder(cx,cy){if(performance.now()<cool)return;const sibs=[...box.children].filter(c=>c!==st.f);
+    const tgt=sibs.find(c=>{const r=natural(c);return cx>r.left&&cx<r.right&&cy>r.top&&cy<r.bottom});if(!tgt)return;
+    const first=new Map(sibs.map(c=>[c,c.getBoundingClientRect()]));const kids=[...box.children];
+    if(kids.indexOf(tgt)>kids.indexOf(st.f))tgt.after(st.f);else tgt.before(st.f);
+    sibs.forEach(c=>{const a=first.get(c),b=natural(c),dx=a.left-b.left,dy=a.top-b.top;if(!dx&&!dy)return;
+      c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`;void c.offsetWidth;c.style.transition='transform .3s cubic-bezier(.2,.9,.25,1)';c.style.transform=''});
+    cool=performance.now()+320;follow(cx,cy)}
+  box.addEventListener('pointerdown',e=>{if(e.button!==0||document.body.classList.contains('loupe-on'))return;const f=e.target.closest('figure');if(!f||f.parentElement!==box)return;
+    st={f,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,touch:e.pointerType!=='mouse'};dragMoved=false;
+    if(e.pointerType==='mouse')e.preventDefault();else st.timer=setTimeout(lift,260)});
+  addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const d=Math.hypot(e.clientX-st.x,e.clientY-st.y);
+    if(!st.on){if(st.touch){if(d>8){clearTimeout(st.timer);st=null}return}if(d>6)lift();else return}
+    follow(e.clientX,e.clientY);reorder(e.clientX,e.clientY)});
+  box.addEventListener('touchmove',e=>{if(st&&st.on)e.preventDefault()},{passive:false});
+  const drop=()=>{if(!st)return;clearTimeout(st.timer);const f=st.f,was=st.on;st=null;if(!was)return;
+    f.style.transition='transform .34s cubic-bezier(.25,1.3,.45,1)';f.style.transform='';f.classList.remove('lifted');box.classList.remove('sorting');
+    setTimeout(()=>{f.style.transition=''},360);setTimeout(()=>dragMoved=false,0)};
+  addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+  box.querySelectorAll('img').forEach(i=>i.draggable=false)}
+$$('.sortable').forEach(sortable);
+
+
+// loupe toggle: icons crossfade with blur
+const loupeT=$('#loupeT');
+function setLoupe(on){document.body.classList.toggle('loupe-on',on);loupeT.setAttribute('aria-pressed',on);pulse(loupeT);if(!on)loupe.style.display='none'}
+loupeT.onclick=()=>setLoupe(!document.body.classList.contains('loupe-on'));
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='l'||e.key==='L')setLoupe(!document.body.classList.contains('loupe-on'));
+  if(e.key==='Escape')closeShot();});
+
+// loupe: 2.6x over any screen
+const loupe=$('#loupe'),Z=2.6;
+document.addEventListener('mousemove',e=>{
+  if(!document.body.classList.contains('loupe-on'))return;
+  const im=e.target.closest&&e.target.closest('.shot');
+  if(!im||ov.classList.contains('open')){loupe.style.display='none';return}
+  const r=im.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  loupe.style.display='block';loupe.style.left=(e.clientX-110)+'px';loupe.style.top=(e.clientY-110)+'px';
+  loupe.style.backgroundImage='url("'+(im.currentSrc||im.src)+'")';
+  loupe.style.backgroundSize=(r.width*Z)+'px '+(r.height*Z)+'px';
+  loupe.style.backgroundPosition=(110-x*Z)+'px '+(110-y*Z)+'px';
+});
+
+
+// the same image expands into view, and shrinks back to its place
+const ov=$('#ov'),ovcap=$('#ovcap');let cur=null,clone=null;
+function fit(im){const nw=im.naturalWidth||1200,nh=im.naturalHeight||800,s=Math.min(innerWidth*.92/nw,(innerHeight-90)/nh,2);const w=nw*s,h=nh*s;return{w,h,x:(innerWidth-w)/2,y:(innerHeight-h)/2-18}}
+function openShot(im){
+  if(clone)return;cur=im;const r=im.getBoundingClientRect(),f=fit(im);
+  clone=new Image();clone.src=im.currentSrc||im.src;clone.alt=im.alt;clone.className='flip';
+  Object.assign(clone.style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px',transition:'none',transform:`translate(${r.left-f.x}px,${r.top-f.y}px) scale(${r.width/f.w},${r.height/f.h})`});
+  document.body.appendChild(clone);im.style.visibility='hidden';ovcap.textContent=im.alt;loupe.style.display='none';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{clone.style.transition='';clone.style.transform='none';ov.classList.add('open')}));
+  clone.addEventListener('click',closeShot);
 }
+function closeShot(){
+  if(!clone)return;const c=clone,im=cur,r=im.getBoundingClientRect(),f={x:parseFloat(c.style.left),y:parseFloat(c.style.top),w:parseFloat(c.style.width),h:parseFloat(c.style.height)};
+  c.style.transform=`translate(${r.left-f.x}px,${r.top-f.y}px) scale(${r.width/f.w},${r.height/f.h})`;ov.classList.remove('open');
+  setTimeout(()=>{c.remove();im.style.visibility='';},300);clone=null;cur=null;
+}
+ov.addEventListener('click',closeShot);
+addEventListener('scroll',()=>{if(clone)closeShot()},{passive:true});
+$$('.shot').forEach(im=>im.addEventListener('click',e=>{if(dragMoved){e.preventDefault();return}openShot(im)}));
+
+// rail: drag sideways, and it stretches past its ends then springs back
+const rail=$('#rail'),rin=rail.querySelector('.rail-in');
+let down=false,sx=0,sl=0;
+function band(o){return Math.sign(o)*Math.pow(Math.abs(o),.72)}
+function spring(){rin.style.transition='transform .34s cubic-bezier(.25,1.5,.45,1)';rin.style.transform='';setTimeout(()=>rin.style.transition='',340)}
+rail.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;down=true;dragMoved=false;sx=e.clientX;sl=rail.scrollLeft;rail.classList.add('drag');e.preventDefault()});
+addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(Math.abs(dx)>4)dragMoved=true;const max=rail.scrollWidth-rail.clientWidth;let t=sl-dx;
+  if(t<0){rail.scrollLeft=0;rin.style.transform=`translateX(${band(-t)}px)`}
+  else if(t>max){rail.scrollLeft=max;rin.style.transform=`translateX(${-band(t-max)}px)`}
+  else{rail.scrollLeft=t;rin.style.transform=''}});
+addEventListener('pointerup',()=>{if(!down)return;down=false;rail.classList.remove('drag');spring();setTimeout(()=>dragMoved=false,0);setTimeout(snapRail,60)});
+let wt=null,wo=0;
+rail.addEventListener('wheel',e=>{const max=rail.scrollWidth-rail.clientWidth,d=e.deltaX;if(!d)return;
+  if((rail.scrollLeft<=0&&d<0)||(rail.scrollLeft>=max-1&&d>0)){wo=Math.max(-90,Math.min(90,wo-d*.35));rin.style.transition='none';rin.style.transform=`translateX(${band(wo)}px)`;clearTimeout(wt);wt=setTimeout(()=>{wo=0;spring()},120)}},{passive:true});
+
+// ---------- rail depth: side screens shrink and blur, the centre one stays sharp ----------
+const rfigs=[...rin.children];let rq=0;
+function depth(){rq=0;const rr=rail.getBoundingClientRect(),cx=rr.left+rr.width/2,half=rr.width/2||1;
+  rfigs.forEach(f=>{const r=f.getBoundingClientRect(),d=Math.min(1,Math.abs(r.left+r.width/2-cx)/half);
+    f.style.transform=`scale(${(1-.18*d).toFixed(3)})`;f.style.filter=d>.08?`blur(${(d*2.6).toFixed(2)}px)`:''})}
+const reqDepth=()=>{if(!rq)rq=requestAnimationFrame(depth)};
+rail.addEventListener('scroll',reqDepth,{passive:true});addEventListener('resize',reqDepth);depth();
+function snapRail(){if(down)return;const rr=rail.getBoundingClientRect(),cx=rr.left+rr.width/2;let best=null,bd=1e9;
+  rfigs.forEach(f=>{const r=f.getBoundingClientRect(),d=r.left+r.width/2-cx;if(Math.abs(d)<Math.abs(bd)){bd=d;best=f}});
+  if(best&&Math.abs(bd)>2)rail.scrollTo({left:rail.scrollLeft+bd,behavior:still?'auto':'smooth'})}
+if('onscrollend' in window)rail.addEventListener('scrollend',()=>{if(!down)snapRail()});
+
+/* OCS landing tour: land on a tile, the 3D screen for it shows */
+(()=>{const t=document.getElementById('tour');if(!t)return;const img=document.getElementById('tourImg'),cap=document.getElementById('tourCap'),bs=[...t.querySelectorAll('.tl')];
+let i=0,timer=null,user=false,seen=false;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pre=()=>bs.forEach(b=>{const x=new Image();x.src=b.dataset.src});
+function show(n){i=(n+bs.length)%bs.length;const b=bs[i];img.src=b.dataset.src;img.alt=b.dataset.alt;cap.textContent=b.dataset.cap;bs.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))}
+function stop(){clearInterval(timer);timer=null}
+function play(){if(user||still||timer)return;timer=setInterval(()=>show(i+1),3400)}
+bs.forEach((b,n)=>b.addEventListener('click',()=>{user=true;stop();show(n)}));
+t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){user=true;stop();show(i+(e.key==='ArrowRight'?1:-1));bs[i].focus();e.preventDefault()}});
+img.addEventListener('click',()=>{user=true;stop()});
+new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){if(!seen){seen=true;pre()}play()}else stop()}),{threshold:.5}).observe(img);
+show(0)})();
 </script>
 </body>
 </html>
