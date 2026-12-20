@@ -822,7 +822,7 @@ function main() {
     track.style.height = `calc(${TOTAL * UNIT}px + 100lvh)`;
   }
   const NAV = { g: null, sy: 0, ext: false, et: 0 };
-  const DUR = 3.4, KMV = 3.2, RAMP = 0.26;
+  const DUR = 3.4, KMV = 3.2, RAMP = 0.26, SHAPE_WAIT = 2.2;
   // the glide hurries through the rests and gives each transition most of its time
   function wMv(u) { let m = 0; for (let s = 1; s <= LAST; s++) { const a = MOVE_IN[s].t0, b = MOVE_IN[s].t1; m = Math.max(m, smooth(a - 0.2, a + 0.2, u) * (1 - smooth(b - 0.2, b + 0.2, u))); } return 1 + (KMV - 1) * m; }
   function costTable(u0, u1) { const n = 160, c = new Float64Array(n + 1), d = Math.abs(u1 - u0) / n; for (let i = 1; i <= n; i++) c[i] = c[i - 1] + wMv(lerp(u0, u1, (i - 0.5) / n)) * d; return c; }
@@ -850,7 +850,10 @@ function main() {
     if (!HOP) HOP = costTable(stopT(1), stopT(2))[160];
     const c = costTable(u0, u1), k = c[c.length - 1] / HOP;
     const dur = k <= 1 ? DUR * Math.max(0.5, k) : Math.min(5.5, DUR + 0.5 * (k - 1));
-    NAV.g = { s, u0, u1, c, dur, e: 0, dir: Math.sign(u1 - u0) };
+    // the OCS board and the tangram hold still, whole, for a couple of seconds on the way through
+    const waits = [];
+    for (let m = 1; m <= LAST; m++) { const X = TRN[m - 1]; if (!X || (X.shape !== 'board' && X.shape !== 'tangram')) continue; const u = MOVE_IN[m].t0 + 0.49 * MOVE_IN[m].len; if ((u - u0) * (u1 - u) > 0) waits.push({ u, done: false }); }
+    NAV.g = { s, u0, u1, c, dur, e: 0, dir: Math.sign(u1 - u0), waits, hold: 0, lu: u0 };
   }
   function goTo(s, instant) { if (instant) { NAV.g = null; tl = tlT = stopT(s); syncY(); } else glideTo(s); }
   // runs every frame: plays a glide, or follows the page when someone drags the scrollbar
@@ -858,8 +861,12 @@ function main() {
     const y = window.scrollY, g = NAV.g;
     if (g && Math.abs(y - NAV.sy) > 6) NAV.g = null;
     else if (g) {
+      if (g.hold > 0) { g.hold -= dt; syncY(); return; }
       g.e += dt; const x = clamp(g.e / g.dur);
-      tl = tlT = x >= 1 ? g.u1 : uAt(g, prof(x)); syncY();
+      let u = x >= 1 ? g.u1 : uAt(g, prof(x));
+      for (const w of g.waits) if (!w.done && (w.u - g.lu) * (u - w.u) >= 0 && (u - g.lu) * g.dir > 0) { w.done = true; u = w.u; g.hold = RM.matches ? 0 : SHAPE_WAIT; break; }
+      g.lu = u; tl = tlT = u; syncY();
+      if (g.hold > 0) return;
       if (x >= 1) { NAV.g = null; navArrive(g.s); }
       return;
     }
