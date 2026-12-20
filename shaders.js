@@ -92,6 +92,8 @@ uniform float uStill;
 uniform vec3 uTxtCol;
 uniform vec3 uShapeCol;
 uniform float uShapeMix;
+uniform vec3 uMouse;
+uniform float uMouseR;
 varying vec3 vCol;
 ${NOISE}
 vec3 cubic(vec3 a, vec3 b, vec3 c, vec3 d, float t){ float u = 1.0-t; return a*u*u*u+b*3.0*u*u*t+c*3.0*u*t*t+d*t*t*t; }
@@ -117,8 +119,8 @@ void main(){
   float e = k*k*(3.0-2.0*k);
   vec3 pa = (matA*vec4(ua-0.5, 0.0, 1.0)).xyz;
   vec3 pb = (matB*vec4(ub-0.5, 0.0, 1.0)).xyz;
-  vec3 ca = uTxtA > 0.5 ? uTxtCol : texture2D(texA, ua).rgb;
-  vec3 cb = uTxtB > 0.5 ? uTxtCol : texture2D(texB, ub).rgb;
+  vec3 ca = texture2D(texA, ua).rgb*(uTxtA > 0.5 ? uTxtCol : vec3(1.0));
+  vec3 cb = texture2D(texB, ub).rgb*(uTxtB > 0.5 ? uTxtCol : vec3(1.0));
   vec3 col = mix(ca, cb, smoothstep(0.35, 0.65, e));
   vec3 pos;
   float sw = sin(e*3.14159);
@@ -181,6 +183,7 @@ void main(){
     vec3 p2 = pb+rd.zxy*uSpread*0.45;
     pos = cubic(pa, p1, p2, pb, e);
   }
+  if(still > 0.5 && uMouseR > 0.0){ vec3 dm = pos-uMouse; dm.z = 0.0; float L = length(dm); float f = 1.0-smoothstep(0.0, uMouseR, L); pos += (dm/max(L, 1e-3))*f*f*uMouseR*0.55+vec3(0.0, 0.0, f*0.5); }
   pos += still*uStill*vec3(sin(uTime*1.3+aRnd.x*40.0), cos(uTime*1.1+aRnd.y*40.0), sin(uTime*0.9+aRnd.z*40.0));
   vCol = col;
   vec4 mv = viewMatrix*vec4(pos, 1.0);
@@ -225,10 +228,13 @@ void main(){
 // low wire floor for the DSP scene
 export const wireVert = /* glsl */`
 uniform float uTime;
+uniform vec3 uPulse;
 void main(){
   vec3 p = position;
   float d = length(p.xy);
   p.z += 0.55*sin(p.x*0.35+uTime*0.5)*cos(p.y*0.3+uTime*0.4) + 0.35*sin(d*0.5-uTime*0.8);
+  float age = uTime-uPulse.z;
+  if(age > 0.0 && age < 6.0){ float r = length(p.xy-uPulse.xy); p.z += 1.6*exp(-age*0.7)*exp(-pow(r-age*9.0, 2.0)*0.06); }
   gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0);
 }
 `;

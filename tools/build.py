@@ -43,7 +43,7 @@ for r in R:
     allk=[k for row in r['rows'] for k,*_ in row]
     scenes.append(dict(id=r['id'],nav=NAV[r['id']],title=un(r['title']),credit=un(r['credit']),
       text=[un(p) for p in r['text']],specs=[[un(a),un(b)] for a,b in r['specs']],
-      key=key,secs=secs,all=allk,pal=PAL[r['id']],sw=r['sw']))
+      key=key,secs=secs,all=allk,order=[key]+secs+[k for k in allk if k!=key and k not in secs],pal=PAL[r['id']],sw=r['sw']))
 data=dict(scenes=scenes,works=works,pal={'intro':PAL['intro'],'end':PAL['end']})
 def esc(s): return html.escape(s,quote=True)
 # captions + accessible text
@@ -55,7 +55,7 @@ for i,s in enumerate(scenes):
     if s['id']=='screen':
         extra='<p class="watch"><a href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">Watch the teaser</a><a href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">Watch the wrap-up</a></p>'
     FI='<svg class="fi" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 1.5v13M10.5 1.5v13M1.5 5.5h13M1.5 10.5h13"/></svg>'
-    pieces=''.join(f'<li><button type="button" class="pc{" sel" if k==s["key"] else ""}" data-k="{k}">{FI}<span>{esc(works[k]["t"])}</span></button></li>' for k in s['all'])
+    pieces=''.join(f'<li><button type="button" class="pc{" sel" if k==s["key"] else ""}" data-k="{k}">{FI}<span>{esc(works[k]["t"])}</span></button></li>' for k in s['order'])
     cs=''
     if s['sw']:
         cs='<div class="cs"><span class="lbl">Colour styles</span><ul>'+''.join(f'<li><span class="swc" style="background:{c}"></span><code>{c.upper()}</code></li>' for c in s['sw'])+'</ul></div>'
@@ -67,7 +67,7 @@ for i,s in enumerate(scenes):
  <div class="tx">{paras}</div>
  <div class="more">{extra}{specs}<button type="button" class="allp">{'See it full size' if len(s['all'])==1 else 'See all '+str(len(s['all']))+' pieces'}</button><div class="pnl"><div class="lyr"><span class="lbl">Layers</span><ul>{pieces}</ul></div>{cs}</div></div>
 </section>'''
-    alts=''.join(f'<li>{esc(works[k]["t"])}: {esc(works[k]["a"])}</li>' for k in s['all'])
+    alts=''.join(f'<li>{esc(works[k]["t"])}: {esc(works[k]["a"])}</li>' for k in s['order'])
     txt+=f'<section><h2>{t}</h2><p>{esc(s["credit"])}</p>'+''.join(f'<p>{esc(p)}</p>' for p in s['text'])+specs+extra+f'<ul>{alts}</ul></section>'
 NAVB=''.join(f'<button type="button" class="tk" data-s="{i+1}">{esc(s["nav"])}</button>' for i,s in enumerate(scenes))
 IDX=''.join(f'<li><button type="button" data-s="{i+1}"><span class="n">{esc(s["nav"])}</span><span class="d">{esc(s["specs"][0][1])}</span></button></li>' for i,s in enumerate(scenes))
