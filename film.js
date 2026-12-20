@@ -110,6 +110,7 @@ function main() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
   const FINE = matchMedia('(pointer: fine)').matches;
+  const WIDEQ = matchMedia('(min-width: 1000px) and (min-aspect-ratio: 5/4)');
 
   const scene = new THREE.Scene();
   const FOV = 32;
@@ -567,57 +568,159 @@ function main() {
   PU.uLens = { value: 0 }; PU.uAsp = { value: 1 }; PU.uHeat = { value: 0 };
   const CRTPL = [];
   PL.forEach(pl => { const on = TRN[pl.s - 1] && TRN[pl.s - 1].crt ? 1 : 0; pl.u.uCrt = { value: on }; pl.um.uCrt = { value: 0 }; if (on) CRTPL.push(pl); });
-  // the end card: his name letterpressed into a sheet of dark card stock. The letters and a plate mark round the portrait
-  // are pressed in (a height map turned into a normal map) and lit from the upper left, so the relief reads. The points are the ink.
-  const EMB = { mesh: null, src: null, w: 0, h: 0, timer: 0, x: 0, y: 0, z: 0 };
+  // the end card: an ID card on a lanyard. The points (portrait and name) are the print on the card; the card, its strap and the clip are meshes.
+  // The whole badge hangs from a pivot high up the strap and swings when the page scrolls or the pointer moves; the card twists on its clip.
   const okCol = (L, a, b) => new THREE.Color().setRGB(...ok2lin([L, a, b]));
-  const embMat = [std(okCol(0.42, 0.002, -0.012), { roughness: 0.9 }), std(okCol(0.58, 0.002, -0.01), { roughness: 0.95 })];
+  const okHex = (L, C, h) => { const r = THREE.MathUtils.degToRad(h); return '#' + okCol(L, C * Math.cos(r), C * Math.sin(r)).getHexString(THREE.SRGBColorSpace); };
+  // a QR code for his LinkedIn address (29 x 29 modules, made with segno)
+  const QR = { n: 29, hex: 'fe2c23fc17d6506eba64bb751b95dba567aec1240107faaaafe01d530082dff670e61bcda5bc5080eaf7328b7608b09868fd4f2d1ebd8b3a11f5bf5f5164afefddf6c9e6132a15570af856fb804fb463f9bf6b904a4311ba469fd5d1ecab6e9175fd042942dfec953e0' };
+  const CARD = { box: null, frame: null, mesh: null, key: '', timer: 0, P0: new THREE.Vector3(), Pc: new THREE.Vector3(), zc: -0.175, th: 0, tv: 0, yaw: 0, yv: 0, lt: null, mx: null, holo: null, parts: [] };
+  const BADGE = new THREE.Group(), HANG = new THREE.Group(), CARDG = new THREE.Group(), STRAPG = new THREE.Group();
+  BADGE.add(HANG); HANG.add(CARDG); BADGE.add(STRAPG); G[LAST].add(BADGE); BADGE.visible = false;
+  G[LAST].remove(TXT[LAST]); CARDG.add(TXT[LAST]);
+  const cardMat = [
+    LITE ? std(okCol(0.6, 0, 0), { roughness: 0.62 }) : new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.58, clearcoat: 0.45, clearcoatRoughness: 0.32 }),
+    std(okCol(0.36, 0.002, -0.012), { roughness: 0.5 })
+  ];
+  cardMat[0].color.set(0xffffff);
+  const metal = std(okCol(0.84, 0.001, -0.006), { metalness: 0.45, roughness: 0.3 });
   function boxBlur(a, w, h, r) {
     const t = new Float32Array(a.length), k = 1 / (2 * r + 1);
     for (let y = 0; y < h; y++) { const o = y * w; let s = a[o] * (r + 1); for (let i = 1; i <= r; i++) s += a[o + Math.min(w - 1, i)]; for (let x = 0; x < w; x++) { t[o + x] = s * k; s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
     for (let x = 0; x < w; x++) { let s = t[x] * (r + 1); for (let i = 1; i <= r; i++) s += t[Math.min(h - 1, i) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s * k; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
   }
-  function buildEmboss() {
-    EMB.timer = 0;
-    const src = nameCanvas, P = POSE[LAST];
-    if (!src || !name.box || !P || !P.target) return;
-    const SX = 10, SY = 10 * name.aspect, nb = name.box, f = name.face;
-    const bx0 = (nb[0] - 0.5) * SX, bx1 = (nb[2] - 0.5) * SX, by0 = (nb[1] - 0.5) * SY, by1 = (nb[3] - 0.5) * SY;
-    const m = clamp(0.11 * Math.min(bx1 - bx0, by1 - by0), 0.4, 0.9);
-    const pad = f ? (f[2] - f[0]) * SX * 0.05 : 0;
-    // keep the top edge clear of the top bar where the camera rests on the end card
-    const th = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), Hf = 2 * P.d * th * 0.95, bar = ((($('.bar.top') || {}).offsetHeight) || 52) + 16;
-    const lim = P.target.y - C[LAST].y + (P.reg.cy - bar / H) * Hf;
-    const x0 = bx0 - m, x1 = bx1 + m, y0 = by0 - m, y1 = Math.max(by1 + pad + 0.14, Math.min(by1 + m, lim));
-    const sw = x1 - x0, sh = y1 - y0;
+  // where the card sits round the points, and where the clip and the top of the strap are. Called from layout.
+  function cardPlace() {
+    const SY = 10 * name.aspect, nb = name.box, tall = !!name.tall;
+    const bx0 = (nb[0] - 0.5) * 10, bx1 = (nb[2] - 0.5) * 10, by0 = (nb[1] - 0.5) * SY, by1 = (nb[3] - 0.5) * SY, bw = bx1 - bx0, bh = by1 - by0;
+    const m = (tall ? 0.06 : 0.045) * bw, top = (tall ? 0.15 : 0.27) * bh, bot = (tall ? 0.21 : 0.34) * bh;
+    const b = { x0: bx0 - m, x1: bx1 + m, y0: by0 - bot, y1: by1 + top, bx0, bx1, by0, by1, m, top, bot, tall };
+    b.sw = b.x1 - b.x0; b.sh = b.y1 - b.y0; b.cx = (b.x0 + b.x1) / 2;
+    b.slotW = 0.11 * Math.min(b.sw, 11); b.slotH = b.slotW * 0.22; b.slotTop = b.y1 - Math.min(0.34, 0.2 * top);
+    b.ringR = b.slotW * 0.3; b.ringY = b.slotTop - b.slotH * 0.5 + b.ringR;
+    b.claspL = b.slotW * 0.62; b.swR = b.slotW * 0.14;
+    b.swY = b.ringY + b.ringR + b.claspL + b.swR * 0.8;
+    CARD.box = b;
+    // the camera frames the card and its clip
+    CARD.frame = { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.swY + b.swR * 1.6 };
+    CARD.Pc.set(b.cx, b.swY, CARD.zc);
+    CARD.P0.set(b.cx, b.y1 + Math.max(14, b.sh * 1.7), CARD.zc - b.sh * 0.35);
+    badgeRest();
+  }
+  function badgeRest() {
+    BADGE.position.copy(CARD.P0); BADGE.rotation.set(0, 0, 0);
+    HANG.position.copy(CARD.Pc).sub(CARD.P0); HANG.rotation.set(0, 0, 0);
+    CARDG.position.copy(CARD.Pc).negate(); STRAPG.position.copy(CARD.P0).negate();
+  }
+  function rrPath(p, x, y, w, h, r, cw) {
+    // rounded rectangle, counter-clockwise unless cw (holes go the other way round)
+    if (!cw) { p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.quadraticCurveTo(x + w, y, x + w, y + r); p.lineTo(x + w, y + h - r); p.quadraticCurveTo(x + w, y + h, x + w - r, y + h); p.lineTo(x + r, y + h); p.quadraticCurveTo(x, y + h, x, y + h - r); p.lineTo(x, y + r); p.quadraticCurveTo(x, y, x + r, y); }
+    else { p.moveTo(x + r, y); p.quadraticCurveTo(x, y, x, y + r); p.lineTo(x, y + h - r); p.quadraticCurveTo(x, y + h, x + r, y + h); p.lineTo(x + w - r, y + h); p.quadraticCurveTo(x + w, y + h, x + w, y + h - r); p.lineTo(x + w, y + r); p.quadraticCurveTo(x + w, y, x + w - r, y); p.lineTo(x + r, y); }
+  }
+  const FAM = '"Archivo", "Arial Narrow", Arial, sans-serif';
+  function label(g, s, x, y, px, col, align) {
+    g.font = `600 ${px}px ${FAM}`; try { g.fontStretch = 'semi-condensed'; g.letterSpacing = (px * 0.14).toFixed(1) + 'px'; } catch (e) { /* older canvas */ }
+    g.fillStyle = col; g.textAlign = align || 'left'; g.fillText(s.toUpperCase(), x, y);
+    try { g.letterSpacing = '0px'; } catch (e) { /* older canvas */ }
+  }
+  function value(g, s, x, y, px, col, wt, align, maxW) {
+    g.font = `${wt || 500} ${px}px ${FAM}`; try { g.fontStretch = 'normal'; } catch (e) { /* older canvas */ }
+    g.fillStyle = col; g.textAlign = align || 'left';
+    if (!maxW || g.measureText(s).width <= maxW) { g.fillText(s, x, y); return 1; }
+    // wrap at commas onto a second line
+    const parts = s.split(', '); let a = '', i = 0;
+    for (; i < parts.length; i++) { const t = a ? a + ', ' + parts[i] : parts[i]; if (g.measureText(t + ',').width > maxW && a) break; a = t; }
+    g.fillText(a + (i < parts.length ? ',' : ''), x, y); if (i < parts.length) g.fillText(parts.slice(i).join(', '), x, y + px * 1.25); return 2;
+  }
+  function buildCard() {
+    CARD.timer = 0;
+    const src = nameCanvas, b = CARD.box; if (!src || !b) return;
+    const { x0, x1, y0, y1, sw, sh, tall } = b, f = name.face, SY = 10 * name.aspect;
     let TW = LITE ? 1024 : 1600, TH = Math.round(TW * sh / sw);
     if (TH > 2048) { TW = Math.round(TW * 2048 / TH); TH = 2048; }
+    const U = TW / sw, px = x => (x - x0) * U, py = y => (y1 - y) * U;
+    const C = { base: okHex(0.25, 0.012, 285), band: okHex(0.31, 0.014, 285), lab: okHex(0.7, 0.012, 285), val: okHex(0.95, 0.006, 285), line: 'rgb(255 255 255 / 0.12)', pink: '#ff5c8a', ink: okHex(0.2, 0.02, 10), gold: okHex(0.8, 0.09, 85), goldD: okHex(0.6, 0.08, 80), blue: okHex(0.66, 0.17, 245) };
     const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const g = cv.getContext('2d', { willReadFrequently: true });
-    const px = x => (x - x0) / sw * TW, py = y => (y1 - y) / sh * TH;
-    // letters: the name canvas with the portrait masked out
-    g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH);
-    g.drawImage(src, px(-SX / 2), py(SY / 2), TW * SX / sw, TH * SY / sh);
-    const fr = f ? [px((f[0] - 0.5) * SX), py((f[3] - 0.5) * SY), px((f[2] - 0.5) * SX), py((f[1] - 0.5) * SY)] : null;
-    if (fr) g.fillRect(fr[0] - 3, fr[1] - 3, fr[2] - fr[0] + 6, fr[3] - fr[1] + 6);
-    const n = TW * TH, hgt = new Float32Array(n), plate = new Float32Array(n);
-    let d = g.getImageData(0, 0, TW, TH).data;
-    for (let i = 0; i < n; i++) hgt[i] = d[i * 4] / 255;
-    // the plate mark: the portrait plate pressed into the sheet, as in an intaglio print
-    if (fr) {
-      const pp = pad / sw * TW;
-      g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH); g.fillStyle = '#fff';
-      rr(g, fr[0] - pp, fr[1] - pp, fr[2] - fr[0] + 2 * pp, fr[3] - fr[1] + 2 * pp, pp * 0.5); g.fill();
-      d = g.getImageData(0, 0, TW, TH).data;
-      for (let i = 0; i < n; i++) plate[i] = d[i * 4] / 255;
+    // height map, drawn alongside: white is raised, black pressed in
+    const hv = document.createElement('canvas'); hv.width = TW; hv.height = TH; const hg = hv.getContext('2d', { willReadFrequently: true });
+    hg.fillStyle = '#808080'; hg.fillRect(0, 0, TW, TH);
+    g.fillStyle = C.base; g.fillRect(0, 0, TW, TH);
+    // header: a lighter surface for depth, then a thin foil line under it
+    const hb = py(b.by1 + b.top * 0.1);
+    g.fillStyle = C.band; g.fillRect(0, 0, TW, hb);
+    g.fillStyle = C.line; g.fillRect(0, hb, TW, Math.max(1, U * 0.012));
+    hg.fillStyle = '#909090'; hg.fillRect(0, 0, TW, hb);
+    const L = px(x0 + b.m), R = px(x1 - b.m);
+    // the slot for the clip, with a darker ring pressed round it
+    const sx = px(b.cx - b.slotW / 2), sy = py(b.slotTop), sW = b.slotW * U, sH = b.slotH * U;
+    g.fillStyle = C.base; rr(g, sx - sH * 0.35, sy - sH * 0.35, sW + sH * 0.7, sH * 1.7, sH * 0.6); g.fill();
+    hg.fillStyle = '#5a5a5a'; rr(hg, sx - sH * 0.35, sy - sH * 0.35, sW + sH * 0.7, sH * 1.7, sH * 0.6); hg.fill();
+    // header row: the chapter on the left, the access tag on the right
+    const wm = (tall ? 0.27 : 0.19) * b.top * U, tagPx = (tall ? 0.135 : 0.105) * b.top * U;
+    const rowY = tall ? py(b.slotTop - b.slotH - 0.14) + wm * 0.75 : py(b.y1 - b.top * 0.5);
+    g.textBaseline = 'middle';
+    g.font = `850 ${wm}px ${FAM}`; try { g.fontStretch = 'condensed'; } catch (e) { /* older canvas */ }
+    g.fillStyle = C.val; g.textAlign = 'left'; g.fillText('ACM-VIT', L, rowY - wm * 0.18);
+    const wmW = g.measureText('ACM-VIT').width;
+    hg.font = g.font; hg.textBaseline = 'middle'; hg.textAlign = 'left'; hg.fillStyle = '#c0c0c0'; hg.fillText('ACM-VIT', L, rowY - wm * 0.18);
+    label(g, 'Design team', L, rowY + wm * 0.55, tagPx * 0.92, C.lab);
+    g.font = `700 ${tagPx}px ${FAM}`; try { g.fontStretch = 'semi-condensed'; g.letterSpacing = (tagPx * 0.12).toFixed(1) + 'px'; } catch (e) { /* older canvas */ }
+    const tag = 'Access: all areas'.toUpperCase(), tw = g.measureText(tag).width, tp = tagPx * 0.7, tH = tagPx * 1.9, tX = R - tw - 2 * tp;
+    g.fillStyle = C.pink; rr(g, tX, rowY - tH / 2, tw + 2 * tp, tH, tagPx * 0.22); g.fill();
+    hg.fillStyle = '#a8a8a8'; rr(hg, tX, rowY - tH / 2, tw + 2 * tp, tH, tagPx * 0.22); hg.fill();
+    g.fillStyle = C.ink; g.textAlign = 'left'; g.fillText(tag, tX + tp, rowY + tagPx * 0.04);
+    try { g.letterSpacing = '0px'; } catch (e) { /* older canvas */ }
+    if (!tall) label(g, 'Portfolio 2026', (L + wmW + tX) / 2 + (tX - L - wmW) * 0.0, rowY + wm * 0.55, tagPx * 0.92, C.lab, 'center');
+    // the photo: crop marks round it and a plate pressed into the card
+    let fr = null;
+    if (f) {
+      fr = [px((f[0] - 0.5) * 10), py((f[3] - 0.5) * SY), px((f[2] - 0.5) * 10), py((f[1] - 0.5) * SY)];
+      const pp = (fr[2] - fr[0]) * 0.035, cl = (fr[2] - fr[0]) * 0.08, lw = Math.max(1.5, U * 0.016);
+      g.strokeStyle = C.lab; g.lineWidth = lw; g.beginPath();
+      for (const [cx0, cy0, dx, dy] of [[fr[0] - pp, fr[1] - pp, 1, 1], [fr[2] + pp, fr[1] - pp, -1, 1], [fr[2] + pp, fr[3] + pp, -1, -1], [fr[0] - pp, fr[3] + pp, 1, -1]]) { g.moveTo(cx0, cy0 + dy * cl); g.lineTo(cx0, cy0); g.lineTo(cx0 + dx * cl, cy0); }
+      g.stroke();
+      hg.fillStyle = '#585858'; rr(hg, fr[0] - pp * 0.5, fr[1] - pp * 0.5, fr[2] - fr[0] + pp, fr[3] - fr[1] + pp, pp * 0.4); hg.fill();
     }
-    const r1 = Math.max(1, Math.round(TW * 0.0016)), r2 = Math.max(1, Math.round(TW * 0.0022));
-    boxBlur(hgt, TW, TH, r1); boxBlur(hgt, TW, TH, r1);
-    boxBlur(plate, TW, TH, r2); boxBlur(plate, TW, TH, r2);
-    // the tooth of the paper
-    const q = rng(77), grn = new Float32Array(n); for (let i = 0; i < n; i++) grn[i] = q();
-    boxBlur(grn, TW, TH, 1);
-    for (let i = 0; i < n; i++) hgt[i] = -hgt[i] - 0.75 * plate[i] + 0.12 * grn[i];
-    const S = 2.4 * r1, img = g.createImageData(TW, TH), o = img.data;
+    // the name, pressed into the card under the printed points
+    const nm = document.createElement('canvas'); nm.width = TW; nm.height = TH; const ng = nm.getContext('2d');
+    ng.fillStyle = '#fff'; ng.fillRect(0, 0, TW, TH); ng.globalCompositeOperation = 'difference'; ng.drawImage(src, px(-5), py(SY / 2), 10 * U, SY * U); ng.globalCompositeOperation = 'source-over';
+    if (fr) ng.fillRect(fr[0] - 4, fr[1] - 4, fr[2] - fr[0] + 8, fr[3] - fr[1] + 8);
+    hg.globalAlpha = 0.6; hg.globalCompositeOperation = 'multiply'; hg.drawImage(nm, 0, 0); hg.globalCompositeOperation = 'source-over'; hg.globalAlpha = 1;
+    // footer: chip, fields, and on wide cards a QR code to his LinkedIn
+    const fTop = py(b.by0 - b.bot * 0.2), fBot = py(y0 + b.bot * 0.12), fh = fBot - fTop;
+    g.fillStyle = C.line; g.fillRect(L, py(b.by0 - b.bot * 0.11), R - L, Math.max(1, U * 0.012));
+    const chH = fh * (tall ? 0.5 : 0.56), chW = chH * 1.3, chX = L, chY = tall ? fTop + (fh - chH) / 2 - fh * 0.08 : fTop + fh * 0.1;
+    { const gr = g.createLinearGradient(chX, chY, chX + chW, chY + chH); gr.addColorStop(0, C.gold); gr.addColorStop(1, C.goldD); g.fillStyle = gr; rr(g, chX, chY, chW, chH, chH * 0.16); g.fill();
+      g.strokeStyle = 'rgb(0 0 0 / 0.28)'; g.lineWidth = Math.max(1, chH * 0.035); g.beginPath();
+      g.moveTo(chX + chW * 0.33, chY); g.lineTo(chX + chW * 0.33, chY + chH); g.moveTo(chX + chW * 0.67, chY); g.lineTo(chX + chW * 0.67, chY + chH);
+      g.moveTo(chX, chY + chH * 0.5); g.lineTo(chX + chW * 0.33, chY + chH * 0.5); g.moveTo(chX + chW * 0.67, chY + chH * 0.5); g.lineTo(chX + chW, chY + chH * 0.5);
+      g.moveTo(chX + chW * 0.33, chY + chH * 0.3); g.lineTo(chX + chW * 0.67, chY + chH * 0.3); g.moveTo(chX + chW * 0.33, chY + chH * 0.7); g.lineTo(chX + chW * 0.67, chY + chH * 0.7);
+      g.stroke();
+      hg.fillStyle = '#b8b8b8'; rr(hg, chX, chY, chW, chH, chH * 0.16); hg.fill(); }
+    const fl = fh * (tall ? 0.15 : 0.11), fv = fh * (tall ? 0.22 : 0.155);
+    const fx0 = chX + chW + fh * (tall ? 0.28 : 0.3);
+    g.textBaseline = 'alphabetic';
+    if (tall) {
+      const rows = [['Role', 'Designer, ACM-VIT'], ['Based', 'VIT Vellore']];
+      rows.forEach((r, i) => { const yy = fTop + fh * (0.24 + i * 0.46); label(g, r[0], fx0, yy, fl, C.lab); value(g, r[1], fx0, yy + fv * 1.15, fv, C.val, 600); });
+    } else {
+      const ly = fTop + fh * 0.22, qY = ly + fl * 0.55, qs = fBot - qY, qX = R - qs;
+      const cols = [['Role', 'Designer, ACM-VIT', 0.27], ['Based', 'VIT Vellore', 0.2], ['Work', 'Code2Create, z0d1ak, OCS, ACM Connect, DSP, LOGS', 0.53]];
+      const span = qX - fh * 0.32 - fx0; let xx = fx0;
+      cols.forEach(c => { label(g, c[0], xx, ly, fl, C.lab); value(g, c[1], xx, ly + fv * 1.3, fv, C.val, 600, 'left', span * c[2] - fh * 0.15); xx += span * c[2]; });
+      // the QR code: dark modules on a light tile, with its quiet zone
+      g.fillStyle = okHex(0.96, 0.004, 285); rr(g, qX, qY, qs, qs, qs * 0.06); g.fill();
+      const n = QR.n, mod = qs / (n + 4); g.fillStyle = C.ink;
+      const bits = QR.hex.split('').map(h => parseInt(h, 16).toString(2).padStart(4, '0')).join('');
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (bits[r * n + c] === '1') g.fillRect(Math.floor(qX + (c + 2) * mod), Math.floor(qY + (r + 2) * mod), Math.ceil(mod), Math.ceil(mod));
+      label(g, 'LinkedIn', R, ly, fl, C.lab, 'right');
+    }
+    // the card's height map becomes a normal map, so the pressed and raised parts catch the light
+    const n = TW * TH, hgt = new Float32Array(n), d = hg.getImageData(0, 0, TW, TH).data;
+    for (let i = 0; i < n; i++) hgt[i] = d[i * 4] / 255;
+    const r1 = Math.max(1, Math.round(TW * 0.0016)); boxBlur(hgt, TW, TH, r1); boxBlur(hgt, TW, TH, r1);
+    const q = rng(77); for (let i = 0; i < n; i++) hgt[i] += 0.035 * q();
+    const S = 2.6 * r1, nc = document.createElement('canvas'); nc.width = TW; nc.height = TH; const nctx = nc.getContext('2d'), img = nctx.createImageData(TW, TH), o = img.data;
     for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
       const i = y * TW + x;
       const nx = -(hgt[y * TW + Math.min(TW - 1, x + 1)] - hgt[y * TW + Math.max(0, x - 1)]) * 0.5 * S;
@@ -625,21 +728,107 @@ function main() {
       const l = 1 / Math.hypot(nx, ny, 1);
       o[i * 4] = (nx * l * 0.5 + 0.5) * 255; o[i * 4 + 1] = (ny * l * 0.5 + 0.5) * 255; o[i * 4 + 2] = (l * 0.5 + 0.5) * 255; o[i * 4 + 3] = 255;
     }
-    g.putImageData(img, 0, 0);
-    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    // the sheet: card stock with a little thickness, so its edge catches the light
-    const R = Math.min(sw, sh) * 0.03, shp = new THREE.Shape(), hw = sw / 2, hh = sh / 2;
-    shp.moveTo(-hw + R, -hh); shp.lineTo(hw - R, -hh); shp.quadraticCurveTo(hw, -hh, hw, -hh + R); shp.lineTo(hw, hh - R); shp.quadraticCurveTo(hw, hh, hw - R, hh);
-    shp.lineTo(-hw + R, hh); shp.quadraticCurveTo(-hw, hh, -hw, hh - R); shp.lineTo(-hw, -hh + R); shp.quadraticCurveTo(-hw, -hh, -hw + R, -hh);
-    const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 5 });
+    nctx.putImageData(img, 0, 0);
+    const an = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const ctex = new THREE.CanvasTexture(cv); ctex.colorSpace = THREE.SRGBColorSpace; ctex.anisotropy = an;
+    const ntex = new THREE.CanvasTexture(nc); ntex.anisotropy = an;
+    // the card: a rounded rectangle with the slot cut through, thick enough for its edge to catch the light
+    const Rr = Math.min(sw, sh) * 0.05, shp = new THREE.Shape(); rrPath(shp, x0, y0, sw, sh, Rr);
+    const hole = new THREE.Path(); rrPath(hole, b.cx - b.slotW / 2, b.slotTop - b.slotH, b.slotW, b.slotH, b.slotH * 0.3, true); shp.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 6 });
     const pa = geo.attributes.position, uv = geo.attributes.uv;
-    for (let i = 0; i < pa.count; i++) uv.setXY(i, pa.getX(i) / sw + 0.5, pa.getY(i) / sh + 0.5);
-    if (EMB.mesh) { G[LAST].remove(EMB.mesh); EMB.mesh.geometry.dispose(); }
-    if (embMat[0].normalMap) embMat[0].normalMap.dispose();
-    embMat[0].normalMap = tex; embMat[0].needsUpdate = true;
-    EMB.mesh = new THREE.Mesh(geo, embMat); EMB.mesh.visible = false;
-    EMB.x = x0 + hw; EMB.y = y0 + hh; EMB.z = -0.2;
-    EMB.mesh.position.set(EMB.x, EMB.y, EMB.z); G[LAST].add(EMB.mesh);
+    for (let i = 0; i < pa.count; i++) uv.setXY(i, (pa.getX(i) - x0) / sw, (pa.getY(i) - y0) / sh);
+    // the holographic seal on the photo's corner and the foil line under the header: a rainbow that slides as the card turns
+    const mk = document.createElement('canvas'), MW = 512, MH = Math.round(512 * sh / sw); mk.width = MW; mk.height = MH; const mg = mk.getContext('2d');
+    mg.fillStyle = '#000'; mg.fillRect(0, 0, MW, MH); mg.fillStyle = '#fff';
+    const ms = MW / TW;
+    mg.fillRect(0, hb * ms, MW, Math.max(1.5, U * 0.03 * ms));
+    if (fr) {
+      const sr = (fr[2] - fr[0]) * (tall ? 0.15 : 0.17) * ms, scx = fr[2] * ms, scy = fr[3] * ms;
+      mg.beginPath(); mg.arc(scx, scy, sr, 0, Math.PI * 2); mg.fill();
+      mg.fillStyle = '#3a3a3a'; mg.font = `850 ${sr * 0.8}px ${FAM}`; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('VT', scx, scy + sr * 0.04);
+      mg.strokeStyle = '#3a3a3a'; mg.lineWidth = Math.max(1, sr * 0.05); mg.beginPath(); mg.arc(scx, scy, sr * 0.8, 0, Math.PI * 2); mg.stroke();
+    }
+    const rb = document.createElement('canvas'); rb.width = 256; rb.height = 2; const rg = rb.getContext('2d');
+    for (let x = 0; x < 256; x++) { rg.fillStyle = okHex(0.84, 0.1, (x / 256) * 360 + 200); rg.fillRect(x, 0, 1, 2); }
+    const rtex = new THREE.CanvasTexture(rb); rtex.colorSpace = THREE.SRGBColorSpace; rtex.wrapS = rtex.wrapT = THREE.RepeatWrapping; rtex.repeat.set(1.6, 1); rtex.center.set(0.5, 0.5); rtex.rotation = 0.7;
+    const mtex = new THREE.CanvasTexture(mk);
+    // the strap: woven ACM-VIT blue with the chapter's name along it, and pink edges
+    const st = document.createElement('canvas'); st.width = 1024; st.height = 128; const sg = st.getContext('2d');
+    sg.fillStyle = okHex(0.45, 0.16, 262); sg.fillRect(0, 0, 1024, 128);
+    sg.fillStyle = C.pink; sg.fillRect(0, 6, 1024, 7); sg.fillRect(0, 115, 1024, 7);
+    for (let y = 18; y < 110; y += 4) { sg.fillStyle = 'rgb(0 0 0 / 0.08)'; sg.fillRect(0, y, 1024, 1); }
+    sg.font = `850 54px ${FAM}`; try { sg.fontStretch = 'condensed'; sg.letterSpacing = '6px'; } catch (e) { /* older canvas */ }
+    sg.fillStyle = okHex(0.94, 0.01, 262); sg.textBaseline = 'middle'; sg.textAlign = 'center'; sg.fillText('ACM-VIT', 256, 66); sg.fillText('DESIGN', 768, 66);
+    const stex = new THREE.CanvasTexture(st); stex.colorSpace = THREE.SRGBColorSpace; stex.wrapS = THREE.RepeatWrapping; stex.anisotropy = an;
+    // throw the old badge away
+    for (const m of CARD.parts) { m.parent && m.parent.remove(m); m.geometry.dispose(); if (m.userData.own) [].concat(m.material).forEach(mm => { for (const k of ['map', 'alphaMap']) if (mm[k]) mm[k].dispose(); mm.dispose(); }); }
+    CARD.parts = [];
+    for (const k of ['map', 'normalMap']) if (cardMat[0][k]) cardMat[0][k].dispose();
+    cardMat[0].map = ctex; cardMat[0].normalMap = ntex; cardMat[0].normalScale.set(1, 1); cardMat[0].needsUpdate = true;
+    const zc = CARD.zc, z0 = zc - 0.031;
+    const card = new THREE.Mesh(geo, cardMat); card.position.z = z0; CARDG.add(card); CARD.parts.push(card); CARD.mesh = card;
+    const holo = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: rtex, alphaMap: mtex, transparent: true, opacity: 0.9, depthWrite: false }));
+    holo.position.set(b.cx, (y0 + y1) / 2, z0 + 0.0625 + 0.004); holo.userData.own = true; CARDG.add(holo); CARD.parts.push(holo); CARD.holo = rtex;
+    // the clip: a ring through the slot, a clasp, and a swivel the strap is sewn round
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(b.ringR, b.slotH * 0.2, 8, 28), metal); ring.rotation.y = Math.PI / 2; ring.position.set(b.cx, b.ringY, zc); CARDG.add(ring); CARD.parts.push(ring);
+    const clasp = new THREE.Mesh(new THREE.CapsuleGeometry(b.slotW * 0.085, b.claspL * 0.7, 4, 12), metal); clasp.position.set(b.cx, b.ringY + b.ringR + b.claspL * 0.45, zc); CARDG.add(clasp); CARD.parts.push(clasp);
+    const sw0 = new THREE.Mesh(new THREE.TorusGeometry(b.swR, b.slotH * 0.22, 8, 24), metal); sw0.position.set(b.cx, b.swY, zc); STRAPG.add(sw0); CARD.parts.push(sw0);
+    // two straps from the swivel up to the neck, out of the top of the frame
+    const ws = Math.min(sw, 11) * 0.11, len = CARD.P0.y - b.swY;
+    const smat = std('#ffffff', { map: stex, roughness: 0.85, side: THREE.DoubleSide }); smat.userData = {};
+    for (const s of [-1, 1]) {
+      const n = 28, pos = new Float32Array((n + 1) * 2 * 3), uvs = new Float32Array((n + 1) * 2 * 2), idx = [];
+      const A = new THREE.Vector3(b.cx + s * ws * 0.3, b.swY + b.swR * 0.6, zc + s * 0.012), B = new THREE.Vector3(b.cx + s * Math.min(sw, 11) * 0.36, CARD.P0.y, CARD.P0.z + s * 0.05);
+      const pt = new THREE.Vector3(), nx = new THREE.Vector3(), tg = new THREE.Vector3(), up = new THREE.Vector3(0, 0, 1);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n; pt.lerpVectors(A, B, t); pt.x += s * Math.sin(t * Math.PI) * ws * 0.6; // a little belly in each strap
+        tg.subVectors(B, A).normalize(); nx.crossVectors(tg, up).normalize();
+        const tw = Math.sin(t * Math.PI) * 0.35 * s; // the strap turns a little on its way up
+        nx.applyAxisAngle(tg, tw);
+        const w2 = ws / 2 * (t < 0.04 ? 0.7 + t * 7.5 : 1);
+        pos.set([pt.x - nx.x * w2, pt.y - nx.y * w2, pt.z - nx.z * w2, pt.x + nx.x * w2, pt.y + nx.y * w2, pt.z + nx.z * w2], i * 6);
+        const u = t * len / (ws * 8); uvs.set([u, 0, u, 1], i * 4);
+        if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sgeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); sgeo.setIndex(idx); sgeo.computeVertexNormals();
+      const strap = new THREE.Mesh(sgeo, smat); strap.frustumCulled = false; strap.userData.own = s > 0; STRAPG.add(strap); CARD.parts.push(strap);
+    }
+    // the strap folded round the swivel
+    const fold = new THREE.Mesh(new THREE.BoxGeometry(ws * 0.95, b.swR * 1.6, 0.03), smat); fold.position.set(b.cx, b.swY + b.swR * 1.5, zc); STRAPG.add(fold); CARD.parts.push(fold);
+    scene.updateMatrixWorld(true);
+  }
+  // swing: a pendulum about the top of the strap, pushed by scrolling and by the pointer; the card turns on its clip toward the pointer
+  function badge(dt) {
+    if (!CARD.box) return;
+    const key = (nameCanvas ? nameCanvas.width + 'x' + nameCanvas.height : '') + ':' + CARD.box.x0.toFixed(3) + CARD.box.y0.toFixed(3) + CARD.box.sh.toFixed(3);
+    if (nameCanvas && (key !== CARD.key || nameCanvas !== CARD.src)) {
+      CARD.key = key; CARD.src = nameCanvas; clearTimeout(CARD.timer);
+      const go = () => { const run = () => { if (window.requestIdleCallback) requestIdleCallback(buildCard, { timeout: 1200 }); else buildCard(); }; if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run(); };
+      CARD.timer = setTimeout(go, CARD.mesh ? 250 : 600);
+    }
+    const pin = io(LAST, tl)[0];
+    BADGE.visible = pin > 0.25 && !!CARD.mesh;
+    const still = RM.matches;
+    const vtl = CARD.lt == null || dt <= 0 ? 0 : (tl - CARD.lt) / dt; CARD.lt = tl;
+    let mvx = 0; if (FINE && mouse.on) { if (CARD.mx != null && dt > 0) mvx = (mouse.x - CARD.mx) / W / dt; CARD.mx = mouse.x; } else CARD.mx = null;
+    if (!BADGE.visible || still) { CARD.th = CARD.tv = CARD.yaw = CARD.yv = 0; }
+    else {
+      const h = Math.min(dt, 1 / 20), steps = 3;
+      const drive = -Math.tanh(vtl * 0.8) * (FINE ? 0.45 : 0.28) + Math.tanh(mvx * 0.5) * 0.3 + Math.sin(T * 1.05) * 0.03;
+      for (let i = 0; i < steps; i++) { const a = -9 * Math.sin(CARD.th) - 1.3 * CARD.tv + drive; CARD.tv += a * h / steps; CARD.th += CARD.tv * h / steps; }
+      if (Math.abs(CARD.th) > 0.08) { CARD.th = Math.sign(CARD.th) * 0.08; CARD.tv *= -0.25; }
+      // the card turns toward the pointer, and a little with the swing
+      let ty = 0; if (FINE && mouse.on) { const sp = new THREE.Vector3(); CARDG.localToWorld(sp.set(CARD.box.cx, (CARD.box.y0 + CARD.box.y1) / 2, 0)); sp.project(camera); ty = clamp((mouse.x / W * 2 - 1 - sp.x) * 0.45, -0.32, 0.32); }
+      ty += CARD.tv * 0.5;
+      CARD.yv += ((ty - CARD.yaw) * 26 - CARD.yv * 5.5) * h; CARD.yaw += CARD.yv * h;
+    }
+    BADGE.rotation.set(0, 0, CARD.th); HANG.rotation.set(clamp(-CARD.tv * 0.04, -0.03, 0.03), CARD.yaw, 0);
+    // it is lowered in on its strap as the end card arrives
+    const k = still ? 1 : smooth(0, 0.95, pin), drop = (1 - k) * (1 - k) * CARD.box.sh * 0.9;
+    BADGE.position.set(CARD.P0.x, CARD.P0.y + drop, CARD.P0.z);
+    if (CARD.holo) CARD.holo.offset.x = CARD.yaw * 1.6 + CARD.th * 3;
+    BADGE.updateMatrixWorld(true);
   }
   // the engraved globe sits in a free corner of the DSP frame, partly behind the screen
   const GLB = { key: '' };
@@ -664,13 +853,6 @@ function main() {
     PU.uHeat.value += (heat - PU.uHeat.value) * (1 - Math.exp(-dt * 5));
     if (PU.uHeat.value < 1e-3) PU.uHeat.value = 0;
     placeGlobe();
-    // the embossed sheet: rebuilt (off the critical path) whenever the name is redrawn or the window changes
-    if (nameCanvas && (nameCanvas !== EMB.src || W !== EMB.w || H !== EMB.h)) { EMB.src = nameCanvas; EMB.w = W; EMB.h = H; clearTimeout(EMB.timer); EMB.timer = setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(buildEmboss, { timeout: 1200 }); else buildEmboss(); }, EMB.mesh ? 250 : 700); }
-    if (EMB.mesh) {
-      const pin = io(LAST, tl)[0]; const k = RM.matches ? 1 : smooth(0.3, 0.95, pin);
-      EMB.mesh.visible = pin > 0.25;
-      EMB.mesh.position.set(EMB.x, EMB.y - (1 - k) * 1.4, EMB.z - (1 - k) * 3.5); EMB.mesh.rotation.x = -(1 - k) * 0.35;
-    }
   }
 
   // ---------- layout: where each screen sits, and where the camera stops ----------
@@ -691,17 +873,26 @@ function main() {
     const sv = clamp((probe.offsetHeight || H) / H, 0.7, 1);
     REG.proj = NARROW ? { cx: 0.5, cy: 0.655, w: 0.9, h: 0.41 } : { cx: 0.665, cy: 0.455, w: 0.63, h: 0.7 };
     REG.intro = NARROW ? { cx: 0.5, cy: 0.36, w: 0.92, h: 0.5 } : { cx: 0.5, cy: 0.41, w: 0.84, h: 0.56 };
-    REG.end = NARROW ? { cx: 0.5, cy: 0.2, w: 0.8, h: 0.27 } : { cx: 0.5, cy: 0.245, w: 0.6, h: 0.32 };
+    const WIDE = !NARROW && WIDEQ.matches;
+    REG.end = NARROW ? { cx: 0.5, cy: 0.36, w: 0.86, h: 0.6 } : WIDE ? { cx: 0.3, cy: 0.52, w: 0.44, h: 0.74 } : { cx: 0.5, cy: 0.3, w: 0.6, h: 0.44 };
     if (NARROW && sv < 1) for (const k in REG) { REG[k].cy *= sv; REG[k].h *= sv; }
     // keep the portrait card clear of the text under it: the opening lines and the end card's contact block
     const tb0 = $('.top'), barB = (tb0 && tb0.getBoundingClientRect && tb0.getBoundingClientRect().bottom) || 52;
-    const fitAbove = (R, el) => {
+    const fitAbove = (R, el, pad = 10) => {
       if (!el || !el.getBoundingClientRect) return; const r = el.getBoundingClientRect(); if (!(r.height > 0) || !(r.top > 0)) return;
       const top = (R.cy - R.h / 2) * H, bot = (R.cy + R.h / 2) * H, lim = r.top - 14;
-      if (bot <= lim) return; const nt = Math.max(top, barB + 10), nb = lim; if (nb - nt < 80) return;
+      const nt = Math.max(top, barB + pad); if (bot <= lim && nt === top) return; const nb = Math.min(bot, lim); if (nb - nt < 80) return;
       R.cy = (nt + nb) / 2 / H; R.h = (nb - nt) / H;
     };
-    fitAbove(REG.intro, $('#intro')); fitAbove(REG.end, $('#end'));
+    // the ID card sits left of the contact text on wide screens, above it everywhere else
+    const fitLeft = (R, el) => {
+      if (!el || !el.getBoundingClientRect) return; const r = el.getBoundingClientRect(); if (!(r.width > 0)) return;
+      const l = (R.cx - R.w / 2) * W, rt = Math.min((R.cx + R.w / 2) * W, r.left - 32); if (rt - l < 160) return;
+      R.cx = (l + rt) / 2 / W; R.w = (rt - l) / W;
+      const t = Math.max((R.cy - R.h / 2) * H, barB + 18), b = (R.cy + R.h / 2) * H; R.cy = (t + b) / 2 / H; R.h = (b - t) / H;
+    };
+    fitAbove(REG.intro, $('#intro'));
+    if (WIDE) fitLeft(REG.end, $('#end')); else fitAbove(REG.end, $('#end'), 12);
     const th0 = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), asp0 = W / H;
     SC.forEach((s, i) => {
       const si = i + 1; const R0 = REG.proj; const pc = [];
@@ -725,7 +916,8 @@ function main() {
     });
     if (name.tall !== NARROW) makeName();
     const nb = name.box, sy = 10 * name.aspect; const tb = { x0: (nb[0] - 0.5) * 10, x1: (nb[2] - 0.5) * 10, y0: (nb[1] - 0.5) * sy, y1: (nb[3] - 0.5) * sy };
-    POSE[0] = { box: tb, reg: REG.intro }; POSE[LAST] = { box: tb, reg: REG.end };
+    cardPlace();
+    POSE[0] = { box: tb, reg: REG.intro }; POSE[LAST] = { box: CARD.frame, reg: REG.end };
     const th = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), asp = W / H;
     scene.updateMatrixWorld(true);
     const fc = new THREE.PerspectiveCamera(FOV, asp, 0.1, 400), pv = new THREE.Vector3();
@@ -738,7 +930,8 @@ function main() {
       P.side = i % 2 ? 1 : -1;
       // measure the real projected corners and correct size and centring
       const pts = [];
-      if (i === 0 || i === LAST) { const nb = name.box; for (const [u, v] of [[nb[0], nb[1]], [nb[2], nb[1]], [nb[2], nb[3]], [nb[0], nb[3]]]) pts.push(new THREE.Vector3(u - 0.5, v - 0.5, 0).applyMatrix4(TXT[i].matrixWorld)); }
+      if (i === LAST) { const fb = CARD.frame; for (const [x, y] of [[fb.x0, fb.y0], [fb.x1, fb.y0], [fb.x1, fb.y1], [fb.x0, fb.y1]]) pts.push(new THREE.Vector3(x, y, 0).applyMatrix4(G[LAST].matrixWorld)); }
+      else if (i === 0) { const nb = name.box; for (const [u, v] of [[nb[0], nb[1]], [nb[2], nb[1]], [nb[2], nb[3]], [nb[0], nb[3]]]) pts.push(new THREE.Vector3(u - 0.5, v - 0.5, 0).applyMatrix4(TXT[i].matrixWorld)); }
       else G[i].children.forEach(m => { if (m.isMesh && m.userData.k && !m.userData.hidden) for (const [u, v] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) pts.push(new THREE.Vector3(u, v, 0).applyMatrix4(m.matrixWorld)); });
       const R = P.reg, aim = 0.95;
       for (let it = 0; it < 5; it++) {
@@ -1351,6 +1544,7 @@ function main() {
     if (PROPS[6] && PROPS[6].g) { const op = 1 - smooth(0.04, 0.3, io(6, tl)[1]); PROPS[6].g.material.opacity = op; const [pi6, po6] = io(6, tl); PROPS[6].g.visible = pi6 > 0.02 && po6 < 0.98 && op > 0.01; }
     if (PROPS[3] && PROPS[3].floor) { const [pi3, po3] = io(3, tl), op = smooth(0.6, 0.92, pi3) * (1 - smooth(0.06, 0.34, po3)); PROPS[3].floor.material.opacity = op; PROPS[3].floor.visible = op > 0.01; }
 
+    badge(dt);
     // particles
     let tr = -1, P = 0;
     if (g.type === 'hold' && g.s === 0) { tr = 0; P = 0; }

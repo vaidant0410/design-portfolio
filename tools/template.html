@@ -219,6 +219,19 @@ html.lbo #grid,html.lbo #gridk,html.reader #grid,html.reader #gridk{visibility:h
 /* end credits: the contact card shown as a specced component, with notes on how the page is built */
 #end{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barb) + 4dvh);width:min(900px,92vw);pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
 #end.on{visibility:visible;transition-delay:0s}
+/* wide screens: the ID card hangs on the left, the contact text sits beside it */
+@media (min-width:1000px) and (min-aspect-ratio:5/4){
+  #end{left:auto;right:max(40px,5vw);top:50%;bottom:auto;transform:translateY(-50%);width:min(500px,40vw)}
+  #end .fl{text-align:left;margin:0 0 22px;max-width:none}
+  #end .spec{grid-template-columns:1fr;gap:20px}
+  #end .again{margin:22px 0 0}
+}
+@media (min-width:1000px) and (min-aspect-ratio:5/4) and (max-height:760px){
+  #end .fl{margin-bottom:14px;font-size:15px}
+  #end .spec{gap:12px}
+  #end .notes dl{gap:6px;padding:12px 14px}
+  #end .again{margin-top:12px}
+}
 #end a,#end button{pointer-events:auto}
 .fl{margin:0 auto 20px;max-width:640px;text-align:center;font-size:clamp(16px,1.35vw,19px);line-height:1.45}
 #end.on .fl .m>span{transition-delay:.05s}
@@ -326,6 +339,7 @@ html.nogl{scroll-snap-type:none}
   .more{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
   .more .watch{margin:0}
   #end{bottom:calc(var(--barb) + 2dvh)}
+  #end .notes{display:none}
   .fl{font-size:15px;margin-bottom:12px}
   .spec{grid-template-columns:1fr;gap:10px}
   .card{padding:16px;border-radius:14px}
