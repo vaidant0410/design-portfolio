@@ -30,7 +30,7 @@ function palMix(i, j, t, k) { const a = PAL[i][k], b = PAL[j][k]; return ok2lin(
 // ---------- timeline: hold on each scene, then a camera move to the next ----------
 const H0 = 1.2, MV = 1.6, HE = 1.7;
 // a scene holds long enough for each of its pieces to get its own stop
-const HD = s => 0.5 + 0.95 * SC[s - 1].order.length;
+const HD = () => 2.4;
 const SEG = []; const HOLD = []; const MOVE_IN = []; const MOVE_OUT = [];
 (() => {
   let t = 0; const add = o => { o.t0 = t; t += o.len; o.t1 = t; SEG.push(o); return o; };
@@ -185,7 +185,7 @@ function main() {
   const name = { uv: null, box: [0.1, 0.25, 0.9, 0.75], fill: 0.3, face: null, aspect: 0.5, tall: null };
 
   // ---------- particles ----------
-  const N = LITE ? 24000 : 60000;
+  const N = LITE ? 30000 : 64000;
   const pg = new THREE.BufferGeometry();
   const r = rng(7);
   const aUvA = new Float32Array(N * 2), aUvB = new Float32Array(N * 2), aUvT = new Float32Array(N * 2), aRnd = new Float32Array(N * 4);
@@ -206,7 +206,7 @@ function main() {
     uSeedA: { value: 0 }, uSeedB: { value: 0 }, uRad: { value: 0.1 }, uPtA: { value: 0.03 }, uPtB: { value: 0.03 }, uScreenK: { value: 500 },
     uMaxPt: { value: 8 }, uTime: { value: 0 }, uSpread: { value: 14 }, uStill: { value: 0.012 }, uTxtCol: { value: new THREE.Color('#f2f2f2') },
     matM: { value: new THREE.Matrix4() }, camA: { value: new THREE.Vector3() }, camB: { value: new THREE.Vector3() }, uMode: { value: 0 }, uVia: { value: 0 }, uPat: { value: 0 },
-    uPtM: { value: 0.03 }, uShapeCol: { value: new THREE.Color('#ffffff') }, uShapeMix: { value: 1 }, uMouse: { value: new THREE.Vector3() }, uMouseR: { value: 0 }
+    uPtM: { value: 0.03 }, uShapeCol: { value: new THREE.Color('#ffffff') }, uShapeMix: { value: 1 }, uMouse: { value: new THREE.Vector3() }, uMouseR: { value: 0 }, texM: { value: blank }, uMTex: { value: 0 }
   };
   const pts = new THREE.Points(pg, new THREE.ShaderMaterial({ vertexShader: SH.ptsVert, fragmentShader: SH.ptsFrag, uniforms: PU }));
   pts.frustumCulled = false; scene.add(pts);
@@ -225,14 +225,16 @@ function main() {
     const fam = '"Archivo", "Arial Narrow", Arial, sans-serif';
     const hasFace = !!(face.c && face.a);
     // where the portrait and the name go
-    const fb = tall ? { x: (cw - 500) / 2, y: 30, w: 500, h: 880 } : { x: 90, y: 20, w: 432, h: 760 };
-    const tb = hasFace ? (tall ? { x: 40, y: 960, w: 920, h: 410 } : { x: 600, y: 160, w: 960, h: 480 }) : { x: 40, y: 40, w: cw - 80, h: ch - 80 };
+    const fa = face.c ? face.c.width / face.c.height : 0.66, fh = tall ? 950 : 780, fw = fh * fa;
+    const fb = tall ? { x: (cw - fw) / 2, y: 10, w: fw, h: fh } : { x: 360 - fw / 2, y: 10, w: fw, h: fh };
+    const tb = !hasFace && face.failed ? { x: 40, y: 40, w: cw - 80, h: ch - 80 } : tall ? { x: 60, y: 1000, w: 880, h: 380 } : { x: 720, y: 170, w: 840, h: 460 };
     for (const c of [g, gc]) { try { c.fontStretch = 'condensed'; } catch (e) { /* older canvas */ } c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; }
     let fs = 340; g.font = `800 ${fs}px ${fam}`;
     const wMax = Math.max(g.measureText('VAIDANT').width, g.measureText('TYAGI').width) || 1;
     fs = Math.floor(Math.min(fs * tb.w / wMax, tb.h / 1.64));
     const y1 = tb.y + tb.h / 2 - 0.81 * fs + 0.72 * fs;
     for (const c of [g, gc]) { c.font = `800 ${fs}px ${fam}`; c.fillText('VAIDANT', tb.x + tb.w / 2, y1); c.fillText('TYAGI', tb.x + tb.w / 2, y1 + fs * 0.9); }
+    // the portrait: a two-ink print. Its colours go on the colour canvas, its ink density adds to the weights.
     if (hasFace) { gc.drawImage(face.c, fb.x, fb.y, fb.w, fb.h); g.globalCompositeOperation = 'lighter'; g.drawImage(face.a, fb.x, fb.y, fb.w, fb.h); g.globalCompositeOperation = 'source-over'; }
     // the weight canvas is grey: text white, portrait by ink density. Sample points by weight.
     const d = g.getImageData(0, 0, cw, ch).data; const idx = []; let sum = 0;
@@ -242,6 +244,7 @@ function main() {
     const rr = rng(11); let n = 0, guard = 0;
     while (n < N && guard++ < N * 40) { const p = idx[(rr() * idx.length) | 0]; const v = d[p * 4] * d[p * 4 + 3] / 255; if (rr() * 255 > v) continue; const x = p % cw, y = (p / cw) | 0; aUvT[n * 2] = (x + rr()) / cw; aUvT[n * 2 + 1] = 1 - (y + rr()) / ch; n++; }
     uvTAttr.needsUpdate = true;
+    if (hasFace) { x0 = Math.min(x0, fb.x); x1 = Math.max(x1, fb.x + fb.w); y0 = Math.min(y0, fb.y); yy1 = Math.max(yy1, fb.y + fb.h); }
     name.box = [x0 / cw, 1 - yy1 / ch, x1 / cw, 1 - y0 / ch];
     name.fill = sum / 255 / (cw * ch);
     name.face = hasFace ? [fb.x / cw, 1 - (fb.y + fb.h) / ch, (fb.x + fb.w) / cw, 1 - fb.y / ch] : null;
@@ -260,7 +263,7 @@ function main() {
     for (let i = 0; i < S * S; i += 1) if (d[i * 4 + 3] > 140) idx.push(i);
     const uv = new Float32Array(N * 2); const q = rng(seed);
     if (idx.length > 50) for (let i = 0; i < N; i++) { const p = idx[(q() * idx.length) | 0]; uv[i * 2] = ((p % S) + q()) / S; uv[i * 2 + 1] = 1 - (((p / S) | 0) + q()) / S; }
-    return { uv, fill: Math.max(0.02, idx.length / (S * S)) };
+    return { uv, fill: Math.max(0.02, idx.length / (S * S)), cv };
   }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function makeType() {
@@ -270,14 +273,33 @@ function main() {
       g.font = `800 ${Math.round(S * 0.62)}px "Archivo", Arial, sans-serif`; g.fillText('Aa', S / 2, S * 0.5);
     }, 54);
   }
-  function makeShapes() {
+  // a game board: corner squares, a ring of property tiles with colour bands, the name across the middle
+  function makeBoard() {
+    if (SHAPE.board && SHAPE.board.tex) SHAPE.board.tex.dispose();
     SHAPE.board = sampleShape((g, S) => {
-      const n = 9, c = S * 0.9 / n, o = S * 0.05;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i === 0 || j === 0 || i === n - 1 || j === n - 1) { rr(g, o + i * c + 5, o + j * c + 5, c - 10, c - 10, 8); g.fill(); }
-      [[0.36, 0.42], [0.54, 0.5]].forEach(([x, y]) => { rr(g, S * x, S * y, S * 0.13, S * 0.13, 18); g.fill(); });
-      g.globalCompositeOperation = 'destination-out';
-      [[0.36, 0.42, [[.5, .5]]], [0.54, 0.5, [[.25, .25], [.5, .5], [.75, .75]]]].forEach(([x, y, P]) => P.forEach(([u, v]) => { g.beginPath(); g.arc(S * (x + 0.13 * u), S * (y + 0.13 * v), S * 0.013, 0, 7); g.fill(); }));
+      const o = S * 0.04, B = S - 2 * o, c = B / 8.4, cs = c * 1.4, cols = ['#e5533d', '#f2c14e', '#4fa3d9', '#5aa635', '#b06ad6'];
+      g.lineWidth = 7; g.strokeRect(o, o, B, B); g.strokeRect(o + cs, o + cs, B - 2 * cs, B - 2 * cs);
+      const n = 6, tl = (B - 2 * cs) / n; let ci = 0;
+      for (let i = 0; i < n; i++) {
+        const a0 = o + cs + i * tl;
+        const tiles = [[a0, o, tl, cs, 'top'], [a0, o + B - cs, tl, cs, 'bot'], [o, a0, cs, tl, 'lft'], [o + B - cs, a0, cs, tl, 'rgt']];
+        tiles.forEach(([x, y, w, h, side]) => {
+          g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(x, y, w, h);
+          g.fillStyle = cols[ci++ % 5]; const bw = 0.26;
+          if (side === 'top') g.fillRect(x + 4, y + h * (1 - bw), w - 8, h * bw - 4); else if (side === 'bot') g.fillRect(x + 4, y + 4, w - 8, h * bw - 4);
+          else if (side === 'lft') g.fillRect(x + w * (1 - bw), y + 4, w * bw - 4, h - 8); else g.fillRect(x + 4, y + 4, w * bw - 4, h - 8);
+        });
+      }
+      g.fillStyle = '#fff';
+      [[o, o], [o + B - cs, o], [o, o + B - cs], [o + B - cs, o + B - cs]].forEach(([x, y]) => { g.lineWidth = 6; g.strokeRect(x + 10, y + 10, cs - 20, cs - 20); });
+      g.save(); g.translate(S / 2, S / 2); g.rotate(-Math.PI / 4); g.textAlign = 'center'; g.textBaseline = 'middle';
+      try { g.fontStretch = 'condensed'; } catch (e) { /* older canvas */ }
+      g.font = `800 ${Math.round(S * 0.2)}px "Archivo", Arial, sans-serif`; g.fillText('OCS', 0, 0); g.restore();
     }, 51);
+    SHAPE.board.tex = new THREE.CanvasTexture(SHAPE.board.cv); SHAPE.board.tex.colorSpace = THREE.SRGBColorSpace; SHAPE.board.tex.generateMipmaps = false; SHAPE.board.tex.minFilter = THREE.LinearFilter;
+  }
+  function makeShapes() {
+    makeBoard();
     SHAPE.tangram = sampleShape((g, S) => {
       const P7 = [[[0, 4], [4, 4], [2, 2]], [[0, 0], [0, 4], [2, 2]], [[4, 0], [4, 2], [2, 0]], [[0, 0], [2, 0], [1, 1]], [[1, 1], [2, 0], [3, 1], [2, 2]], [[2, 2], [3, 1], [3, 3]], [[3, 1], [4, 2], [4, 4], [3, 3]]];
       const k = S * 0.82 / 4, o = S * 0.09;
@@ -356,7 +378,8 @@ function main() {
     PROPS[3] = { g: grp, floor: sand, upd(t) {
       F.forEach((f, i) => { let y = f.y + t * 0.7 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + 0.3 * Math.sin(t * 1.3 + f.a * 9), y, f.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(0.04 + 0.13 * f.b); dummy.updateMatrix(); bub.setMatrixAt(i, dummy.matrix); });
       bub.instanceMatrix.needsUpdate = true;
-      FF.forEach((f, i) => { const a = f.a + t * f.w; dummy.position.set(Math.cos(a) * f.R, f.y + 0.35 * Math.sin(t * 0.8 + i), -10 + Math.sin(a) * f.R * 0.35); dummy.rotation.set(0, -a - Math.PI / 2 + Math.PI, 0.08 * Math.sin(t * 3 + i)); dummy.scale.setScalar(f.s); dummy.updateMatrix(); fish.setMatrixAt(i, dummy.matrix); });
+      // each fish faces the way it swims: along the tangent of its loop
+      FF.forEach((f, i) => { const a = f.a + t * f.w; dummy.position.set(Math.cos(a) * f.R, f.y + 0.35 * Math.sin(t * 0.8 + i), -10 + Math.sin(a) * f.R * 0.35); const vx = -Math.sin(a), vz = Math.cos(a) * 0.35; dummy.rotation.set(0, Math.atan2(-vz, vx), 0.08 * Math.sin(t * 3 + i)); dummy.scale.setScalar(f.s); dummy.updateMatrix(); fish.setMatrixAt(i, dummy.matrix); });
       fish.instanceMatrix.needsUpdate = true;
     } };
   }
@@ -376,7 +399,7 @@ function main() {
     const dm = [1, 6, 2, 5, 3, 4].map(pip); const dice = [];
     for (let i = 0; i < 2; i++) { const d = new THREE.Mesh(new RoundedBoxGeometry(1.3, 1.3, 1.3, 4, 0.18), dm); d.position.set(i ? 7.5 : -8, 3.5, -3.5); dice.push(d); grp.add(d); }
     G[4].add(grp);
-    PROPS[4] = { g: grp, floor: grp, dice, held: null, roll: null, upd(t) {
+    PROPS[4] = { g: grp, floor: grp, dice, dm, held: null, roll: null, upd(t) {
       spots.forEach((p, i) => { const w = Math.max(0, Math.sin(t * 1.6 - i * 0.32)); dummy.position.set(p[0], 0.35 + 0.35 * Math.pow(w, 12), p[1]); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); tiles.setMatrixAt(i, dummy.matrix); });
       tiles.instanceMatrix.needsUpdate = true;
       dice.forEach((d, i) => {
@@ -455,9 +478,9 @@ function main() {
   function layout() {
     NARROW = W / H < 0.9 || W < 700;
     const sv = clamp((probe.offsetHeight || H) / H, 0.7, 1);
-    REG.proj = NARROW ? { cx: 0.5, cy: 0.69, w: 0.9, h: 0.44 } : { cx: 0.665, cy: 0.47, w: 0.63, h: 0.76 };
-    REG.intro = NARROW ? { cx: 0.5, cy: 0.36, w: 0.9, h: 0.46 } : { cx: 0.5, cy: 0.4, w: 0.8, h: 0.5 };
-    REG.end = NARROW ? { cx: 0.5, cy: 0.27, w: 0.86, h: 0.36 } : { cx: 0.5, cy: 0.3, w: 0.66, h: 0.36 };
+    REG.proj = NARROW ? { cx: 0.5, cy: 0.655, w: 0.9, h: 0.41 } : { cx: 0.665, cy: 0.455, w: 0.63, h: 0.7 };
+    REG.intro = NARROW ? { cx: 0.5, cy: 0.36, w: 0.92, h: 0.5 } : { cx: 0.5, cy: 0.41, w: 0.84, h: 0.56 };
+    REG.end = NARROW ? { cx: 0.5, cy: 0.2, w: 0.8, h: 0.27 } : { cx: 0.5, cy: 0.245, w: 0.6, h: 0.32 };
     if (NARROW && sv < 1) for (const k in REG) { REG[k].cy *= sv; REG[k].h *= sv; }
     const th0 = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), asp0 = W / H;
     SC.forEach((s, i) => {
@@ -518,11 +541,38 @@ function main() {
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
   const tmpL = new THREE.Vector3();
   // which piece the camera is on during a hold, as a fraction while it glides between two
-  const focus = (i, h) => stairs(h, POSE[i].pc ? POSE[i].pc.length : 1);
+  // pieces play on their own while a project is on screen; scrolling only moves between projects
+  const PLAY = []; for (let i = 1; i <= SC.length; i++) PLAY[i] = { f: 0, cur: 0, from: 0, gs: -9, t0: 0 };
+  const focus = (i) => PLAY[i] ? PLAY[i].f : 0;
+  const DWELL = 3.8;
+  function goPiece(s, i, manual) {
+    const P = PLAY[s], n = PCS[s].length; if (n < 2) return; i = ((i % n) + n) % n; if (i === P.cur && !manual) return;
+    const wrap = Math.abs(i - P.cur) > 1 && !manual;
+    P.from = wrap ? i : P.f; P.cur = i; P.gs = T; P.t0 = T + (manual ? 2.5 : 0);
+    if (wrap) P.f = i;
+  }
+  // the camera's glide between pieces; runs whenever the project is on either end of the camera
+  function glide(s) {
+    const P = PLAY[s]; if (!P) return 1;
+    if (RM.matches) { P.f = P.cur; return 1; }
+    const len = Math.min(1.4, 0.75 + 0.18 * Math.abs(P.cur - P.from));
+    const k = clamp((T - P.gs) / len); P.f = lerp(P.from, P.cur, ease3(k)); P.len = len; return k;
+  }
+  function play(s, dt) {
+    const P = PLAY[s], n = PCS[s].length; if (n < 2) return;
+    if (T - (P.seen || -9) > 0.25) { P.t0 = T; }
+    P.seen = T;
+    const k = glide(s);
+    const acting = fig.act >= 0 && !fig.done[s];
+    if (acting || !lb.hidden) P.t0 += dt;
+    const dwell = acting ? DWELL + 1 : DWELL;
+    P.prog = k >= 1 ? clamp((T - P.t0 - P.len) / dwell) : 0;
+    if (!RM.matches && k >= 1 && T - P.t0 > dwell + P.len) goPiece(s, P.cur + 1);
+  }
   function holdPos(i, h, out, lk) {
     const P = POSE[i]; const m = RM.matches ? 0 : 1;
     if (!P.pc) { out.copy(P.target); out.x += P.side * 0.35 * (h - 0.5) * m; out.z += P.d * (1 - 0.05 * h * m); if (lk) lk.copy(P.target); return out; }
-    const f = focus(i, h), a = Math.floor(f), b = Math.min(a + 1, P.pc.length - 1), t = f - a;
+    const f = focus(i), a = Math.floor(f), b = Math.min(a + 1, P.pc.length - 1), t = f - a;
     const A = P.pc[a], B = P.pc[b];
     tmpL.lerpVectors(A.target, B.target, t); const d = lerp(A.d, B.d, t);
     out.copy(tmpL); out.z += d * (1 + 0.16 * Math.sin(Math.PI * t) * m);
@@ -595,15 +645,14 @@ function main() {
   const track = $('#track');
   let UNIT = 600, tl = 0, tlT = 0, lastW = 0, lastH = 0;
   // the middle of piece i's rest inside project s's hold
-  const restT = (s, i) => { const n = SC[s - 1].order.length; if (n < 2) return (HOLD[s].t0 + HOLD[s].t1) / 2; const Rr = 1 / (n + 0.7 * (n - 1)); return HOLD[s].t0 + HOLD[s].len * (i * 1.7 * Rr + Rr / 2); };
-  const anchor = s => s === 0 ? 0 : s === LAST ? TOTAL * UNIT : restT(s, 0) * UNIT;
+  const anchor = s => s === 0 ? 0 : s === LAST ? TOTAL * UNIT : ((HOLD[s].t0 + HOLD[s].t1) / 2) * UNIT;
   function sizeTrack() {
     UNIT = Math.max(380, H * 0.66);
     track.style.height = `calc(${TOTAL * UNIT}px + 100lvh)`;
     track.innerHTML = '';
     const add = y => { const a = document.createElement('div'); a.className = 'snap'; a.style.top = y + 'px'; track.appendChild(a); };
     add(0); add(TOTAL * UNIT);
-    for (let s = 1; s <= SC.length; s++) for (let i = 0; i < SC[s - 1].order.length; i++) add(restT(s, i) * UNIT);
+    for (let s = 1; s <= SC.length; s++) add(anchor(s));
   }
   function goTo(s, instant) { window.scrollTo({ top: anchor(s), behavior: instant || RM.matches ? 'auto' : 'smooth' }); }
   function resize(force) {
@@ -615,6 +664,7 @@ function main() {
     PU.uMaxPt.value = 7 * DPR;
     bgU.uRes.value.set(W * DPR, H * DPR);
     layout(); sizeTrack();
+    $$('.thumbs').forEach(t => t.classList.toggle('ov', t.scrollWidth > t.clientWidth + 2));
     if (!force) { window.scrollTo(0, keep * UNIT); tlT = tl = keep; }
   }
 
@@ -642,6 +692,12 @@ function main() {
     const iOn = t < HOLD[0].t1 + MV * 0.18; if (iOn !== state.intro) { intro.classList.toggle('on', iOn); state.intro = iOn; }
     const eOn = t > MOVE_IN[LAST].t0 + MV * 0.8; if (eOn !== state.end) { end.classList.toggle('on', eOn); end.inert = !eOn; state.end = eOn; }
     fill.style.transform = `scaleX(${clamp(t / TOTAL)})`;
+    if (on >= 1) {
+      const P = PLAY[on];
+      if (state.pk !== on * 100 + P.cur) { state.pk = on * 100 + P.cur; const c = caps[on - 1]; $$('.th', c).forEach(b => b.classList.toggle('cur', +b.dataset.i === P.cur)); $$('.pc', c).forEach(b => b.classList.toggle('play', b.dataset.k === PCS[on][P.cur].userData.k)); state.thumbEl = $$('.th.cur, .pc.play', c); const th = $('.th.cur', c); if (th && th.scrollIntoView && th.parentElement.scrollWidth > th.parentElement.clientWidth) th.parentElement.scrollTo({ left: th.offsetLeft - th.parentElement.clientWidth / 2 + th.offsetWidth / 2, behavior: RM.matches ? 'auto' : 'smooth' }); }
+      const pp = Math.round((P.prog || 0) * 200) / 200;
+      if (state.thumbEl && pp !== state.pp) { state.pp = pp; state.thumbEl.forEach(el => el.style.setProperty('--pp', pp)); }
+    }
     const cur = g.type === 'hold' ? g.s : (p < 0.5 ? g.from : g.to);
     if (cur !== state.cur) { state.cur = cur; ticks.forEach(b => b.classList.toggle('cur', +b.dataset.s === cur)); now.textContent = cur >= 1 && cur <= SC.length ? SC[cur - 1].nav : ''; }
   }
@@ -668,9 +724,17 @@ function main() {
   function press(on) { cur.classList.toggle('down', on); }
   function place2(el, x, y) { el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   const penRects = $$('#pen rect');
-  function resetAct() { fig.fired = {}; [mq, heart, chip, pen, cmt].forEach(el => el.classList.remove('on', 'go', 'small')); penRects.forEach(r => { r.style.visibility = 'hidden'; }); icon('arrow'); press(false); const P4 = PROPS[4]; if (P4) P4.held = null; }
-  const ACTLEN = { 0: 4.4, 1: 3.3, 2: 2.8, 3: 3.4, 4: 3.4, 5: 3.6, 6: 5.4, 7: 2.5, 8: 2.7 };
+  function resetAct() { if (AD.mesh) AD.mesh.visible = false; AD.phase = 0; AD.last = undefined; fig.fired = {}; [mq, heart, chip, pen, cmt].forEach(el => el.classList.remove('on', 'go', 'small')); penRects.forEach(r => { r.style.visibility = 'hidden'; }); icon('arrow'); press(false); const P4 = PROPS[4]; if (P4) P4.held = null; }
+  const ACTLEN = { 0: 4.4, 1: 3.3, 2: 2.8, 3: 3.4, 4: 5.4, 5: 3.6, 6: 5.4, 7: 2.5, 8: 2.7 };
   const dieW = new THREE.Vector3(), dragPlane = new THREE.Plane(), hitV = new THREE.Vector3();
+  const AD = {};
+  // the nearest orientation with a face pointing straight up and square to the camera
+  function snapQ(q) {
+    const m = new THREE.Matrix4().makeRotationFromQuaternion(q), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(); m.extractBasis(x, y, z);
+    const near = (v, skip) => { let best = null, bd = -2; for (const a of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const u = new THREE.Vector3(...a); if (skip && Math.abs(u.dot(skip)) > 0.5) continue; const d = v.dot(u); if (Math.abs(d) > bd) { bd = Math.abs(d); best = u.multiplyScalar(Math.sign(d) || 1); } } return best; };
+    const sx = near(x), sy = near(y, sx), sz = new THREE.Vector3().crossVectors(sx, sy);
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(sx, sy, sz));
+  }
   // the script for each project; e = seconds since the camera arrived. Returns the cursor position, or null when it has left.
   const ACT = {
     0: (e, R) => { // marquee-select the portrait
@@ -702,24 +766,48 @@ function main() {
         let hex = (SC[2].sw && SC[2].sw[2]) || '#2395C7';
         try { const im = TEX[PCS[3][0].userData.k].image; const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, im.width * 0.3, im.height * 0.42, 2, 2, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase(); } catch (err) { /* keep the palette colour */ }
         chip.querySelector('i').style.background = hex; chip.querySelector('code').textContent = hex;
-        chip.style.translate = `${(px + 18).toFixed(1)}px ${(py + 18).toFixed(1)}px`; chip.classList.add('on');
+        chip.style.translate = `${(px + 14).toFixed(1)}px ${(py - 58).toFixed(1)}px`; chip.classList.add('on');
       });
       if (e > 2.9) chip.classList.add('small');
       return e < 3.3 ? k : null;
     },
-    4: (e, R) => { // pick up a die and roll it
-      const P4 = PROPS[4]; const d = P4.dice[0]; d.getWorldPosition(dieW); const [dx, dy] = toScreen(dieW);
-      const end = [R.x0 + R.w * 0.35, R.y0 - 10];
-      const k = e < 1.0 ? path(e, [[0, R.x1 + 180, R.y1 + 100], [1.0, dx, dy]]) : path(e, [[1.0, dx, dy], [1.15, dx, dy], [1.9, end[0], end[1]], [2.6, end[0] + 30, end[1] - 10], [3.3, R.x1 + 240, R.y1 + 200]]);
-      if (e > 1.1 && e < 1.9) {
+    4: (e, R) => { // picks a die up, shakes it, throws it along the bottom of the frame and it settles on a face
+      const A = AD; const m = PCS[4][Math.round(focus(4))];
+      if (!A.mesh) { A.mesh = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.5, 0.5, 3, 0.07), PROPS[4].dm); A.mesh.visible = false; scene.add(A.mesh); }
+      const D = A.mesh; m.getWorldPosition(tmpC);
+      const half = 0.25, pad = Math.min(m.scale.x, m.scale.y) * 0.035 + 0.06;
+      const zf = tmpC.z + 0.9, floorC = tmpC.y - m.scale.y / 2 - pad - half - 0.05, xL = tmpC.x - m.scale.x / 2 + 0.4, xR = tmpC.x + m.scale.x / 2 - 0.3;
+      const proj = v => { pq.copy(v).project(camera); return [(pq.x * 0.5 + 0.5) * W, (0.5 - pq.y * 0.5) * H]; };
+      const spawn = (A.spawn || (A.spawn = new THREE.Vector3())).set(xL + 0.3, floorC + 0.6, zf); const [sx0, sy0] = proj(spawn);
+      if (e < 0.9) { D.visible = false; A.phase = 0; A.last = e; return path(e, [[0, R.x0 + R.w * 0.2, R.y1 + 140], [0.9, sx0, sy0]]); }
+      const dt = clamp(e - (A.last ?? e), 0, 0.05); A.last = e;
+      let k;
+      if (e < 1.8) { // held: shaken in the hand
         press(true);
-        if (!P4.held) { P4.held = new THREE.Vector3(); P4.roll = null; P4.held.copy(dieW); P4.g.worldToLocal(P4.held); }
-        ndc.set((k[0] / W) * 2 - 1, -(k[1] / H) * 2 + 1); ray.setFromCamera(ndc, camera);
-        P4.g.localToWorld(hitV.copy(d.userData.home)); dragPlane.setFromNormalAndCoplanarPoint(tmpC.set(0, 0, 1), hitV);
-        if (ray.ray.intersectPlane(dragPlane, hitV)) { P4.g.worldToLocal(hitV); P4.held.copy(hitV); }
-      } else press(false);
-      once('roll', e, 1.9, () => { const from = P4.held ? P4.held.clone() : d.position.clone(); P4.held = null; P4.roll = { t0: T, from, r0: d.rotation.clone(), spin: new THREE.Vector3(8 + Math.random() * 6, 6 + Math.random() * 6, 4) }; });
-      return e < 3.3 ? k : null;
+        k = [sx0 + Math.sin(e * 26) * 10 + (e - 0.9) * 40, sy0 - (e - 0.9) * 30 + Math.cos(e * 31) * 5];
+        ndc.set((k[0] / W) * 2 - 1, -(k[1] / H) * 2 + 1); ray.setFromCamera(ndc, camera); dragPlane.setFromNormalAndCoplanarPoint(hitV.set(0, 0, 1), spawn);
+        if (ray.ray.intersectPlane(dragPlane, hitV)) { D.position.copy(hitV); D.position.y -= 0.18; }
+        D.visible = true; D.scale.setScalar(Math.min(1, (e - 0.9) / 0.22)); D.rotation.x += dt * 9; D.rotation.z += dt * 7;
+        if (A.phase !== 1) { A.phase = 1; A.prev = (A.prev || new THREE.Vector3()).copy(D.position); A.vel = A.vel || new THREE.Vector3(); A.q = A.q || new THREE.Quaternion(); }
+        A.vel.copy(D.position).sub(A.prev).divideScalar(Math.max(dt, 1e-3)); A.prev.copy(D.position);
+        return k;
+      }
+      if (A.phase === 1) { // let go: thrown to the right with spin
+        press(false); A.phase = 2; A.vel.set(3.6, 2.4, 0); A.ang = (A.ang || new THREE.Vector3()).set(7 + Math.random() * 4, 5 + Math.random() * 4, -9); A.settle = null;
+      }
+      if (A.phase === 2) {
+        const v = A.vel, p = D.position;
+        v.y -= 8 * dt; p.addScaledVector(v, dt);
+        if (p.y < floorC) { p.y = floorC; if (Math.abs(v.y) > 0.6) { v.y = -v.y * 0.42; v.x *= 0.82; A.ang.multiplyScalar(0.7); } else { v.y = 0; v.x *= Math.exp(-2.2 * dt); A.ang.set(0, 0, -v.x / half); } }
+        if (p.x > xR) { p.x = xR; v.x = -Math.abs(v.x) * 0.5; }
+        const w = A.ang.length(); if (w > 1e-3) D.quaternion.premultiply(A.q.setFromAxisAngle(tmpA.copy(A.ang).divideScalar(w), w * dt));
+        if (v.y === 0 && Math.abs(v.x) < 0.2) { A.phase = 3; A.settle = { q0: D.quaternion.clone(), q1: snapQ(D.quaternion), t: e }; }
+      } else if (A.phase === 3) {
+        const k2 = ease(clamp((e - A.settle.t) / 0.3)); D.quaternion.slerpQuaternions(A.settle.q0, A.settle.q1, k2); D.position.y = floorC;
+      }
+      if (e > 4.9) D.scale.setScalar(Math.max(0.001, 1 - (e - 4.9) / 0.35));
+      if (e > 5.3) D.visible = false;
+      return e < 3.0 ? path(e, [[1.8, sx0 + 36, sy0 - 27], [3.0, R.x1 + 240, R.y1 + 200]]) : null;
     },
     5: (e, R) => { // pen tool draws a tangram triangle by the frame
       icon(e > 0.4 && e < 3.0 ? 'pen' : 'arrow');
@@ -770,7 +858,7 @@ function main() {
       s = g.s;
       if (s === 0) { if (name.face) { rect = rectOf(TXT[0], name.face); key = 'face'; rest = true; } }
       else {
-        const f = focus(s, p), i = Math.round(f); pi = i; rest = Math.abs(f - i) < 0.02; const m = PCS[s][i];
+        const f = focus(s), i = Math.round(f); pi = i; rest = Math.abs(f - i) < 0.02; const m = PCS[s][i];
         if (m.visible && m.material.uniforms.uIn.value >= 1) { rect = rectOf(m); key = m.userData.k; }
       }
     }
@@ -785,7 +873,7 @@ function main() {
     // it plays on the piece the camera is resting on, once per visit to a project
     if (s !== fig.scene) { fig.scene = s; fig.done = {}; }
     const actKey = rect && rest && !fig.done[s] ? s * 100 + pi : -1;
-    if (actKey !== fig.act) { fig.act = actKey; fig.t0 = T; resetAct(); }
+    if (actKey !== fig.act) { fig.act = actKey; fig.t0 = T; resetAct(); root.classList.toggle('act4', actKey >= 0 && s === 4); }
     let k = null;
     if (actKey >= 0 && !RM.matches) {
       const e = T - fig.t0;
@@ -815,8 +903,13 @@ function main() {
   $('#lbq').addEventListener('click', () => { lbI = (lbI + 1) % lbList.length; lbShow(); });
   let sx0 = null; lb.addEventListener('touchstart', e => { sx0 = e.touches[0].clientX; }, { passive: true });
   lb.addEventListener('touchend', e => { if (sx0 == null) return; const dx = e.changedTouches[0].clientX - sx0; sx0 = null; if (Math.abs(dx) > 50 && lbList.length > 1) { lbI = (lbI + (dx < 0 ? 1 : lbList.length - 1)) % lbList.length; lbShow(); } });
-  $$('.pc').forEach(b => b.addEventListener('click', e => { const s = +b.closest('.cap').dataset.s; const r = b.getBoundingClientRect(); openLB(b.dataset.k, s, r.left + r.width / 2, r.top + r.height / 2); }));
-  $$('.allp').forEach(b => b.addEventListener('click', () => { const s = +b.closest('.cap').dataset.s; openLB(SC[s - 1].key, s); }));
+  $$('.pc, .th').forEach(b => b.addEventListener('click', () => { const s = +b.closest('.cap').dataset.s; const i = PCS[s].findIndex(m => m.userData.k === b.dataset.k); if (i >= 0) goPiece(s, i, true); }));
+  // swipe sideways on a project to move between its pieces
+  let tx0 = null, ty0 = 0;
+  canvas.addEventListener('touchstart', e => { tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; }, { passive: true });
+  canvas.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0, dy = e.changedTouches[0].clientY - ty0; tx0 = null; if (state.cap >= 1 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) goPiece(state.cap, PLAY[state.cap].cur + (dx < 0 ? 1 : -1), true); }, { passive: true });
+  window.addEventListener('wheel', e => { if (lb.hidden && !(e.target.closest && e.target.closest('.thumbs')) && state.cap >= 1 && PCS[state.cap].length > 1 && Math.abs(e.deltaX) > 30 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5 && T - (state.wx || 0) > 0.6) { state.wx = T; goPiece(state.cap, PLAY[state.cap].cur + (e.deltaX > 0 ? 1 : -1), true); } }, { passive: true });
+  $$('.allp').forEach(b => b.addEventListener('click', () => { const s = +b.closest('.cap').dataset.s; openLB(PCS[s][PLAY[s].cur].userData.k, s); }));
 
   // pick a screen with the pointer
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -834,7 +927,7 @@ function main() {
   window.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; par.tx = (e.clientX / W - 0.5) * 2; par.ty = (e.clientY / H - 0.5) * 2; hoverAt = [e.clientX, e.clientY]; mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; }, { passive: true });
 
   // keys
-  const STOPS = []; STOPS.push(() => 0); for (let s = 1; s <= SC.length; s++) for (let i = 0; i < SC[s - 1].order.length; i++) STOPS.push(() => restT(s, i) * UNIT); STOPS.push(() => TOTAL * UNIT);
+  const STOPS = []; for (let s = 0; s <= LAST; s++) STOPS.push(() => anchor(s));
   function nearest() { let best = 0, bd = 1e9; STOPS.forEach((f, i) => { const d = Math.abs(f() - window.scrollY); if (d < bd) { bd = d; best = i; } }); return best; }
   window.addEventListener('keydown', e => {
     if (!lb.hidden) { if (e.key === 'Escape') closeLB(); else if (e.key === 'ArrowRight' && lbList.length > 1) $('#lbq').click(); else if (e.key === 'ArrowLeft' && lbList.length > 1) $('#lbp').click(); else if (e.key === 'Tab') trap(e); return; }
@@ -843,6 +936,7 @@ function main() {
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
     const fwd = ['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key) && !e.shiftKey, back = ['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key) || (e.key === ' ' && e.shiftKey);
     if (e.key === ' ' && e.target.closest && e.target.closest('button,a')) return;
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && state.cap >= 1 && PCS[state.cap].length > 1 && idx.hidden) { e.preventDefault(); const P = PLAY[state.cap]; goPiece(state.cap, P.cur + (e.key === 'ArrowRight' ? 1 : -1), true); return; }
     if (fwd || back) { e.preventDefault(); const n = nearest(); const y = window.scrollY, a = STOPS[n](); let s = n; if (fwd) s = y >= a - 4 ? n + 1 : n; else s = y <= a + 4 ? n - 1 : n; s = clamp(s, 0, STOPS.length - 1); window.scrollTo({ top: STOPS[s](), behavior: RM.matches ? 'auto' : 'smooth' }); }
     if (e.key === 'Home') { e.preventDefault(); goTo(0); } if (e.key === 'End') { e.preventDefault(); goTo(LAST); }
   });
@@ -853,7 +947,7 @@ function main() {
 
   function ready() { root.classList.add('ready'); }
   if (document.fonts && document.fonts.load) {
-    Promise.race([document.fonts.load('800 200px "Archivo"'), new Promise(r => setTimeout(r, 2500))]).then(() => { makeName(); makeType(); shapeOn = -1; layout(); }).catch(() => {});
+    Promise.race([document.fonts.load('800 200px "Archivo"'), new Promise(r => setTimeout(r, 2500))]).then(() => { makeName(); makeBoard(); makeType(); shapeOn = -1; layout(); }).catch(() => {});
   }
 
   // ---------- frame ----------
@@ -866,6 +960,8 @@ function main() {
     if (FINE && !RM.matches) { par.x += (par.tx - par.x) * (1 - Math.exp(-dt * 3)); par.y += (par.ty - par.y) * (1 - Math.exp(-dt * 3)); }
     const { g, p } = at(tl);
 
+    if (g.type === 'hold' && g.s >= 1 && g.s <= SC.length) play(g.s, dt);
+    else if (g.type === 'move') { glide(g.from); glide(g.to); }
     // sky colours
     let i0, i1, k;
     if (g.type === 'hold') { i0 = i1 = g.s; k = 0; } else { i0 = g.from; i1 = g.to; k = smooth(0.25, 0.75, p); }
@@ -875,7 +971,7 @@ function main() {
     for (const pl of PL) {
       const [pin, pout] = io(pl.s, tl);
       let uIn, uOut;
-      const n = pl.mesh.userData.n, first = pl.j === 0, lastp = pl.j === n - 1;
+      const isCur = pl.j === Math.round(focus(pl.s)), first = isCur, lastp = isCur;
       if (first) uIn = pin >= 1 ? 1.001 : pin; else { const rr = clamp((pin - 0.5) / 0.3); uIn = rr >= 1 ? 1.001 : 0.575 + 0.425 * rr; }
       if (lastp) uOut = pout; else uOut = 0.43 * clamp(pout / 0.25);
       pl.u.uIn.value = pl.um.uIn.value = uIn; pl.u.uOut.value = pl.um.uOut.value = uOut;
@@ -893,7 +989,7 @@ function main() {
       const base = host.userData.s0 || (host.userData.s0 = host.scale.clone());
       host.scale.copy(base).multiplyScalar(Math.max(0.001, grow));
       if (s === 6) host.position.y = -40 * smooth(0.12, 0.4, pout);
-      { const pc = POSE[s].pc; let fx; if (g.type === 'hold' && g.s === s) { const f = focus(s, p), a0 = Math.floor(f), b0 = Math.min(a0 + 1, pc.length - 1); fx = lerp(pc[a0].target.x, pc[b0].target.x, f - a0); } else fx = (pin < 1 ? pc[0] : pc[pc.length - 1]).target.x; host.position.x = fx - C[s].x; }
+      { const pc = POSE[s].pc; const f = focus(s), a0 = Math.floor(f), b0 = Math.min(a0 + 1, pc.length - 1); host.position.x = lerp(pc[a0].target.x, pc[b0].target.x, f - a0) - C[s].x; }
       const h = g.type === 'hold' && g.s === s ? p : pin < 1 ? 0 : 1;
       P.upd(RM.matches ? 0 : T, h, pin);
     }
@@ -910,12 +1006,12 @@ function main() {
         const txt = s === 0 || s === LAST;
         PU['uTxt' + pre].value = txt ? 1 : 0;
         if (txt) { PU['mat' + pre].value.copy(TXT[s].matrixWorld); PU['size' + pre].value.set(10, 10 * name.aspect); PU['tex' + pre].value = nameCanvas ? nameTex : blank; PU['uPt' + pre].value = Math.sqrt(tArea / N) * (LITE ? 1.45 : 1.25); PU['uSeed' + pre].value = 0.5; }
-        else { const m = pre === 'A' ? KEYOUT[s] : KEYIN[s]; PU['mat' + pre].value.copy(m.matrixWorld); PU['size' + pre].value.set(m.scale.x, m.scale.y); const t = TEX[m.userData.k]; PU['tex' + pre].value = t.userData.ready ? t : blank; PU['uPt' + pre].value = Math.sqrt(m.scale.x * m.scale.y / N) * 1.2; PU['uSeed' + pre].value = m.material.uniforms.uSeed.value; }
+        else { const m = PCS[s][Math.round(focus(s))]; PU['mat' + pre].value.copy(m.matrixWorld); PU['size' + pre].value.set(m.scale.x, m.scale.y); const t = TEX[m.userData.k]; PU['tex' + pre].value = t.userData.ready ? t : blank; PU['uPt' + pre].value = Math.sqrt(m.scale.x * m.scale.y / N) * 1.2; PU['uSeed' + pre].value = m.material.uniforms.uSeed.value; }
       };
       setEnd(a, 'A'); setEnd(b, 'B');
       PU.uMode.value = X.mode; PU.uPat.value = X.pat; PU.uVia.value = X.tunnel ? 1 : 0;
       if (X.mode === 2) {
-        if (X.shape) { if (shapeOn !== tr) { uvMAttr.copyArray(SHAPE[X.shape].uv); uvMAttr.needsUpdate = true; shapeOn = tr; } PU.matM.value.copy(SHAPEOBJ[tr].matrixWorld); const sc = SHAPEOBJ[tr].scale.x; PU.uPtM.value = Math.sqrt(sc * sc * SHAPE[X.shape].fill / N) * 1.35; PU.uShapeCol.value.set(SC[b - 1] ? SC[b - 1].pal[2] : '#ffffff'); PU.uShapeMix.value = 1; }
+        if (X.shape) { if (shapeOn !== tr) { uvMAttr.copyArray(SHAPE[X.shape].uv); uvMAttr.needsUpdate = true; shapeOn = tr; } PU.matM.value.copy(SHAPEOBJ[tr].matrixWorld); const sc = SHAPEOBJ[tr].scale.x; PU.uPtM.value = Math.sqrt(sc * sc * SHAPE[X.shape].fill / N) * 1.35; PU.uShapeCol.value.set(SC[b - 1] ? SC[b - 1].pal[2] : '#ffffff'); PU.uShapeMix.value = 1; const st = SHAPE[X.shape].tex; PU.texM.value = st || blank; PU.uMTex.value = st ? 1 : 0; }
         else { holdPos(a, 1, PU.camA.value); holdPos(b, 0, PU.camB.value); PU.uPtM.value = PU.uPtA.value * 1.6; PU.uShapeMix.value = 0; }
       }
       PU.uRad.value = 0.12; PU.uP.value = P; PU.uTime.value = RM.matches ? 0 : T; PU.uStill.value = RM.matches ? 0 : 0.012;

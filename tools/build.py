@@ -59,13 +59,14 @@ for i,s in enumerate(scenes):
     cs=''
     if s['sw']:
         cs='<div class="cs"><span class="lbl">Colour styles</span><ul>'+''.join(f'<li><span class="swc" style="background:{c}"></span><code>{c.upper()}</code></li>' for c in s['sw'])+'</ul></div>'
+    thumbs='<div class="thumbs" role="group" aria-label="Pieces">'+''.join(f'<button type="button" class="th" data-k="{k}" data-i="{i}" aria-label="{esc(works[k]["t"])}"><img src="i/{k}.webp" alt="" loading="lazy" decoding="async" width="{works[k]["w"]}" height="{works[k]["h2"]}"><i class="pp"></i></button>' for i,k in enumerate(s['order']))+'</div>' if len(s['order'])>1 else ''
     t=esc(s['title'])
     caps+=f'''
 <section class="cap" data-s="{i+1}" aria-label="{t}">
  <h2 class="riso"><span class="m"><span class="a">{t}</span><span class="b">{t}</span></span></h2>
  <p class="credit"><span class="m"><span>{esc(s['credit'])}</span></span></p>
  <div class="tx">{paras}</div>
- <div class="more">{extra}{specs}<button type="button" class="allp">{'See it full size' if len(s['all'])==1 else 'See all '+str(len(s['all']))+' pieces'}</button><div class="pnl"><div class="lyr"><span class="lbl">Layers</span><ul>{pieces}</ul></div>{cs}</div></div>
+ {thumbs}<div class="more">{extra}{specs}<button type="button" class="allp">See it full size</button><div class="pnl"><div class="lyr"><span class="lbl">Layers</span><ul>{pieces}</ul></div>{cs}</div></div>
 </section>'''
     alts=''.join(f'<li>{esc(works[k]["t"])}: {esc(works[k]["a"])}</li>' for k in s['order'])
     txt+=f'<section><h2>{t}</h2><p>{esc(s["credit"])}</p>'+''.join(f'<p>{esc(p)}</p>' for p in s['text'])+specs+extra+f'<ul>{alts}</ul></section>'

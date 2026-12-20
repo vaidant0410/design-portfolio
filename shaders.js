@@ -65,6 +65,8 @@ attribute vec2 aUvM;
 attribute vec4 aRnd;
 uniform sampler2D texA;
 uniform sampler2D texB;
+uniform sampler2D texM;
+uniform float uMTex;
 uniform mat4 matA;
 uniform mat4 matB;
 uniform mat4 matM;
@@ -151,7 +153,7 @@ void main(){
       ps = mix(camA, camB, 0.08+0.84*aRnd.y)+(u1*cos(ang)+u2*sin(ang))*(2.6+1.6*aRnd.z);
     }
     float P1 = 0.44; float P2 = 0.54;
-    vec3 cm = uVia < 0.5 ? uShapeCol : col;
+    vec3 cm = uVia < 0.5 ? (uMTex > 0.5 ? texture2D(texM, aUvM).rgb : uShapeCol) : col;
     if(uP < P1){
       float e1 = clamp((uP-da)/(P1-da), 0.0, 1.0); e1 = e1*e1*(3.0-2.0*e1);
       vec3 c1 = mix(pa, ps, 0.5)+(aRnd.xyz-0.5)*uSpread*0.45;

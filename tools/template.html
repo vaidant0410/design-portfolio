@@ -105,6 +105,21 @@ html.ready .cue .go{opacity:1;filter:none;transform:none}
 .pc .fi{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
 .pc:hover{color:var(--fg);background:var(--s2)}
 .pc.sel{color:var(--fg);background:color-mix(in oklch,var(--fig) 30%,var(--s1))}
+.pc{position:relative;overflow:hidden}
+.pc.play::after{content:"";position:absolute;left:6px;right:6px;bottom:1px;height:2px;background:var(--fig);transform-origin:0 50%;transform:scaleX(var(--pp,0))}
+/* the strip of frames under the screen: tap one to jump, the active one fills as it plays */
+.thumbs{position:fixed;left:66.5%;bottom:calc(var(--barb) + 12px);transform:translateX(-50%);display:flex;gap:8px;height:48px;max-width:60vw;overflow-x:auto;scrollbar-width:none;pointer-events:auto;clip-path:inset(0 0 100% 0);transition:clip-path .7s var(--ease) .15s;padding:2px}
+.thumbs::-webkit-scrollbar{display:none}
+.cap.on .thumbs{clip-path:inset(-4px)}
+.thumbs.ov{mask:linear-gradient(90deg,transparent,black 15% 85%,transparent)}
+.th{position:relative;flex:none;height:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--s1);opacity:.55;transition:opacity .3s,border-color .3s}
+.th img{display:block;height:100%;width:auto}
+.th .pp{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--fig);transform-origin:0 50%;transform:scaleX(0)}
+.th.cur{opacity:1;border-color:var(--fig)}
+.th.cur .pp{transform:scaleX(var(--pp,0))}
+.th:hover{opacity:.9}
+.th:focus-visible{outline-offset:-3px}
+html.act4 .cap[data-s="4"] .thumbs{clip-path:inset(0 0 100% 0)}
 .cs{flex:1;min-width:0}
 .cs li{display:flex;align-items:center;gap:8px;padding:3px 6px}
 .swc{flex:none;width:13px;height:13px;border-radius:3px;border:1px solid rgb(255 255 255 / .16)}
@@ -151,24 +166,48 @@ html.ready .cue .go{opacity:1;filter:none;transform:none}
 #cmt.small .pin{scale:.7}
 html.lbo #sel,html.lbo #cur,html.lbo #mq,html.lbo #heart,html.lbo #chip,html.lbo #pen,html.lbo #cmt{visibility:hidden}
 
-/* end credits */
-#end{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barb) + 5dvh);width:min(760px,90vw);text-align:center;pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
+/* end credits: the contact card shown as a specced component, with notes on how the page is built */
+#end{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barb) + 4dvh);width:min(900px,92vw);pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
 #end.on{visibility:visible;transition-delay:0s}
 #end a,#end button{pointer-events:auto}
-.fl{margin:0 auto 22px;max-width:600px;font-size:clamp(16px,1.35vw,19px);line-height:1.45}
-.ct{list-style:none;margin:0 auto 22px;padding:0;display:flex;justify-content:center;flex-wrap:wrap;gap:12px 40px}
-.ct li{display:flex;align-items:baseline;gap:10px;font-size:15px}
-.ct .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
-.ct a{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
-.ct a:hover{text-decoration-color:currentColor}
-#copy{position:relative;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg2);width:6.2em;height:1.5em;text-align:left;font-stretch:85%}
-#copy span{position:absolute;left:0;top:0;transition:filter .35s,opacity .35s}
-#copy .c2,#copy.done .c1{opacity:0;filter:blur(4px)}
-#copy.done .c2{opacity:1;filter:none}
-.again{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--fg2);font-stretch:85%;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:5px}
+.fl{margin:0 auto 20px;max-width:640px;text-align:center;font-size:clamp(16px,1.35vw,19px);line-height:1.45}
 #end.on .fl .m>span{transition-delay:.05s}
-#end .ct,#end .again{clip-path:inset(0 0 100% 0);transition:clip-path .8s var(--ease) .2s}
-#end.on .ct,#end.on .again{clip-path:inset(0 0 -20% 0)}
+.spec{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:start;clip-path:inset(0 0 100% 0);transition:clip-path .9s var(--ease) .2s}
+#end.on .spec{clip-path:inset(-30px -30px -30px -30px)}
+.spec .lbl{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
+.ci{width:12px;height:12px;fill:none;stroke:oklch(70% 0.16 300);stroke-width:1.4;stroke-linejoin:round}
+.cmp{margin:0}
+.cmp .lbl{color:oklch(75% 0.14 300)}
+.card{position:relative;background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:24px;outline:1px dashed oklch(70% 0.16 300 / .6);outline-offset:6px}
+.ct{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ct li{display:grid;grid-template-columns:72px 1fr auto;align-items:baseline;gap:10px;font-size:15px}
+.ct .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
+.ct a{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px;overflow-wrap:anywhere}
+.ct a:hover{text-decoration-color:currentColor}
+/* measurement redlines, like Figma's spacing guides */
+.rl{position:absolute;background:oklch(63% 0.22 33);pointer-events:none}
+.rl i{position:absolute;font:600 10px/1 var(--f);font-style:normal;color:#fff;background:oklch(63% 0.22 33);padding:2px 4px;border-radius:3px;white-space:nowrap}
+.rl-t{left:50%;top:0;width:1px;height:24px}.rl-t i{left:5px;top:6px}
+.rl-l{left:0;top:38px;width:24px;height:1px}.rl-l i{left:4px;top:4px}
+.rl-g{right:40px;top:calc(24px + 22.5px);width:1px;height:12px}.rl-g i{left:5px;top:-1px}
+.rl{scale:1 0;transform-origin:0 0;transition:scale .5s var(--ease) .9s}
+.rl-l{scale:0 1}
+#end.on .rl{scale:1}
+#copy{position:relative;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg2);width:5.6em;height:1.5em;text-align:left;font-stretch:85%}
+#copy span{position:absolute;left:0;top:0;transition:filter .35s,opacity .35s}
+#copy .c1{filter:blur(0)}
+#copy .c2,#copy.done .c1{opacity:0;filter:blur(4px)}
+#copy.done .c2{opacity:1;filter:blur(0)}
+.notes dl{margin:0;display:flex;flex-direction:column;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.notes dl div{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:baseline}
+.notes dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);font-stretch:85%}
+.notes dd{margin:0;font-size:13.5px;line-height:1.45;color:var(--fg2)}
+.notes dd a{color:var(--fg)}
+.tA,.tB{display:inline-block;margin-right:6px;color:var(--fg)}
+.tA{font-weight:400;font-size:17px}.tB{font-weight:850;font-stretch:66%;font-size:19px;text-transform:uppercase;margin-right:8px}
+.tok{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid rgb(255 255 255 / .16)}
+.again{display:block;margin:18px auto 0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--fg2);font-stretch:85%;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:5px;clip-path:inset(0 0 100% 0);transition:clip-path .8s var(--ease) .3s}
+#end.on .again{clip-path:inset(0 0 -20% 0)}
 
 /* index sheet: lighter surface for depth, inner radius = outer minus padding */
 #idx{position:fixed;z-index:6;top:calc(var(--bar) + 8px);right:clamp(12px,3.2vw,56px);width:min(340px,calc(100vw - 24px));background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:6px}
@@ -231,16 +270,27 @@ html.nogl{scroll-snap-type:none}
   .cap.on:not(.p2) .t2 .m>span{transform:translateY(104%)}
   .cap.on .t2 .m>span{transition-delay:0s}
   .specs,.pnl{display:none}
+  .thumbs{left:50%;height:40px;max-width:92vw;bottom:calc(var(--barb) + 8px);gap:6px}
   .allp{display:inline}
   .watch{margin:2px 0 6px;font-size:13.5px}
   .more{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
   .more .watch{margin:0}
-  #end{bottom:calc(var(--barb) + 3dvh)}
-  .ct{flex-direction:column;align-items:center;gap:10px}
-  .fl{font-size:15.5px;margin-bottom:16px}
+  #end{bottom:calc(var(--barb) + 2dvh)}
+  .fl{font-size:15px;margin-bottom:12px}
+  .spec{grid-template-columns:1fr;gap:10px}
+  .card{padding:16px;border-radius:14px}
+  .rl{display:none}
+  .ct{gap:8px}
+  .ct li{grid-template-columns:64px 1fr auto;font-size:14px}
+  .notes .lbl{display:none}
+  .notes dl{padding:10px 14px;gap:6px;border-radius:14px}
+  .notes dl div:first-child{display:none}
+  .notes dd{font-size:12.5px}
+  .again{margin-top:10px}
 }
+@media (max-height:640px){.notes{display:none}.spec{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){
-  .m>span,.more,#end .ct,#end .again,#lb,.cue span{transition:none!important}
+  .m>span,.more,.spec,.rl,.thumbs,#end .again,#lb,.cue span,#chip,#cmt .pin,#cmt .bub{transition:none!important}
   #grain{animation:none}
 }
 </style>
@@ -281,11 +331,27 @@ html.nogl{scroll-snap-type:none}
 <section id="end" aria-labelledby="endh">
   <h2 id="endh" class="sr">Contact</h2>
   <p class="fl"><span class="m"><span>I&#8217;m looking for a design or product internship. I also work in web development, machine learning and hardware, so I usually know how a design will get built.</span></span></p>
-  <ul class="ct">
-    <li><span class="k">Email</span><a id="mail" href="mailto:%%E%%">%%E%%</a><button type="button" id="copy" data-v="%%E%%" aria-label="Copy email address"><span class="c1">Copy</span><span class="c2" aria-hidden="true">Copied</span></button></li>
-    <li><span class="k">Phone</span><a href="tel:+919654530152">+91 96545 30152</a></li>
-    <li><span class="k">LinkedIn</span><a href="https://www.linkedin.com/in/vaidant-tyagi/" target="_blank" rel="noopener">vaidant-tyagi</a></li>
-  </ul>
+  <div class="spec">
+    <figure class="cmp">
+      <figcaption class="lbl"><svg class="ci" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l2.6 2.6L8 7 5.4 4.4zM8 9l2.6 2.6L8 14.2l-2.6-2.6zM4.4 5.4L7 8l-2.6 2.6L1.8 8zM11.6 5.4L14.2 8l-2.6 2.6L9 8z"/></svg>Contact card</figcaption>
+      <div class="card">
+        <ul class="ct">
+          <li><span class="k">Email</span><a id="mail" href="mailto:%%E%%">%%E%%</a><button type="button" id="copy" data-v="%%E%%" aria-label="Copy email address"><span class="c1">Copy</span><span class="c2" aria-hidden="true">Copied</span></button></li>
+          <li><span class="k">Phone</span><a href="tel:+919654530152">+91 96545 30152</a></li>
+          <li><span class="k">LinkedIn</span><a href="https://www.linkedin.com/in/vaidant-tyagi/" target="_blank" rel="noopener">vaidant-tyagi</a></li>
+        </ul>
+        <span class="rl rl-t" aria-hidden="true"><i>24</i></span><span class="rl rl-l" aria-hidden="true"><i>24</i></span><span class="rl rl-g" aria-hidden="true"><i>12</i></span>
+      </div>
+    </figure>
+    <div class="notes">
+      <p class="lbl">How this page is built</p>
+      <dl>
+        <div><dt>Type</dt><dd><span class="tA">Aa</span><span class="tB">Aa</span> Archivo: 400 for reading, 850 condensed for titles</dd></div>
+        <div><dt>Colour</dt><dd><span class="tok" style="background:oklch(96.5% 0.004 280)"></span><span class="tok" style="background:oklch(24% 0.01 280)"></span><span class="tok" style="background:oklch(66% 0.17 245)"></span><span class="tok" style="background:#ff5c8a"></span> Tokens in OKLCH, so equal lightness looks equal</dd></div>
+        <div><dt>Access</dt><dd>Arrow keys step through it, reduced motion is respected, and there&#8217;s a <a href="#txt">text version</a></dd></div>
+      </dl>
+    </div>
+  </div>
   <button type="button" class="again" data-go="0">Watch it again</button>
 </section>
 
