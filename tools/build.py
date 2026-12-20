@@ -68,7 +68,7 @@ for i,s in enumerate(scenes):
  <h2 class="riso"><span class="m"><span class="a">{t}</span><span class="b">{t}</span></span></h2>
  <p class="credit"><span class="m"><span>{esc(s['credit'])}</span></span></p>
  <div class="tx">{paras}</div>
- {thumbs}<div class="more">{extra}{specs}<button type="button" class="allp">See it full size</button><div class="pnl"><div class="lyr"><span class="lbl">Layers</span><ul>{pieces}</ul></div>{cs}</div></div>
+ {thumbs}<div class="more">{extra}{specs}<button type="button" class="allp">See It Full Size</button><div class="pnl"><div class="lyr"><span class="lbl">Layers</span><ul>{pieces}</ul></div>{cs}</div></div>
 </section>'''
     alts=''.join(f'<li>{esc(works[k]["t"])}: {esc(works[k]["a"])}</li>' for k in s['order'])
     txt+=f'<section><h2>{t}</h2><p>{esc(s["credit"])}</p>'+''.join(f'<p>{esc(p)}</p>' for p in s['text'])+specs+extra+f'<ul>{alts}</ul></section>'

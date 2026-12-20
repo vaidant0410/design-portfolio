@@ -343,6 +343,22 @@ html.nogl{scroll-snap-type:none}
   .m>span,.more,.spec,.rl,.thumbs,#end .again,#lb,.cue span,#chip,#cmt .pin,#cmt .bub{transition:none!important}
   #grain{animation:none}
 }
+
+/* interface guideline pass: touch, safe areas, overscroll, type details, pause control */
+a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (pointer:fine){html{overscroll-behavior:none}}
+#idx,#lb,#txt,.lyr ul,.thumbs,.notes{overscroll-behavior:contain}
+.bar{padding-left:max(clamp(16px,3.2vw,56px),env(safe-area-inset-left));padding-right:max(clamp(16px,3.2vw,56px),env(safe-area-inset-right))}
+.top{height:calc(var(--bar) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+h1,h2,h3,.ttl,#lbt{text-wrap:balance}
+.cap p,#lbm,#txt p,.notes p{text-wrap:pretty;overflow-wrap:break-word}
+.rdr,.rd,.gnote,.ctr,.spec dd,.notes dd,#lbn,.lyr,.contrast{font-variant-numeric:tabular-nums}
+#ppb{position:relative;width:4.4em;text-align:left}
+#ppb span{position:absolute;left:0;top:50%;translate:0 -50%;transition:filter .3s,opacity .3s}
+#ppb .p2,#ppb[aria-pressed="true"] .p1{opacity:0;filter:blur(4px)}
+#ppb[aria-pressed="true"] .p2{opacity:1;filter:blur(0)}
+@media (max-width:479px){.gridb{display:none}}
+@media (prefers-reduced-motion:reduce){#ppb{display:none}#ppb span{transition:none}}
 </style>
 <noscript><style>#txt{display:block!important;position:static!important}.bar,#intro,.cap,#end,#track,#gl,#grain{display:none!important}html{scroll-snap-type:none}</style></noscript>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -352,15 +368,15 @@ html.nogl{scroll-snap-type:none}
 <div id="grain" aria-hidden="true"></div>
 
 <header class="bar top">
-  <a class="skip" href="#txt">Read it as text</a>
+  <a class="skip" href="#txt">Read It as Text</a>
   <a class="nm" href="#" data-go="0">Vaidant Tyagi</a>
   <span class="now" aria-live="polite"></span>
-  <nav aria-label="Site"><button type="button" id="idxb" aria-expanded="false" aria-controls="idx">Index</button><button type="button" data-go="9">Contact</button></nav>
+  <nav aria-label="Site"><button type="button" id="ppb" aria-pressed="false" aria-label="Pause the film"><span class="p1">Pause</span><span class="p2" aria-hidden="true">Play</span></button><button type="button" id="idxb" aria-expanded="false" aria-controls="idx">Index</button><button type="button" data-go="9">Contact</button></nav>
 </header>
 <div id="idx" hidden><p class="ph2">Pages</p><ul>%%IDX%%</ul></div>
 
 <div id="intro" class="on">
-  <h1 class="sr">Vaidant Tyagi, designer</h1>
+  <h1 class="sr"><span translate="no">Vaidant Tyagi</span>, designer</h1>
   <p class="l1"><span class="m"><span>I design for ACM&#8209;VIT, mostly for events: the sign-up site and the Instagram posts around it.</span></span></p>
   <p class="l2"><span class="m"><span>I study computer science at VIT Vellore and I&#8217;m in the 3D area of ACM&#8209;VIT&#8217;s design team. I&#8217;m looking for a design or product internship.</span></span></p>
   <p class="cue" aria-hidden="true"><span class="ld">Loading the screens</span><span class="go">Scroll or swipe</span><span class="ph">Swipe up</span></p>
@@ -402,14 +418,14 @@ html.nogl{scroll-snap-type:none}
       </dl>
     </div>
   </div>
-  <button type="button" class="again" data-go="0">Watch it again</button>
+  <button type="button" class="again" data-go="0">Watch It Again</button>
 </section>
 
 <nav class="bar bot" aria-label="Projects"><div class="trk"><i class="fill"></i>%%NAVB%%</div></nav>
 
 <div id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbt">
   <div class="lbp">
-    <figure><img alt="" decoding="async"><figcaption><h3 id="lbt"></h3><p id="lbm"></p><a id="lba" href="#" target="_blank" rel="noopener" hidden>Watch it on Instagram</a></figcaption></figure>
+    <figure><img alt="" decoding="async"><figcaption><h3 id="lbt"></h3><p id="lbm"></p><a id="lba" href="#" target="_blank" rel="noopener" hidden>Watch It on Instagram</a></figcaption></figure>
     <div class="lbc"><span id="lbn"><button type="button" id="lbp">Previous</button><button type="button" id="lbq">Next</button></span><button type="button" id="lbx">Close</button></div>
   </div>
 </div>
@@ -417,7 +433,7 @@ html.nogl{scroll-snap-type:none}
 <main id="txt" tabindex="-1">
   <div class="in">
     <a class="x" href="#">Back to the film</a>
-    <h1>Vaidant Tyagi</h1>
+    <h1 translate="no">Vaidant Tyagi</h1>
     <p>I design for ACM&#8209;VIT, mostly for events: the sign-up site and the Instagram posts around it.</p>
     <p>I study computer science at VIT Vellore and I&#8217;m in the 3D area of ACM&#8209;VIT&#8217;s design team. I&#8217;m looking for a design or product internship.</p>
     %%TXT%%

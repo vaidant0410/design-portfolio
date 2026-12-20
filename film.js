@@ -709,7 +709,10 @@ function main() {
   // pieces play on their own while a project is on screen; scrolling only moves between projects
   const PLAY = []; for (let i = 1; i <= SC.length; i++) PLAY[i] = { f: 0, cur: 0, from: 0, gs: -9, t0: 0 };
   const focus = (i) => PLAY[i] ? PLAY[i].f : 0;
-  const DWELL = 3.8;
+  const DWELL = 5.6;
+  // the visitor can pause the film: pieces stop changing and the background props hold still
+  const PAUSE = { on: false };
+  { const b = $('#ppb'); if (b) b.addEventListener('click', () => { PAUSE.on = !PAUSE.on; b.setAttribute('aria-pressed', String(PAUSE.on)); b.setAttribute('aria-label', PAUSE.on ? 'Play the film' : 'Pause the film'); }); }
   function goPiece(s, i, manual) {
     const P = PLAY[s], n = PCS[s].length; if (n < 2) return; i = ((i % n) + n) % n; if (i === P.cur && !manual) return;
     const wrap = Math.abs(i - P.cur) > 1 && !manual;
@@ -720,7 +723,7 @@ function main() {
   function glide(s) {
     const P = PLAY[s]; if (!P) return 1;
     if (RM.matches) { P.f = P.cur; return 1; }
-    const len = Math.min(1.4, 0.75 + 0.18 * Math.abs(P.cur - P.from));
+    const len = Math.min(2.4, 1.3 + 0.28 * Math.abs(P.cur - P.from));
     const k = clamp((T - P.gs) / len); P.f = lerp(P.from, P.cur, ease3(k)); P.len = len; return k;
   }
   function play(s, dt) {
@@ -729,7 +732,7 @@ function main() {
     P.seen = T;
     const k = glide(s);
     const acting = fig.act >= 0 && !fig.done[s];
-    if (acting || !lb.hidden) P.t0 += dt;
+    if (acting || !lb.hidden || PAUSE.on) P.t0 += dt;
     const dwell = acting ? DWELL + 1 : DWELL;
     P.prog = k >= 1 ? clamp((T - P.t0 - P.len) / dwell) : 0;
     if (!RM.matches && k >= 1 && T - P.t0 > dwell + P.len) goPiece(s, P.cur + 1);
@@ -819,7 +822,7 @@ function main() {
     track.style.height = `calc(${TOTAL * UNIT}px + 100lvh)`;
   }
   const NAV = { g: null, sy: 0, ext: false, et: 0 };
-  const DUR = 1.8, KMV = 3.2, RAMP = 0.24;
+  const DUR = 3.4, KMV = 3.2, RAMP = 0.26;
   // the glide hurries through the rests and gives each transition most of its time
   function wMv(u) { let m = 0; for (let s = 1; s <= LAST; s++) { const a = MOVE_IN[s].t0, b = MOVE_IN[s].t1; m = Math.max(m, smooth(a - 0.2, a + 0.2, u) * (1 - smooth(b - 0.2, b + 0.2, u))); } return 1 + (KMV - 1) * m; }
   function costTable(u0, u1) { const n = 160, c = new Float64Array(n + 1), d = Math.abs(u1 - u0) / n; for (let i = 1; i <= n; i++) c[i] = c[i - 1] + wMv(lerp(u0, u1, (i - 0.5) / n)) * d; return c; }
@@ -838,7 +841,7 @@ function main() {
   }
   let HOP = 0;
   function syncY() { window.scrollTo(0, Math.round(tl * UNIT)); NAV.sy = window.scrollY; }
-  function navArrive(s) { try { sessionStorage.setItem('film.stop', String(s)); } catch (e) { } }
+  function navArrive(s) { NAV.arr = T; try { sessionStorage.setItem('film.stop', String(s)); } catch (e) { } }
   function navRestore() { try { const n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (!n || (n.type !== 'reload' && n.type !== 'back_forward')) return -1; const v = parseInt(sessionStorage.getItem('film.stop'), 10); return v >= 0 && v <= LAST ? v : -1; } catch (e) { return -1; } }
   function glideTo(s) {
     s = clamp(s, 0, LAST); const u0 = tl, u1 = stopT(s);
@@ -846,7 +849,7 @@ function main() {
     if (RM.matches || Math.abs(u1 - u0) < 1e-6) { NAV.g = null; tl = tlT = u1; syncY(); navArrive(s); return; }
     if (!HOP) HOP = costTable(stopT(1), stopT(2))[160];
     const c = costTable(u0, u1), k = c[c.length - 1] / HOP;
-    const dur = k <= 1 ? DUR * Math.max(0.4, k) : Math.min(3, DUR + 0.36 * (k - 1));
+    const dur = k <= 1 ? DUR * Math.max(0.5, k) : Math.min(5.5, DUR + 0.5 * (k - 1));
     NAV.g = { s, u0, u1, c, dur, e: 0, dir: Math.sign(u1 - u0) };
   }
   function goTo(s, instant) { if (instant) { NAV.g = null; tl = tlT = stopT(s); syncY(); } else glideTo(s); }
@@ -1087,11 +1090,11 @@ function main() {
     if (actKey !== fig.act) { fig.act = actKey; fig.t0 = T; resetAct(); root.classList.toggle('act4', actKey >= 0 && s === 4); }
     let k = null;
     if (actKey >= 0 && !RM.matches) {
-      const e = T - fig.t0;
+      const e = (T - fig.t0) / (s === 4 ? 1 : 1.4);
       k = ACT[s] ? ACT[s](e, rect) : null;
       if (e > (ACTLEN[s] || 3)) { fig.done[s] = 1; k = null; }
     }
-    if (rect) show = s === 0 ? (RM.matches || fig.done[0] || T - fig.t0 > 2.1) : rest && p > 0.02 && p < 0.97;
+    if (rect) show = s === 0 ? (RM.matches || fig.done[0] || T - fig.t0 > 2.95) : rest && p > 0.02 && p < 0.97;
     if (k) { const x = k[0] + 5 * Math.sin(T * 0.9), y = k[1] + 4 * Math.sin(T * 0.7 + 1); place2(cur, x, y); }
     const con = !!k;
     if (show !== fig.on) { sel.classList.toggle('on', show); fig.on = show; }
@@ -1144,6 +1147,8 @@ function main() {
   function gesture(dir) {
     if (!dir) return;
     const g = NAV.g; if (g && g.dir === dir) return;
+    if (!g && !RM.matches && dir === NAV.ld && T - (NAV.arr || -9) < 1.2) return;
+    NAV.ld = dir;
     let s = -1;
     if (g) { const o = nearest(g.u0); if (Math.abs(stopT(o) - g.u0) < 0.01 && (stopT(o) - tl) * dir > 0) s = o; }
     if (s < 0) {
@@ -1226,9 +1231,9 @@ function main() {
   }
 
   // ---------- frame ----------
-  let last = performance.now(), T = 0;
+  let last = performance.now(), T = 0, TP = 0;
   function frame(now) {
-    const dt = clamp((now - last) / 1000, 0, 0.05); last = now; T += dt;
+    const dt = clamp((now - last) / 1000, 0, 0.05); last = now; T += dt; if (!PAUSE.on) TP += dt;
     navTick(dt);
     if (FINE && !RM.matches) { par.x += (par.tx - par.x) * (1 - Math.exp(-dt * 3)); par.y += (par.ty - par.y) * (1 - Math.exp(-dt * 3)); }
     const { g, p } = at(tl);
@@ -1264,7 +1269,7 @@ function main() {
       if (s === 6) host.position.y = -40 * smooth(0.12, 0.4, pout);
       { const pc = POSE[s].pc; const f = focus(s), a0 = Math.floor(f), b0 = Math.min(a0 + 1, pc.length - 1); host.position.x = lerp(pc[a0].target.x, pc[b0].target.x, f - a0) - C[s].x; }
       const h = g.type === 'hold' && g.s === s ? p : pin < 1 ? 0 : 1;
-      P.upd(RM.matches ? 0 : T, h, pin);
+      P.upd(RM.matches ? 0 : TP, h, pin);
     }
 
     // particles
