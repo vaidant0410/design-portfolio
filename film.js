@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
-import * as SH from './shaders.js?v=b8516da4';
+import * as SH from './shaders.js?v=7795be08';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -160,6 +160,11 @@ function main() {
   const PCS = [];                  // pieces of each project, in viewing order
   // screens never run under the caption column: left of it they break up into pixels, like the dissolves
   const CLIPU = { value: new THREE.Vector2(0, 1) };
+  // the liquid reveal's trail: a small canvas in screen space, blobs drawn where the pointer goes, fading out
+  const LIQ = { cv: document.createElement('canvas'), on: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, x: null, y: null };
+  LIQ.cv.width = 256; LIQ.cv.height = 160; LIQ.g = LIQ.cv.getContext('2d'); LIQ.g.fillStyle = '#000'; LIQ.g.fillRect(0, 0, 256, 160);
+  LIQ.tex = new THREE.CanvasTexture(LIQ.cv); LIQ.tex.minFilter = LIQ.tex.magFilter = THREE.LinearFilter; LIQ.tex.generateMipmaps = false; LIQ.tex.flipY = true;
+  LIQ.u = { value: LIQ.tex };
   SC.forEach((s, i) => {
     const si = i + 1;
     PCS[si] = [];
@@ -167,7 +172,7 @@ function main() {
       const mk = (solid) => ({
         map: { value: solid ? blank : tex(k) }, uSize: { value: new THREE.Vector2(1, 1) }, uRad: { value: 0.1 }, uIn: { value: 0 }, uOut: { value: 0 },
         uSeed: { value: si * 1.37 + j * 0.61 + (solid ? 0.29 : 0) }, uReady: { value: solid || TEX[k].userData.ready ? 1 : 0 }, uEdge: { value: new THREE.Color(s.pal[2]) },
-        uPatIn: { value: TRN[si - 1].pat }, uPatOut: { value: TRN[si].pat }, uSolid: { value: solid ? 1 : 0 }, uClip: CLIPU, uCol: { value: new THREE.Color().setRGB(...matCol(si)) }
+        uPatIn: { value: TRN[si - 1].pat }, uPatOut: { value: TRN[si].pat }, uSolid: { value: solid ? 1 : 0 }, uClip: CLIPU, uLiq: LIQ.u, uLiqRes: LIQ.res, uLiqOn: LIQ.on, uLiqT: LIQ.t, uCol: { value: new THREE.Color().setRGB(...matCol(si)) }
       });
       const u = mk(false), um = mk(true);
       const mat = new THREE.ShaderMaterial({ vertexShader: SH.planeVert, fragmentShader: SH.planeFrag, uniforms: u });
@@ -867,6 +872,24 @@ function main() {
     placeGlobe();
   }
 
+  // liquid reveal, desktop only: the pointer paints a fading trail over the project's screens
+  function liquid(dt, g) {
+    const want = FINE && !RM.matches && mouse.on && g.type === 'hold' && g.s >= 1 && g.s < LAST && lb.hidden ? 1 : 0;
+    LIQ.on.value += (want - LIQ.on.value) * (1 - Math.exp(-dt * 8)); if (LIQ.on.value < 0.01) LIQ.on.value = 0;
+    if (!LIQ.on.value && !want) { LIQ.x = null; return; }
+    const c = LIQ.g, cw = LIQ.cv.width, ch = LIQ.cv.height;
+    LIQ.res.value.set(W * DPR, H * DPR); LIQ.t.value = T;
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgb(0 0 0 / ${Math.min(1, dt * 1.6).toFixed(3)})`; c.fillRect(0, 0, cw, ch);
+    if (want) {
+      const x = mouse.x / W * cw, y = mouse.y / H * ch, r = ch * 0.16;
+      const x0 = LIQ.x == null ? x : LIQ.x, y0 = LIQ.y == null ? y : LIQ.y, n = Math.max(1, Math.ceil(Math.hypot(x - x0, y - y0) / (r * 0.3)));
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 1; i <= n; i++) { const px = x0 + (x - x0) * i / n, py = y0 + (y - y0) * i / n, gr = c.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgb(255 255 255 / 0.22)'); gr.addColorStop(1, 'rgb(255 255 255 / 0)'); c.fillStyle = gr; c.fillRect(px - r, py - r, 2 * r, 2 * r); }
+      LIQ.x = x; LIQ.y = y;
+    }
+    LIQ.tex.needsUpdate = true;
+  }
+
   // ---------- layout: where each screen sits, and where the camera stops ----------
   let W = 1, H = 1, NARROW = false;
   const POSE = [];
@@ -1559,6 +1582,7 @@ function main() {
     if (PROPS[3] && PROPS[3].floor) { const [pi3, po3] = io(3, tl), op = smooth(0.6, 0.92, pi3) * (1 - smooth(0.06, 0.34, po3)); PROPS[3].floor.material.opacity = op; PROPS[3].floor.visible = op > 0.01; }
 
     badge(dt);
+    liquid(dt, g);
     // particles
     let tr = -1, P = 0;
     if (g.type === 'hold' && g.s === 0) { tr = 0; P = 0; }

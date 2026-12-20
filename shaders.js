@@ -42,6 +42,10 @@ uniform vec3 uCol;
 uniform vec3 uEdge;
 uniform float uCrt;
 uniform vec2 uClip;
+uniform sampler2D uLiq;
+uniform vec2 uLiqRes;
+uniform float uLiqOn;
+uniform float uLiqT;
 varying vec2 vUv;
 ${NOISE}
 void main(){
@@ -62,6 +66,25 @@ void main(){
     col = vec3(texture2D(map, cu+vec2(cs, 0.0)).r, texture2D(map, cu).g, texture2D(map, cu-vec2(cs, 0.0)).b);
     col *= 1.0-0.22*crt*step(1.5, mod(gl_FragCoord.y, 3.0));
     col += 0.06*crt*bd;
+  }
+  // liquid cursor reveal: where the pointer has been, the screen shows in outline mode, like Figma's wireframe view.
+  // The trail is a soft blob field; a threshold with a little noise turns it into a liquid edge.
+  if(uLiqOn > 0.0 && uSolid < 0.5){
+    vec2 q = gl_FragCoord.xy/uLiqRes;
+    float f = texture2D(uLiq, vec2(q.x, q.y)).r;
+    f += (vnoise(gl_FragCoord.xy*0.035+uLiqT*0.8)-0.5)*0.16;
+    float m = smoothstep(0.42, 0.47, f)*uLiqOn;
+    if(m > 0.0){
+      vec2 tx = vec2(0.0011, 0.0011*uSize.x/uSize.y);
+      float l0 = dot(texture2D(map, vUv).rgb, vec3(0.299, 0.587, 0.114));
+      float lx = dot(texture2D(map, vUv+vec2(tx.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+      float ly = dot(texture2D(map, vUv+vec2(0.0, tx.y)).rgb, vec3(0.299, 0.587, 0.114));
+      float e = smoothstep(0.04, 0.16, abs(lx-l0)+abs(ly-l0));
+      vec3 wire = mix(vec3(0.075, 0.08, 0.1), vec3(0.15, 0.6, 1.0), e);
+      float rim = smoothstep(0.42, 0.45, f)*(1.0-smoothstep(0.45, 0.5, f));
+      col = mix(col, wire, m);
+      col = mix(col, vec3(0.55, 0.8, 1.0), rim*0.8*uLiqOn);
+    }
   }
   float w = 0.014;
   if((uIn < 1.0 && a < w) || (uOut > 0.0 && b < w)) col = uEdge;
