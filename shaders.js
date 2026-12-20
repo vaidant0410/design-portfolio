@@ -40,6 +40,7 @@ uniform float uPatOut;
 uniform float uSolid;
 uniform vec3 uCol;
 uniform vec3 uEdge;
+uniform float uCrt;
 varying vec2 vUv;
 ${NOISE}
 void main(){
@@ -50,6 +51,15 @@ void main(){
   float b = DA(vUv, uSeed, uPatOut)-uOut;
   if(a < 0.0 || b < 0.0) discard;
   vec3 col = uSolid > 0.5 ? uCol : texture2D(map, vUv).rgb;
+  // CRT power-on: while the screen arrives its rows come in with the colour channels split and a scan band rolling down
+  float crt = uCrt*(1.0-smoothstep(0.8, 1.0, uIn));
+  if(crt > 0.0 && uSolid < 0.5){
+    float bd = exp(-pow((vUv.y-1.0+fract(uIn*2.6))*14.0, 2.0));
+    vec2 cu = vUv+vec2(0.012*bd*crt, 0.0); float cs = 0.0045*crt;
+    col = vec3(texture2D(map, cu+vec2(cs, 0.0)).r, texture2D(map, cu).g, texture2D(map, cu-vec2(cs, 0.0)).b);
+    col *= 1.0-0.22*crt*step(1.5, mod(gl_FragCoord.y, 3.0));
+    col += 0.06*crt*bd;
+  }
   float w = 0.014;
   if((uIn < 1.0 && a < w) || (uOut > 0.0 && b < w)) col = uEdge;
   gl_FragColor = vec4(col, 1.0);
@@ -96,10 +106,20 @@ uniform vec3 uShapeCol;
 uniform float uShapeMix;
 uniform vec3 uMouse;
 uniform float uMouseR;
+uniform float uLens;
+uniform float uAsp;
+uniform float uHeat;
 varying vec3 vCol;
 ${NOISE}
 vec3 cubic(vec3 a, vec3 b, vec3 c, vec3 d, float t){ float u = 1.0-t; return a*u*u*u+b*3.0*u*u*t+c*3.0*u*t*t+d*t*t*t; }
 vec3 quad(vec3 a, vec3 b, vec3 c, float t){ return mix(mix(a, b, t), mix(b, c, t), t); }
+// a thermal camera's ramp: cold indigo, magenta, red, orange, hot yellow
+vec3 thermal(float t){
+  vec3 c = mix(vec3(0.02, 0.0, 0.1), vec3(0.32, 0.0, 0.42), smoothstep(0.0, 0.3, t));
+  c = mix(c, vec3(0.86, 0.08, 0.04), smoothstep(0.3, 0.6, t));
+  c = mix(c, vec3(1.0, 0.5, 0.0), smoothstep(0.6, 0.82, t));
+  return mix(c, vec3(1.0, 0.93, 0.55), smoothstep(0.82, 1.0, t));
+}
 void main(){
   vec2 ua = uTxtA > 0.5 ? aUvT : aUvA;
   vec2 ub = uTxtB > 0.5 ? aUvT : aUvB;
@@ -126,6 +146,7 @@ void main(){
   vec3 col = mix(ca, cb, smoothstep(0.35, 0.65, e));
   vec3 pos;
   float sw = sin(e*3.14159);
+  float fly = sw;
   float size = mix(uPtA, uPtB, e)*(1.0+0.5*sw);
   if(uMode < 0.5){
     // flow: a loose arc between the two screens
@@ -161,16 +182,19 @@ void main(){
       vec3 cs = mix(ca, cm, uShapeMix);
       col = mix(ca, cs, smoothstep(0.3, 0.9, e1));
       size = mix(uPtA, uPtM, e1);
+      fly = e1;
     } else if(uP <= P2){
       pos = ps+0.02*vec3(sin(uTime*2.0+aRnd.x*40.0), cos(uTime*1.7+aRnd.y*40.0), 0.0);
       col = mix(ca, cm, uShapeMix);
       size = uPtM;
+      fly = 1.0;
     } else {
       float e2 = clamp((uP-P2)/(tb-P2), 0.0, 1.0); e2 = e2*e2*(3.0-2.0*e2);
       vec3 c2 = mix(ps, pb, 0.5)+(aRnd.zyx-0.5)*uSpread*0.45;
       pos = quad(ps, c2, pb, e2);
       col = mix(mix(ca, cm, uShapeMix), cb, smoothstep(0.1, 0.7, e2));
       size = mix(uPtM, uPtB, e2);
+      fly = 1.0-e2;
     }
   } else if(uMode < 3.5){
     // rain: fall away below, then rise into the next screen like bubbles
@@ -186,11 +210,20 @@ void main(){
     pos = cubic(pa, p1, p2, pb, e);
   }
   if(still > 0.5 && uMouseR > 0.0){ vec3 dm = pos-uMouse; dm.z = 0.0; float L = length(dm); float f = 1.0-smoothstep(0.0, uMouseR, L); pos += (dm/max(L, 1e-3))*f*f*uMouseR*0.55+vec3(0.0, 0.0, f*0.5); }
+  if(still > 0.5 && uHeat > 0.0 && uMouseR > 0.05){ vec3 dh = pos-uMouse; dh.z = 0.0; float fh = 1.0-smoothstep(0.0, uMouseR*1.8, length(dh)); col = mix(col, thermal(fh), uHeat*smoothstep(0.0, 0.3, fh)); }
   pos += still*uStill*vec3(sin(uTime*1.3+aRnd.x*40.0), cos(uTime*1.1+aRnd.y*40.0), sin(uTime*0.9+aRnd.z*40.0));
   vCol = col;
   vec4 mv = viewMatrix*vec4(pos, 1.0);
   gl_Position = projectionMatrix*mv;
   gl_PointSize = clamp(size*uScreenK/max(-mv.z, 0.05), 1.0, uMaxPt);
+  // fisheye: points in flight are seen through a wide lens, the middle swells and the edges bow. Points at rest are untouched.
+  if(uLens > 0.0 && fly > 0.0 && gl_Position.w > 0.0){
+    float kl = uLens*fly;
+    float rl = length(gl_Position.xy/gl_Position.w*vec2(uAsp, 1.0))/min(uAsp, 1.0);
+    float lg = (1.0+kl)/(1.0+kl*rl);
+    gl_Position.xy *= lg;
+    gl_PointSize = clamp(gl_PointSize*lg/sqrt(1.0+kl*rl), 1.0, uMaxPt);
+  }
 }
 `;
 
@@ -245,6 +278,52 @@ export const wireFrag = /* glsl */`
 uniform vec3 uCol;
 void main(){
   gl_FragColor = vec4(uCol, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+
+// an engraved globe for the DSP set: tone is drawn only by the width of the lines, like a banknote engraving
+export const engVert = /* glsl */`
+varying vec2 vUv;
+void main(){
+  vUv = uv;
+  gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);
+}
+`;
+
+export const engFrag = /* glsl */`
+uniform vec3 uCol;
+uniform float uTime;
+uniform float uA;
+uniform float uLines;
+varying vec2 vUv;
+${NOISE}
+float tri(vec3 p){ return (vnoise(p.xy*2.3+1.7)+vnoise(p.yz*2.3+5.1)+vnoise(p.zx*2.3+9.3))/3.0; }
+void main(){
+  vec2 q = vUv*2.0-1.0; float r = length(q);
+  if(r > 1.0) discard;
+  vec3 n = vec3(q, sqrt(max(0.0, 1.0-r*r)));
+  // a tilted globe that turns slowly
+  float ca = cos(0.41), sa = sin(0.41), ang = uTime*0.05, cb = cos(ang), sb = sin(ang);
+  vec3 m = vec3(n.x*ca-n.y*sa, n.x*sa+n.y*ca, n.z);
+  m = vec3(m.x*cb+m.z*sb, m.y, -m.x*sb+m.z*cb);
+  float lit = clamp(dot(n, normalize(vec3(-0.62, 0.5, 0.6))), 0.0, 1.0);
+  float land = smoothstep(0.47, 0.55, tri(m*1.3));
+  float tone = lit*(0.4+0.6*land);
+  // lines of latitude; each one is as wide as the tone under it
+  float v = asin(clamp(m.y, -1.0, 1.0))*uLines/3.14159;
+  float d = abs(fract(v+0.5)-0.5);
+  float w = 0.46*tone;
+  float aa = fwidth(v)*0.75;
+  float ink = 1.0-smoothstep(w-aa, w+aa, d);
+  ink = mix(ink, 2.0*w, smoothstep(0.25, 0.5, aa));
+  // the outline of the globe, one engraved line
+  float fr = fwidth(r);
+  ink = max(ink, 0.55*(1.0-smoothstep(0.0, fr*1.5, abs(r-0.993))));
+  float a = ink*uA;
+  if(a < 0.004) discard;
+  gl_FragColor = vec4(uCol, a);
   #include <colorspace_fragment>
 }
 `;

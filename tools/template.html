@@ -21,7 +21,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{background:#000;scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:rgb(255 255 255 / .25) transparent}
+html{background:#000;scrollbar-width:thin;scrollbar-color:rgb(255 255 255 / .25) transparent}
 html.lbo,html.reader{overflow:hidden}
 body{margin:0;color:var(--fg);font:400 16px/1.5 var(--f);font-stretch:100%;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:inherit}
@@ -29,8 +29,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 :focus-visible{outline:2px solid oklch(85% 0.12 200);outline-offset:3px;border-radius:4px}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #track{position:relative;width:1px}
-.snap{position:absolute;left:0;height:2px;width:1px;scroll-snap-align:start}
-#gl{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;display:block;touch-action:pan-y}
+.thumbs{touch-action:pan-x}
+html.moved #intro .cue{visibility:hidden}
+#gl{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;display:block;touch-action:none}
 @supports (height:100lvh){#gl{bottom:auto;height:100lvh}}
 #grain{position:fixed;inset:-60px;pointer-events:none;z-index:2;opacity:.04;background-size:180px 180px;animation:grain 1s steps(5) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-23px,14px)}40%{transform:translate(17px,-31px)}60%{transform:translate(-9px,27px)}80%{transform:translate(29px,8px)}100%{transform:translate(0,0)}}
@@ -165,6 +166,55 @@ html.act4 .cap[data-s="4"] .thumbs{clip-path:inset(0 0 100% 0)}
 #cmt.small .bub{scale:0;transition-delay:0s}
 #cmt.small .pin{scale:.7}
 html.lbo #sel,html.lbo #cur,html.lbo #mq,html.lbo #heart,html.lbo #chip,html.lbo #pen,html.lbo #cmt{visibility:hidden}
+/* design notes you can switch on: the layout grid (G), spacing redlines on the panels, live type and contrast specs */
+:root{--gm:clamp(18px,3.2vw,56px);--gg:24px;--gn:12}
+/* captions sit on the grid: four columns wide (three on very wide screens), body paragraphs spaced half a line so they stay on the baseline */
+.cap{width:calc((100% - 2 * var(--gm) - 11 * var(--gg)) / 3 + 3 * var(--gg))}
+@media (min-width:1800px){.cap{width:calc((100% - 2 * var(--gm) - 11 * var(--gg)) / 4 + 2 * var(--gg))}}
+.tx p{margin-bottom:.75em}
+#grid{position:fixed;inset:0;z-index:2;pointer-events:none;display:grid;grid-template-columns:repeat(var(--gn),1fr);column-gap:var(--gg);padding:0 var(--gm);visibility:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .5s var(--ease),visibility 0s .5s}
+#grid i{background:oklch(63% 0.22 25 / .08);border-inline:1px solid oklch(63% 0.22 25 / .16)}
+#grid::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom in oklch,transparent calc(var(--bl,12px) - 1px),oklch(66% 0.17 245 / .22) 0) 0 var(--bo,0px) / 100% var(--bl,12px)}
+#grid b{position:absolute;visibility:hidden;white-space:nowrap}
+html.grid #grid{visibility:visible;clip-path:inset(0);transition-delay:0s}
+#gridk{position:fixed;z-index:3;top:calc(var(--bar) + 10px);left:var(--gm);margin:0;padding:5px 8px;background:var(--s1);border:1px solid var(--line);border-radius:8px;font:500 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);pointer-events:none;visibility:hidden}
+html.grid #gridk{visibility:visible}
+html.lbo #grid,html.lbo #gridk,html.reader #grid,html.reader #gridk{visibility:hidden}
+.gridb{display:flex;align-items:center;gap:6px;margin:0 6px 0 auto;font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-stretch:85%;color:var(--fg2)}
+.gridb svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.3}
+.gridb svg path+path{fill:transparent;stroke:none;transition:fill .25s}
+.gridb:hover,.gridb[aria-pressed="true"]{color:var(--fg)}
+.gridb[aria-pressed="true"] svg path+path{fill:oklch(63% 0.22 25 / .55)}
+/* spacing redlines on the Layers panel, measured from the live CSS */
+.pnl{position:relative}
+.rd{position:absolute;background:oklch(63% 0.22 33);pointer-events:none;scale:1 0;transform-origin:0 0;transition:scale .35s var(--ease)}
+.rd.h{scale:0 1}
+.rd i,.rdr{position:absolute;font:600 10px/1 var(--f);font-style:normal;color:#fff;background:oklch(63% 0.22 33);padding:2px 4px;border-radius:3px;white-space:nowrap}
+.rd.v i{left:4px;top:50%;translate:0 -50%}
+.rd.h i{left:50%;top:4px;translate:-50% 0}
+.rda{position:absolute;left:-1px;top:-1px;border:1.5px dashed oklch(63% 0.22 33 / .9);border-right:0;border-bottom:0;pointer-events:none;scale:0;transform-origin:0 0;transition:scale .35s var(--ease)}
+.rdr{top:-8px;right:10px;scale:0;transform-origin:100% 50%;transition:scale .35s var(--ease);pointer-events:none}
+.pnl:hover .rd,.pnl:focus-within .rd,html.grid .rd,.pnl:hover .rda,.pnl:focus-within .rda,html.grid .rda,.pnl:hover .rdr,.pnl:focus-within .rdr,html.grid .rdr{scale:1}
+/* contrast of the caption text on the sky behind it, worked out on the page */
+.wc{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:6px 6px 0;border-top:1px solid var(--line);font-size:12px;color:var(--fg3)}
+.wc code{font:500 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2)}
+.wc b{font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:2px 5px;border-radius:4px;color:oklch(86% 0.12 155);background:oklch(70% 0.15 155 / .16);border:1px solid oklch(70% 0.15 155 / .3)}
+.wc b:empty{display:none}
+.wc b.lo{color:oklch(85% 0.12 70);background:oklch(75% 0.14 70 / .16);border-color:oklch(75% 0.14 70 / .3)}
+.cs .lbl+.wc{margin-top:0;padding-top:0;border-top:0}
+/* the type specs in the notes, as an Inspect panel lists them */
+.ins{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline}
+.ins .tA,.ins .tB{margin:0}
+.ins code{font:500 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);white-space:nowrap}
+@media (max-width:699px),(max-aspect-ratio:9/10){
+  :root{--gg:16px;--gn:4}
+  #grid i:nth-child(n+5){display:none}
+  #gridk{display:none}
+  .cap{width:auto}
+  .gridb{margin-right:0}
+}
+@media (max-width:379px){.gridb{font-size:0;gap:0}}
+@media (prefers-reduced-motion:reduce){#grid,.rd,.rda,.rdr,.gridb svg path+path{transition:none!important}}
 
 /* end credits: the contact card shown as a specced component, with notes on how the page is built */
 #end{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barb) + 4dvh);width:min(900px,92vw);pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
@@ -313,7 +363,7 @@ html.nogl{scroll-snap-type:none}
   <h1 class="sr">Vaidant Tyagi, designer</h1>
   <p class="l1"><span class="m"><span>I design for ACM&#8209;VIT, mostly for events: the sign-up site and the Instagram posts around it.</span></span></p>
   <p class="l2"><span class="m"><span>I study computer science at VIT Vellore and I&#8217;m in the 3D area of ACM&#8209;VIT&#8217;s design team. I&#8217;m looking for a design or product internship.</span></span></p>
-  <p class="cue" aria-hidden="true"><span class="ld">Loading the screens</span><span class="go">Scroll to play</span><span class="ph">Swipe up to play</span></p>
+  <p class="cue" aria-hidden="true"><span class="ld">Loading the screens</span><span class="go">Scroll or swipe</span><span class="ph">Swipe up</span></p>
 </div>
 <div id="sel" aria-hidden="true"><span class="bx"></span><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i><span class="fn"></span></div>
 <div id="cur" aria-hidden="true" data-icon="arrow">
@@ -346,7 +396,7 @@ html.nogl{scroll-snap-type:none}
     <div class="notes">
       <p class="lbl">How this page is built</p>
       <dl>
-        <div><dt>Type</dt><dd><span class="tA">Aa</span><span class="tB">Aa</span> Archivo: 400 for reading, 850 condensed for titles</dd></div>
+        <div><dt>Type</dt><dd class="ins"><span class="tB">Aa</span><span data-ts="hf">Archivo 850, 66% wide</span><code data-ts="hm">78/70, &#8722;0.5%</code><span class="tA">Aa</span><span data-ts="bf">Archivo 400</span><code data-ts="bm">16/24, 0%</code></dd></div>
         <div><dt>Colour</dt><dd><span class="tok" style="background:oklch(96.5% 0.004 280)"></span><span class="tok" style="background:oklch(24% 0.01 280)"></span><span class="tok" style="background:oklch(66% 0.17 245)"></span><span class="tok" style="background:#ff5c8a"></span> Tokens in OKLCH, so equal lightness looks equal</dd></div>
         <div><dt>Access</dt><dd>Arrow keys step through it, reduced motion is respected, and there&#8217;s a <a href="#txt">text version</a></dd></div>
       </dl>

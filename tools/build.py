@@ -56,9 +56,11 @@ for i,s in enumerate(scenes):
         extra='<p class="watch"><a href="https://www.instagram.com/reel/DbtSFvFS3mr/" target="_blank" rel="noopener">Watch the teaser</a><a href="https://www.instagram.com/reel/De9rYEhSb7f/" target="_blank" rel="noopener">Watch the wrap-up</a></p>'
     FI='<svg class="fi" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 1.5v13M10.5 1.5v13M1.5 5.5h13M1.5 10.5h13"/></svg>'
     pieces=''.join(f'<li><button type="button" class="pc{" sel" if k==s["key"] else ""}" data-k="{k}">{FI}<span>{esc(works[k]["t"])}</span></button></li>' for k in s['order'])
-    cs=''
+    # contrast of the caption text on the sky, filled in on the page (it depends on where the caption sits)
+    wc='<p class="wc"><span>Text on sky</span><code>&#8211;</code><b></b></p>'
+    cs='<div class="cs"><span class="lbl">Contrast</span>'+wc+'</div>'
     if s['sw']:
-        cs='<div class="cs"><span class="lbl">Colour styles</span><ul>'+''.join(f'<li><span class="swc" style="background:{c}"></span><code>{c.upper()}</code></li>' for c in s['sw'])+'</ul></div>'
+        cs='<div class="cs"><span class="lbl">Colour styles</span><ul>'+''.join(f'<li><span class="swc" style="background:{c}"></span><code>{c.upper()}</code></li>' for c in s['sw'])+'</ul>'+wc+'</div>'
     thumbs='<div class="thumbs" role="group" aria-label="Pieces">'+''.join(f'<button type="button" class="th" data-k="{k}" data-i="{i}" aria-label="{esc(works[k]["t"])}"><img src="i/{k}.webp" alt="" loading="lazy" decoding="async" width="{works[k]["w"]}" height="{works[k]["h2"]}"><i class="pp"></i></button>' for i,k in enumerate(s['order']))+'</div>' if len(s['order'])>1 else ''
     t=esc(s['title'])
     caps+=f'''

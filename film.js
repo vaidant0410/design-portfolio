@@ -75,11 +75,11 @@ function reader() {
 const TRN = [
   { mode: 0, pat: 0 },
   { mode: 1, pat: 2, roll: 0.55 },
-  { mode: 3, pat: 3, cam: 'dip' },
+  { mode: 3, pat: 3, cam: 'dip', crt: true },
   { mode: 2, pat: 1, shape: 'board', cam: 'plateau' },
   { mode: 2, pat: 4, shape: 'tangram', cam: 'plateau' },
   { mode: 2, pat: 3, shape: 'phone', cam: 'plateau' },
-  { mode: 2, pat: 2, tunnel: true, cam: 'tunnel' },
+  { mode: 2, pat: 2, tunnel: true, cam: 'tunnel', lens: 0.55 },
   { mode: 2, pat: 0, shape: 'type', cam: 'plateau' },
   { mode: 4, pat: 0, cam: 'pullback' },
 ];
@@ -335,7 +335,7 @@ function main() {
     const n = CNT(34), geo = new THREE.ExtrudeGeometry(heartShape(0.28), { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
     const im = new THREE.InstancedMesh(geo, std('#ed4956', { roughness: 0.45 }), n); const F = field(n, 3, [-13, 13, -8, 8, -15, -4]);
     G[1].add(im);
-    PROPS[1] = { g: im, upd(t) { F.forEach((f, i) => { let y = f.y + t * 0.45 * f.v; y = ((y + 8) % 16 + 16) % 16 - 8; dummy.position.set(f.x + 0.4 * Math.sin(t * 0.6 + f.a * 9), y, f.z); dummy.rotation.set(0, Math.sin(t * 0.5 + f.b * 6) * 0.6, Math.sin(t * 0.4 + f.c * 6) * 0.2); dummy.scale.setScalar(0.7 + f.v * 0.6); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.instanceMatrix.needsUpdate = true; } };
+    PROPS[1] = { g: im, upd(t) { F.forEach((f, i) => { let y = f.y + t * 0.45 * f.v; y = ((y + 8) % 16 + 16) % 16 - 8; dummy.position.set(f.x + 0.4 * Math.sin(t * 0.6 + f.a * 9), y, f.z); dummy.rotation.set(0, Math.sin(t * 0.5 + f.b * 6) * 0.6, Math.sin(t * 0.4 + f.c * 6) * 0.2); dummy.scale.setScalar((0.7 + f.v * 0.6) * Math.max(0.001, smooth(-8, -6.8, y) * (1 - smooth(6.8, 8, y)))); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.instanceMatrix.needsUpdate = true; } };
   }
   // Code2Create: petals falling and paper lanterns
   {
@@ -356,7 +356,7 @@ function main() {
     const grp = new THREE.Group(); grp.add(im, lan); G[2].add(grp);
     PROPS[2] = { g: grp, gust: -99, upd(t) {
       const gw = t > this.gust ? Math.exp(-(t - this.gust) * 0.9) * Math.min(1, (t - this.gust) * 4) : 0;
-      F.forEach((f, i) => { let y = f.y - t * 0.55 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + Math.sin(t * 0.5 + f.a * 10) * 0.8 + gw * (5 + 4 * f.b), y + gw * 1.5 * (f.c - 0.3), f.z); dummy.rotation.set(t * 0.7 * f.b + f.a * 6, t * 0.5 * f.c + f.b * 6, Math.sin(t * 0.8 + f.c * 6)); dummy.scale.setScalar(0.32 + 0.22 * f.v); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
+      F.forEach((f, i) => { let y = f.y - t * 0.55 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + Math.sin(t * 0.5 + f.a * 10) * 0.8 + gw * (5 + 4 * f.b), y + gw * 1.5 * (f.c - 0.3), f.z); dummy.rotation.set(t * 0.7 * f.b + f.a * 6, t * 0.5 * f.c + f.b * 6, Math.sin(t * 0.8 + f.c * 6)); dummy.scale.setScalar((0.32 + 0.22 * f.v) * Math.max(0.001, smooth(-9, -7.8, y) * (1 - smooth(7.8, 9, y)))); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
       im.instanceMatrix.needsUpdate = true;
       L.forEach(g => { const ph = g.userData.ph; g.position.y = g.userData.y + 0.14 * Math.sin(t * 0.45 + ph); g.rotation.z = 0.05 * Math.sin(t * 0.38 + ph); g.rotation.y = t * 0.15 + ph; });
     } };
@@ -376,7 +376,7 @@ function main() {
     const sand = new THREE.Mesh(sg, std('#c9c2b2', { roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -6, -14);
     const grp = new THREE.Group(); grp.add(bub, fish, sand); G[3].add(grp);
     PROPS[3] = { g: grp, floor: sand, upd(t) {
-      F.forEach((f, i) => { let y = f.y + t * 0.7 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + 0.3 * Math.sin(t * 1.3 + f.a * 9), y, f.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(0.04 + 0.13 * f.b); dummy.updateMatrix(); bub.setMatrixAt(i, dummy.matrix); });
+      F.forEach((f, i) => { let y = f.y + t * 0.7 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + 0.3 * Math.sin(t * 1.3 + f.a * 9), y, f.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar((0.04 + 0.13 * f.b) * Math.max(0.001, smooth(-9, -7.8, y) * (1 - smooth(7.8, 9, y)))); dummy.updateMatrix(); bub.setMatrixAt(i, dummy.matrix); });
       bub.instanceMatrix.needsUpdate = true;
       // each fish faces the way it swims: along the tangent of its loop
       FF.forEach((f, i) => { const a = f.a + t * f.w; dummy.position.set(Math.cos(a) * f.R, f.y + 0.35 * Math.sin(t * 0.8 + i), -10 + Math.sin(a) * f.R * 0.35); const vx = -Math.sin(a), vz = Math.cos(a) * 0.35; dummy.rotation.set(0, Math.atan2(-vz, vx), 0.08 * Math.sin(t * 3 + i)); dummy.scale.setScalar(f.s); dummy.updateMatrix(); fish.setMatrixAt(i, dummy.matrix); });
@@ -420,18 +420,71 @@ function main() {
     const P7 = [[[0, 4], [4, 4], [2, 2]], [[0, 0], [0, 4], [2, 2]], [[4, 0], [4, 2], [2, 0]], [[0, 0], [2, 0], [1, 1]], [[1, 1], [2, 0], [3, 1], [2, 2]], [[2, 2], [3, 1], [3, 3]], [[3, 1], [4, 2], [4, 4], [3, 3]]];
     const cols = ['#FF793E', '#F0A3C2', '#FFD82E', '#5AA635', '#ffb08a', '#f7d1e1', '#e05a2a'];
     const grp = new THREE.Group(); const tq = rng(31); const pieces = [];
+    // soft, rounded pieces: each outline is pulled in by the bevel plus a hairline gap, its corners
+    // are filleted, and the normals are smoothed across the bevel so the edges catch light like
+    // moulded plastic instead of showing facets
+    const DEP = 0.3, BS = 0.06, BT = 0.07, GAP = 0.03, FIL = 0.11;
+    const exOpt = { depth: DEP, bevelEnabled: true, bevelThickness: BT, bevelSize: BS, bevelSegments: LITE ? 3 : 5, curveSegments: LITE ? 5 : 8 };
+    function inset(poly, d) {
+      const n = poly.length; let ar = 0; for (let j = 0; j < n; j++) { const [x0, y0] = poly[j], [x1, y1] = poly[(j + 1) % n]; ar += x0 * y1 - x1 * y0; }
+      const sg = ar > 0 ? 1 : -1;
+      const nrm = poly.map((p, j) => { const q = poly[(j + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); return [-dy / l * sg, dx / l * sg]; });
+      return poly.map((p, j) => { const na = nrm[(j + n - 1) % n], nb = nrm[j], s = d / (1 + na[0] * nb[0] + na[1] * nb[1]); return [p[0] + (na[0] + nb[0]) * s, p[1] + (na[1] + nb[1]) * s]; });
+    }
+    function rounded(poly) {
+      const n = poly.length, sh = new THREE.Shape();
+      const cut = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), t = Math.min(r, l * 0.3) / l; return [a[0] + dx * t, a[1] + dy * t]; };
+      poly.forEach((v, j) => {
+        const pv = poly[(j + n - 1) % n], nx = poly[(j + 1) % n], a = cut(v, pv, FIL), b = cut(v, nx, FIL);
+        if (j === 0) sh.moveTo(a[0], a[1]); else sh.lineTo(a[0], a[1]);
+        sh.quadraticCurveTo(v[0], v[1], b[0], b[1]);
+      });
+      sh.closePath(); return sh;
+    }
+    // smooth normals across shallow creases (bevel and fillet steps); the flat faces stay flat
+    function creaseNormals(geo, ang) {
+      const P = geo.attributes.position.array, nf = (P.length / 9) | 0, FN = new Float32Array(nf * 3), cap = new Uint8Array(nf), map = new Map(), c = Math.cos(ang);
+      const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), key = o => Math.round(P[o] * 1e4) + ',' + Math.round(P[o + 1] * 1e4) + ',' + Math.round(P[o + 2] * 1e4);
+      for (let f = 0; f < nf; f++) {
+        const o = f * 9; A.fromArray(P, o); B.fromArray(P, o + 3).sub(A); D.fromArray(P, o + 6).sub(A); B.cross(D); const l = B.length() || 1; B.divideScalar(l);
+        FN[f * 3] = B.x; FN[f * 3 + 1] = B.y; FN[f * 3 + 2] = B.z; cap[f] = Math.abs(B.z) > 0.999 ? 1 : 0;
+        for (let v = 0; v < 3; v++) { const k = key(o + v * 3); let L = map.get(k); if (!L) map.set(k, L = []); L.push(f); }
+      }
+      const N = new Float32Array(P.length);
+      for (let f = 0; f < nf; f++) for (let v = 0; v < 3; v++) {
+        const o = f * 9 + v * 3; let x = 0, y = 0, z = 0;
+        if (cap[f]) { x = FN[f * 3]; y = FN[f * 3 + 1]; z = FN[f * 3 + 2]; }
+        else for (const g of map.get(key(o))) { const d = FN[f * 3] * FN[g * 3] + FN[f * 3 + 1] * FN[g * 3 + 1] + FN[f * 3 + 2] * FN[g * 3 + 2]; if (d > c) { x += FN[g * 3]; y += FN[g * 3 + 1]; z += FN[g * 3 + 2]; } }
+        const l = Math.hypot(x, y, z) || 1; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l;
+      }
+      geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    }
     P7.forEach((poly, i) => {
       const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
-      const sh = new THREE.Shape(); poly.forEach(([x, y], j) => { (j ? sh.lineTo : sh.moveTo).call(sh, x - cx, y - cy); });
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }), std(cols[i], { roughness: 0.55 }));
+      const geo = new THREE.ExtrudeGeometry(rounded(inset(poly.map(([x, y]) => [x - cx, y - cy]), BS + GAP)), exOpt);
+      geo.translate(0, 0, -DEP / 2); creaseNormals(geo, THREE.MathUtils.degToRad(70));
+      const m = new THREE.Mesh(geo, std(cols[i], { roughness: 0.42 }));
       m.userData = { home: new THREE.Vector3(cx - 2, cy - 2, 0), from: new THREE.Vector3((tq() - 0.5) * 22, (tq() - 0.5) * 12, (tq() - 0.5) * 6), rf: new THREE.Euler((tq() - 0.5) * 4, (tq() - 0.5) * 4, (tq() - 0.5) * 6) };
       pieces.push(m); grp.add(m);
     });
     grp.position.set(0, 0.4, -9); grp.rotation.z = Math.PI / 4; grp.scale.setScalar(2.3);
     G[5].add(grp);
-    PROPS[5] = { g: grp, tangram: true, upd(t, h, pin) {
-      const a = RM.matches ? 1 : smooth(0.15, 1, pin * 0.55 + h * 0.6);
-      pieces.forEach((m, i) => { const u = m.userData; const k = smooth(i * 0.06, 0.58 + i * 0.06, a); m.position.lerpVectors(u.from, u.home, k); m.position.z += Math.sin(t * 0.6 + i) * 0.25 * (1 - k); m.rotation.set(u.rf.x * (1 - k), u.rf.y * (1 - k) + 0.12 * Math.sin(t * 0.3), u.rf.z * (1 - k)); });
+    PROPS[5] = { g: grp, tangram: true, a: 0, v: 0, lt: -9, upd(t, h, pin) {
+      const aT = RM.matches ? 1 : smooth(0.15, 1, pin * 0.55 + h * 0.6);
+      // follow the scroll target with a critically damped spring on real time, so the pieces glide
+      // between wheel notches instead of stepping with them
+      const dt = t - this.lt; this.lt = t;
+      if (RM.matches || !(dt > 0) || dt > 0.25) { this.a = aT; this.v = 0; }
+      else { const w = 6.5, x = this.a - aT, e = Math.exp(-w * dt), s = (this.v + w * x) * dt; this.v = (this.v - w * s) * e; this.a = aT + (x + s) * e; }
+      const a = clamp(this.a), sw = RM.matches ? 0 : 1;
+      grp.rotation.x = 0.07 * Math.sin(t * 0.21) * sw; grp.rotation.y = 0.1 * Math.sin(t * 0.17 + 1) * sw;
+      pieces.forEach((m, i) => {
+        const u = m.userData, k = smooth(i * 0.06, 0.58 + i * 0.06, a), f = 1 - k;
+        m.position.lerpVectors(u.from, u.home, k);
+        // a shallow arc toward the camera on the way in, then a slow breath once the square is made
+        m.position.z += Math.sin(Math.PI * k) * 0.7 + Math.sin(t * 0.6 + i) * 0.25 * f + 0.045 * Math.sin(t * 0.8 + i * 1.7) * sw;
+        m.rotation.set(u.rf.x * f + 0.025 * Math.sin(t * 0.5 + i) * sw, u.rf.y * f + 0.025 * Math.sin(t * 0.43 + i * 2.1) * sw, u.rf.z * f);
+      });
     } };
   }
   // ACM Connect: a stone wall with the app's engravings pressed into it
@@ -442,14 +495,15 @@ function main() {
     G[6].add(wall);
     PROPS[6] = { g: wall, upd() {} };
   }
-  // DSP: the wire mesh floor and back wall
+  // DSP: the wire mesh floor, and an engraved globe rising behind it (the session was online, for anyone anywhere)
   {
     const seg = LITE ? 30 : 48; const wu = { uTime: { value: 0 }, uCol: { value: new THREE.Color('#6f8197') }, uPulse: { value: new THREE.Vector3(0, 0, -99) } };
     const wm = new THREE.ShaderMaterial({ vertexShader: SH.wireVert, fragmentShader: SH.wireFrag, uniforms: wu, wireframe: true });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60, seg, seg), wm); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -6, -16);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40, seg, Math.round(seg / 2)), new THREE.ShaderMaterial({ vertexShader: SH.wireVert, fragmentShader: SH.wireFrag, uniforms: { uTime: wu.uTime, uCol: wu.uCol, uPulse: { value: new THREE.Vector3(0, 0, -99) } }, wireframe: true })); back.position.set(0, 8, -40);
-    const grp = new THREE.Group(); grp.add(floor, back); G[7].add(grp);
-    PROPS[7] = { g: grp, floor, wu, upd(t) { wu.uTime.value = t; } };
+    const globe = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ vertexShader: SH.engVert, fragmentShader: SH.engFrag, uniforms: { uTime: wu.uTime, uCol: { value: new THREE.Color('#CECFCF') }, uA: { value: 0.5 }, uLines: { value: 64 } }, transparent: true, depthWrite: false }));
+    globe.position.set(0, 8, -40); globe.scale.setScalar(26);
+    const grp = new THREE.Group(); grp.add(floor, globe); G[7].add(grp);
+    PROPS[7] = { g: grp, floor, globe, wu, upd(t) { wu.uTime.value = t; } };
   }
   // LOGS: article pages drifting up behind the e-reader
   {
@@ -459,7 +513,118 @@ function main() {
     const t0 = new THREE.CanvasTexture(c); t0.colorSpace = THREE.SRGBColorSpace;
     const n = CNT(44), im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.85, 1.1), std('#ffffff', { map: t0, side: THREE.DoubleSide, roughness: 0.9 }), n);
     const F = field(n, 41, [-14, 14, -9, 9, -15, -4]); G[8].add(im);
-    PROPS[8] = { g: im, flip: -99, upd(t) { const fw = t > this.flip ? Math.exp(-(t - this.flip) * 0.8) * Math.min(1, (t - this.flip) * 3) : 0; F.forEach((f, i) => { let y = f.y + t * 0.3 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + Math.sin(t * 0.3 + f.a * 9) * 0.6, y + fw * 2.5 * f.v, f.z); dummy.rotation.set(Math.sin(t * 0.4 + f.b * 6) * 0.5 + fw * 7 * f.c, t * 0.2 * (f.c - 0.5) + f.a * 6 + fw * 5 * f.b, Math.sin(t * 0.3 + f.c * 6) * 0.4); dummy.scale.setScalar(0.9 + f.v * 0.6); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.instanceMatrix.needsUpdate = true; } };
+    PROPS[8] = { g: im, flip: -99, upd(t) { const fw = t > this.flip ? Math.exp(-(t - this.flip) * 0.8) * Math.min(1, (t - this.flip) * 3) : 0; F.forEach((f, i) => { let y = f.y + t * 0.3 * f.v; y = ((y + 9) % 18 + 18) % 18 - 9; dummy.position.set(f.x + Math.sin(t * 0.3 + f.a * 9) * 0.6, y + fw * 2.5 * f.v, f.z); dummy.rotation.set(Math.sin(t * 0.4 + f.b * 6) * 0.5 + fw * 7 * f.c, t * 0.2 * (f.c - 0.5) + f.a * 6 + fw * 5 * f.b, Math.sin(t * 0.3 + f.c * 6) * 0.4); dummy.scale.setScalar((0.9 + f.v * 0.6) * Math.max(0.001, smooth(-9, -7.8, y) * (1 - smooth(7.8, 9, y)))); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.instanceMatrix.needsUpdate = true; } };
+  }
+
+  // ---------- print techniques from the reel, each used once where it means something ----------
+  // emboss (end card), engraving (DSP globe, above), CRT (z0d1ak's screens power on), fisheye (the tunnel), thermal (the end card under the pointer)
+  PU.uLens = { value: 0 }; PU.uAsp = { value: 1 }; PU.uHeat = { value: 0 };
+  const CRTPL = [];
+  PL.forEach(pl => { const on = TRN[pl.s - 1] && TRN[pl.s - 1].crt ? 1 : 0; pl.u.uCrt = { value: on }; pl.um.uCrt = { value: 0 }; if (on) CRTPL.push(pl); });
+  // the end card: his name letterpressed into a sheet of dark card stock. The letters and a plate mark round the portrait
+  // are pressed in (a height map turned into a normal map) and lit from the upper left, so the relief reads. The points are the ink.
+  const EMB = { mesh: null, src: null, w: 0, h: 0, timer: 0, x: 0, y: 0, z: 0 };
+  const okCol = (L, a, b) => new THREE.Color().setRGB(...ok2lin([L, a, b]));
+  const embMat = [std(okCol(0.42, 0.002, -0.012), { roughness: 0.9 }), std(okCol(0.58, 0.002, -0.01), { roughness: 0.95 })];
+  function boxBlur(a, w, h, r) {
+    const t = new Float32Array(a.length), k = 1 / (2 * r + 1);
+    for (let y = 0; y < h; y++) { const o = y * w; let s = a[o] * (r + 1); for (let i = 1; i <= r; i++) s += a[o + Math.min(w - 1, i)]; for (let x = 0; x < w; x++) { t[o + x] = s * k; s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
+    for (let x = 0; x < w; x++) { let s = t[x] * (r + 1); for (let i = 1; i <= r; i++) s += t[Math.min(h - 1, i) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s * k; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+  }
+  function buildEmboss() {
+    EMB.timer = 0;
+    const src = nameCanvas, P = POSE[LAST];
+    if (!src || !name.box || !P || !P.target) return;
+    const SX = 10, SY = 10 * name.aspect, nb = name.box, f = name.face;
+    const bx0 = (nb[0] - 0.5) * SX, bx1 = (nb[2] - 0.5) * SX, by0 = (nb[1] - 0.5) * SY, by1 = (nb[3] - 0.5) * SY;
+    const m = clamp(0.11 * Math.min(bx1 - bx0, by1 - by0), 0.4, 0.9);
+    const pad = f ? (f[2] - f[0]) * SX * 0.05 : 0;
+    // keep the top edge clear of the top bar where the camera rests on the end card
+    const th = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), Hf = 2 * P.d * th * 0.95, bar = ((($('.bar.top') || {}).offsetHeight) || 52) + 16;
+    const lim = P.target.y - C[LAST].y + (P.reg.cy - bar / H) * Hf;
+    const x0 = bx0 - m, x1 = bx1 + m, y0 = by0 - m, y1 = Math.max(by1 + pad + 0.14, Math.min(by1 + m, lim));
+    const sw = x1 - x0, sh = y1 - y0;
+    let TW = LITE ? 1024 : 1600, TH = Math.round(TW * sh / sw);
+    if (TH > 2048) { TW = Math.round(TW * 2048 / TH); TH = 2048; }
+    const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const g = cv.getContext('2d', { willReadFrequently: true });
+    const px = x => (x - x0) / sw * TW, py = y => (y1 - y) / sh * TH;
+    // letters: the name canvas with the portrait masked out
+    g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH);
+    g.drawImage(src, px(-SX / 2), py(SY / 2), TW * SX / sw, TH * SY / sh);
+    const fr = f ? [px((f[0] - 0.5) * SX), py((f[3] - 0.5) * SY), px((f[2] - 0.5) * SX), py((f[1] - 0.5) * SY)] : null;
+    if (fr) g.fillRect(fr[0] - 3, fr[1] - 3, fr[2] - fr[0] + 6, fr[3] - fr[1] + 6);
+    const n = TW * TH, hgt = new Float32Array(n), plate = new Float32Array(n);
+    let d = g.getImageData(0, 0, TW, TH).data;
+    for (let i = 0; i < n; i++) hgt[i] = d[i * 4] / 255;
+    // the plate mark: the portrait plate pressed into the sheet, as in an intaglio print
+    if (fr) {
+      const pp = pad / sw * TW;
+      g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH); g.fillStyle = '#fff';
+      rr(g, fr[0] - pp, fr[1] - pp, fr[2] - fr[0] + 2 * pp, fr[3] - fr[1] + 2 * pp, pp * 0.5); g.fill();
+      d = g.getImageData(0, 0, TW, TH).data;
+      for (let i = 0; i < n; i++) plate[i] = d[i * 4] / 255;
+    }
+    const r1 = Math.max(1, Math.round(TW * 0.0016)), r2 = Math.max(1, Math.round(TW * 0.0022));
+    boxBlur(hgt, TW, TH, r1); boxBlur(hgt, TW, TH, r1);
+    boxBlur(plate, TW, TH, r2); boxBlur(plate, TW, TH, r2);
+    // the tooth of the paper
+    const q = rng(77), grn = new Float32Array(n); for (let i = 0; i < n; i++) grn[i] = q();
+    boxBlur(grn, TW, TH, 1);
+    for (let i = 0; i < n; i++) hgt[i] = -hgt[i] - 0.75 * plate[i] + 0.12 * grn[i];
+    const S = 2.4 * r1, img = g.createImageData(TW, TH), o = img.data;
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+      const i = y * TW + x;
+      const nx = -(hgt[y * TW + Math.min(TW - 1, x + 1)] - hgt[y * TW + Math.max(0, x - 1)]) * 0.5 * S;
+      const ny = -(hgt[Math.max(0, y - 1) * TW + x] - hgt[Math.min(TH - 1, y + 1) * TW + x]) * 0.5 * S;
+      const l = 1 / Math.hypot(nx, ny, 1);
+      o[i * 4] = (nx * l * 0.5 + 0.5) * 255; o[i * 4 + 1] = (ny * l * 0.5 + 0.5) * 255; o[i * 4 + 2] = (l * 0.5 + 0.5) * 255; o[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    // the sheet: card stock with a little thickness, so its edge catches the light
+    const R = Math.min(sw, sh) * 0.03, shp = new THREE.Shape(), hw = sw / 2, hh = sh / 2;
+    shp.moveTo(-hw + R, -hh); shp.lineTo(hw - R, -hh); shp.quadraticCurveTo(hw, -hh, hw, -hh + R); shp.lineTo(hw, hh - R); shp.quadraticCurveTo(hw, hh, hw - R, hh);
+    shp.lineTo(-hw + R, hh); shp.quadraticCurveTo(-hw, hh, -hw, hh - R); shp.lineTo(-hw, -hh + R); shp.quadraticCurveTo(-hw, -hh, -hw + R, -hh);
+    const geo = new THREE.ExtrudeGeometry(shp, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 5 });
+    const pa = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pa.count; i++) uv.setXY(i, pa.getX(i) / sw + 0.5, pa.getY(i) / sh + 0.5);
+    if (EMB.mesh) { G[LAST].remove(EMB.mesh); EMB.mesh.geometry.dispose(); }
+    if (embMat[0].normalMap) embMat[0].normalMap.dispose();
+    embMat[0].normalMap = tex; embMat[0].needsUpdate = true;
+    EMB.mesh = new THREE.Mesh(geo, embMat); EMB.mesh.visible = false;
+    EMB.x = x0 + hw; EMB.y = y0 + hh; EMB.z = -0.2;
+    EMB.mesh.position.set(EMB.x, EMB.y, EMB.z); G[LAST].add(EMB.mesh);
+  }
+  // the engraved globe sits in a free corner of the DSP frame, partly behind the screen
+  const GLB = { key: '' };
+  function placeGlobe() {
+    const P = POSE[7], gm = PROPS[7] && PROPS[7].globe; if (!P || !P.pc || !gm) return;
+    const A = P.pc[0], key = W + 'x' + H + ':' + A.d.toFixed(3); if (key === GLB.key) return; GLB.key = key;
+    const th = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), zb = -40, D = A.target.z - C[7].z + A.d - zb, Hf = 2 * D * th, Wf = Hf * W / H;
+    const [gx, gy, rf] = NARROW ? [0.76, 0.44, 0.15] : [0.27, 0.27, 0.25];
+    gm.position.set((gx - P.reg.cx) * Wf, A.target.y - C[7].y - (gy - P.reg.cy) * Hf, zb);
+    gm.scale.setScalar(2 * rf * Hf);
+    gm.material.uniforms.uA.value = NARROW ? 0.32 : 0.5; gm.material.uniforms.uLines.value = NARROW ? 46 : 64;
+  }
+  function fx(dt, g, p) {
+    PU.uAsp.value = W / H;
+    // fisheye: a wide lens for the middle of the tunnel
+    const X = g.type === 'move' ? TRN[g.from] : null;
+    PU.uLens.value = X && X.lens && !RM.matches ? X.lens * smooth(0.12, 0.42, p) * (1 - smooth(0.62, 0.9, p)) : 0;
+    // CRT: off for reduced motion
+    for (const pl of CRTPL) pl.u.uCrt.value = RM.matches ? 0 : 1;
+    // thermal: on the end card the pointer warms the ink it pushes aside
+    const heat = FINE && !RM.matches && mouse.on && g.type === 'hold' && g.s === LAST ? 1 : 0;
+    PU.uHeat.value += (heat - PU.uHeat.value) * (1 - Math.exp(-dt * 5));
+    if (PU.uHeat.value < 1e-3) PU.uHeat.value = 0;
+    placeGlobe();
+    // the embossed sheet: rebuilt (off the critical path) whenever the name is redrawn or the window changes
+    if (nameCanvas && (nameCanvas !== EMB.src || W !== EMB.w || H !== EMB.h)) { EMB.src = nameCanvas; EMB.w = W; EMB.h = H; clearTimeout(EMB.timer); EMB.timer = setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(buildEmboss, { timeout: 1200 }); else buildEmboss(); }, EMB.mesh ? 250 : 700); }
+    if (EMB.mesh) {
+      const pin = io(LAST, tl)[0]; const k = RM.matches ? 1 : smooth(0.3, 0.95, pin);
+      EMB.mesh.visible = pin > 0.25;
+      EMB.mesh.position.set(EMB.x, EMB.y - (1 - k) * 1.4, EMB.z - (1 - k) * 3.5); EMB.mesh.rotation.x = -(1 - k) * 0.35;
+    }
   }
 
   // ---------- layout: where each screen sits, and where the camera stops ----------
@@ -642,19 +807,65 @@ function main() {
   }
 
   // ---------- scroll ----------
+  // one gesture moves the film one stop: a wheel burst, a swipe or a key glides the timeline to the next stop
+  // at its own pace. The page keeps a real scroll position in step, so the scrollbar still scrubs and a reload can resume.
   const track = $('#track');
   let UNIT = 600, tl = 0, tlT = 0, lastW = 0, lastH = 0;
-  // the middle of piece i's rest inside project s's hold
-  const anchor = s => s === 0 ? 0 : s === LAST ? TOTAL * UNIT : ((HOLD[s].t0 + HOLD[s].t1) / 2) * UNIT;
+  // the stops: the intro, the middle of each project's hold, the end card
+  const stopT = s => s <= 0 ? 0 : s >= LAST ? TOTAL : (HOLD[s].t0 + HOLD[s].t1) / 2;
+  const anchor = s => stopT(s) * UNIT;
   function sizeTrack() {
     UNIT = Math.max(380, H * 0.66);
     track.style.height = `calc(${TOTAL * UNIT}px + 100lvh)`;
-    track.innerHTML = '';
-    const add = y => { const a = document.createElement('div'); a.className = 'snap'; a.style.top = y + 'px'; track.appendChild(a); };
-    add(0); add(TOTAL * UNIT);
-    for (let s = 1; s <= SC.length; s++) add(anchor(s));
   }
-  function goTo(s, instant) { window.scrollTo({ top: anchor(s), behavior: instant || RM.matches ? 'auto' : 'smooth' }); }
+  const NAV = { g: null, sy: 0, ext: false, et: 0 };
+  const DUR = 1.8, KMV = 3.2, RAMP = 0.24;
+  // the glide hurries through the rests and gives each transition most of its time
+  function wMv(u) { let m = 0; for (let s = 1; s <= LAST; s++) { const a = MOVE_IN[s].t0, b = MOVE_IN[s].t1; m = Math.max(m, smooth(a - 0.2, a + 0.2, u) * (1 - smooth(b - 0.2, b + 0.2, u))); } return 1 + (KMV - 1) * m; }
+  function costTable(u0, u1) { const n = 160, c = new Float64Array(n + 1), d = Math.abs(u1 - u0) / n; for (let i = 1; i <= n; i++) c[i] = c[i - 1] + wMv(lerp(u0, u1, (i - 0.5) / n)) * d; return c; }
+  function uAt(g, f) {
+    const c = g.c, n = c.length - 1, want = f * c[n]; let lo = 0, hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] < want) lo = m; else hi = m; }
+    const k = c[hi] > c[lo] ? (want - c[lo]) / (c[hi] - c[lo]) : 0;
+    return lerp(g.u0, g.u1, (lo + clamp(k)) / n);
+  }
+  // soft start and stop, an even pace in the middle
+  function prof(x) {
+    if (x <= 0) return 0; if (x >= 1) return 1; if (x > 0.5) return 1 - prof(1 - x);
+    const a = RAMP, v = 1 / (1 - a);
+    if (x < a) { const r = x / a; return v * a * (r * r * r - r * r * r * r / 2); }
+    return v * (a / 2 + x - a);
+  }
+  let HOP = 0;
+  function syncY() { window.scrollTo(0, Math.round(tl * UNIT)); NAV.sy = window.scrollY; }
+  function navArrive(s) { try { sessionStorage.setItem('film.stop', String(s)); } catch (e) { } }
+  function navRestore() { try { const n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (!n || (n.type !== 'reload' && n.type !== 'back_forward')) return -1; const v = parseInt(sessionStorage.getItem('film.stop'), 10); return v >= 0 && v <= LAST ? v : -1; } catch (e) { return -1; } }
+  function glideTo(s) {
+    s = clamp(s, 0, LAST); const u0 = tl, u1 = stopT(s);
+    if (s > 0) root.classList.add('moved');
+    if (RM.matches || Math.abs(u1 - u0) < 1e-6) { NAV.g = null; tl = tlT = u1; syncY(); navArrive(s); return; }
+    if (!HOP) HOP = costTable(stopT(1), stopT(2))[160];
+    const c = costTable(u0, u1), k = c[c.length - 1] / HOP;
+    const dur = k <= 1 ? DUR * Math.max(0.4, k) : Math.min(3, DUR + 0.36 * (k - 1));
+    NAV.g = { s, u0, u1, c, dur, e: 0, dir: Math.sign(u1 - u0) };
+  }
+  function goTo(s, instant) { if (instant) { NAV.g = null; tl = tlT = stopT(s); syncY(); } else glideTo(s); }
+  // runs every frame: plays a glide, or follows the page when someone drags the scrollbar
+  function navTick(dt) {
+    const y = window.scrollY, g = NAV.g;
+    if (g && Math.abs(y - NAV.sy) > 6) NAV.g = null;
+    else if (g) {
+      g.e += dt; const x = clamp(g.e / g.dur);
+      tl = tlT = x >= 1 ? g.u1 : uAt(g, prof(x)); syncY();
+      if (x >= 1) { NAV.g = null; navArrive(g.s); }
+      return;
+    }
+    if (y !== NAV.sy) { NAV.sy = y; NAV.ext = true; NAV.et = T; tlT = y / UNIT; if (tlT > 0.05) root.classList.add('moved'); }
+    tl = RM.matches ? tlT : tl + (tlT - tl) * (1 - Math.exp(-dt * 5.5));
+    if (Math.abs(tlT - tl) < 1e-4) tl = tlT;
+    // after a scrub, settle on a stop when one is close by
+    if (NAV.ext && T - NAV.et > 0.8 && !TCH.on) { NAV.ext = false; const n = nearest(tlT); if (Math.abs(stopT(n) - tlT) > 1e-3 && Math.abs(stopT(n) - tlT) < 0.9) glideTo(n); }
+  }
   function resize(force) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!force && w === lastW && h === lastH) return;
@@ -665,7 +876,7 @@ function main() {
     bgU.uRes.value.set(W * DPR, H * DPR);
     layout(); sizeTrack();
     $$('.thumbs').forEach(t => t.classList.toggle('ov', t.scrollWidth > t.clientWidth + 2));
-    if (!force) { window.scrollTo(0, keep * UNIT); tlT = tl = keep; }
+    if (!force) { window.scrollTo(0, keep * UNIT); tlT = tl = keep; NAV.sy = window.scrollY; }
   }
 
   // ---------- captions and the rest of the overlay ----------
@@ -928,7 +1139,71 @@ function main() {
 
   // keys
   const STOPS = []; for (let s = 0; s <= LAST; s++) STOPS.push(() => anchor(s));
-  function nearest() { let best = 0, bd = 1e9; STOPS.forEach((f, i) => { const d = Math.abs(f() - window.scrollY); if (d < bd) { bd = d; best = i; } }); return best; }
+  function nearest(u = tl) { let best = 0, bd = 1e9; STOPS.forEach((f, i) => { const d = Math.abs(f() / UNIT - u); if (d < bd) { bd = d; best = i; } }); return best; }
+  // one gesture, one move. While a glide runs only a gesture the other way counts, and it turns the glide round.
+  function gesture(dir) {
+    if (!dir) return;
+    const g = NAV.g; if (g && g.dir === dir) return;
+    let s = -1;
+    if (g) { const o = nearest(g.u0); if (Math.abs(stopT(o) - g.u0) < 0.01 && (stopT(o) - tl) * dir > 0) s = o; }
+    if (s < 0) {
+      if (dir > 0) { for (let i = 0; i <= LAST; i++) if (stopT(i) > tl + 0.01) { s = i; break; } }
+      else { for (let i = LAST; i >= 0; i--) if (stopT(i) < tl - 0.01) { s = i; break; } }
+    }
+    if (s < 0) return;
+    closeIdx(); glideTo(s);
+  }
+  // where a wheel or a swipe belongs: 'native' lets an inner scroller have it, 'eat' swallows it, 'film' moves the film
+  const KEEP = '#idx,#lb,#txt,.notes,.lyr';
+  function zone(t, ax, dir) {
+    if (!lb.hidden || root.classList.contains('reader') || location.hash === '#txt') return 'native';
+    for (let el = t; el && el.nodeType === 1 && el !== root && el !== document.body; el = el.parentElement) {
+      const cs = getComputedStyle(el), o = ax === 'y' ? cs.overflowY : cs.overflowX;
+      if (o !== 'auto' && o !== 'scroll') continue;
+      const max = ax === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+      if (max < 2) continue;
+      const pos = ax === 'y' ? el.scrollTop : el.scrollLeft;
+      if (!dir || (dir > 0 ? pos < max - 1 : pos > 1)) return 'native';
+    }
+    return t && t.closest && t.closest(KEEP) ? 'eat' : 'film';
+  }
+  // a wheel burst is one gesture; the fading tail a trackpad sends after the fingers lift is ignored
+  const WH = { t: -1e9, acc: 0, lock: 0, hist: [], at: -1e9 };
+  window.addEventListener('wheel', e => {
+    if (e.ctrlKey) return;
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1, dx = e.deltaX * k, dy = e.deltaY * k;
+    const ax = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y', z = zone(e.target, ax, Math.sign(ax === 'x' ? dx : dy));
+    if (z === 'native') return;
+    if (e.cancelable) e.preventDefault();
+    if (z === 'eat' || ax === 'x' || !dy) return;
+    const now = e.timeStamp || performance.now(), gap = now - WH.t; WH.t = now;
+    const a = Math.abs(dy), dir = Math.sign(dy);
+    if (gap > 200) { WH.acc = 0; WH.lock = 0; WH.hist.length = 0; }
+    const prev = WH.hist.length ? Math.max(...WH.hist.slice(-3)) : 0; WH.hist.push(a); if (WH.hist.length > 6) WH.hist.shift();
+    if (Math.sign(WH.acc) !== dir) WH.acc = 0;
+    WH.acc += dy;
+    if (Math.abs(WH.acc) < 20) return;
+    // with reduced motion a move is instant, so the burst itself counts as busy for a moment
+    if (WH.lock === dir && (NAV.g || now - WH.at < 700 || !(WH.hist.length >= 4 && a > prev * 1.6 + 4))) return;
+    WH.lock = dir; WH.acc = 0; WH.at = now;
+    gesture(dir);
+  }, { passive: false });
+  // a vertical swipe is one gesture; sideways swipes stay with the pieces
+  const TCH = { on: false, x: 0, y: 0, z: 'film', fired: false };
+  window.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { TCH.on = false; return; }
+    const p = e.touches[0]; TCH.on = true; TCH.fired = false; TCH.x = p.clientX; TCH.y = p.clientY;
+    TCH.z = zone(e.target, 'y', 0); if (TCH.z === 'film' && zone(e.target, 'x', 0) === 'native') TCH.z = 'xs';
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (!TCH.on || TCH.z === 'native') return;
+    if (e.touches.length !== 1) { TCH.on = false; return; }
+    if (TCH.z !== 'xs' && e.cancelable) e.preventDefault();
+    if (TCH.z === 'eat' || TCH.fired) return;
+    const p = e.touches[0], dx = p.clientX - TCH.x, dy = TCH.y - p.clientY;
+    if (Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx) * 1.3) { TCH.fired = true; gesture(Math.sign(dy)); }
+  }, { passive: false });
+  const tEnd = () => { TCH.on = false; }; window.addEventListener('touchend', tEnd, { passive: true }); window.addEventListener('touchcancel', tEnd, { passive: true });
   window.addEventListener('keydown', e => {
     if (!lb.hidden) { if (e.key === 'Escape') closeLB(); else if (e.key === 'ArrowRight' && lbList.length > 1) $('#lbq').click(); else if (e.key === 'ArrowLeft' && lbList.length > 1) $('#lbp').click(); else if (e.key === 'Tab') trap(e); return; }
     if (root.classList.contains('reader') || location.hash === '#txt') { if (e.key === 'Escape') { root.classList.remove('reader'); if (location.hash === '#txt') history.replaceState(null, '', location.pathname + location.search); } return; }
@@ -937,7 +1212,7 @@ function main() {
     const fwd = ['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key) && !e.shiftKey, back = ['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key) || (e.key === ' ' && e.shiftKey);
     if (e.key === ' ' && e.target.closest && e.target.closest('button,a')) return;
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && state.cap >= 1 && PCS[state.cap].length > 1 && idx.hidden) { e.preventDefault(); const P = PLAY[state.cap]; goPiece(state.cap, P.cur + (e.key === 'ArrowRight' ? 1 : -1), true); return; }
-    if (fwd || back) { e.preventDefault(); const n = nearest(); const y = window.scrollY, a = STOPS[n](); let s = n; if (fwd) s = y >= a - 4 ? n + 1 : n; else s = y <= a + 4 ? n - 1 : n; s = clamp(s, 0, STOPS.length - 1); window.scrollTo({ top: STOPS[s](), behavior: RM.matches ? 'auto' : 'smooth' }); }
+    if (fwd || back) { e.preventDefault(); gesture(fwd ? 1 : -1); }
     if (e.key === 'Home') { e.preventDefault(); goTo(0); } if (e.key === 'End') { e.preventDefault(); goTo(LAST); }
   });
   function trap(e) { const f = $$('button:not([hidden]),a[href]:not([hidden])', lb).filter(x => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement); if (i === -1) { e.preventDefault(); f[0].focus(); return; } if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
@@ -954,9 +1229,7 @@ function main() {
   let last = performance.now(), T = 0;
   function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now; T += dt;
-    tlT = window.scrollY / UNIT;
-    tl = RM.matches ? tlT : tl + (tlT - tl) * (1 - Math.exp(-dt * 5.5));
-    if (Math.abs(tlT - tl) < 1e-4) tl = tlT;
+    navTick(dt);
     if (FINE && !RM.matches) { par.x += (par.tx - par.x) * (1 - Math.exp(-dt * 3)); par.y += (par.ty - par.y) * (1 - Math.exp(-dt * 3)); }
     const { g, p } = at(tl);
 
@@ -1026,6 +1299,7 @@ function main() {
       PU.uMouseR.value += (mr - PU.uMouseR.value) * (1 - Math.exp(-dt * 6));
     }
 
+    fx(dt, g, p);
     camAt(tl);
     overlay(tl);
     figma(tl);
@@ -1038,11 +1312,12 @@ function main() {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   resize(true);
   const id = (location.hash || '').slice(1); const hs = SC.findIndex(s => s.id === id);
-  if (hs >= 0) { window.scrollTo(0, anchor(hs + 1)); tl = tlT = window.scrollY / UNIT; }
-  else { tl = tlT = window.scrollY / UNIT; }
+  const rs = hs >= 0 ? hs + 1 : navRestore();
+  if (rs > 0) { tl = tlT = stopT(rs); syncY(); root.classList.add('moved'); }
+  else { tl = tlT = window.scrollY / UNIT; NAV.sy = window.scrollY; }
   window.addEventListener('resize', () => resize(false));
   if (window.ResizeObserver) new ResizeObserver(() => resize(false)).observe(canvas);
-  window.addEventListener('pageshow', () => { tl = tlT = window.scrollY / UNIT; });
+  window.addEventListener('pageshow', e => { if (!e.persisted) return; NAV.g = null; tl = tlT = window.scrollY / UNIT; NAV.sy = window.scrollY; });
   caps.forEach(c => { c.inert = true; }); end.inert = true;
   if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => {});
   requestAnimationFrame(t => { last = t; frame(t); });
@@ -1050,3 +1325,116 @@ function main() {
 }
 
 main();
+
+// ---------- design notes: the layout grid (G or the Grid button), spacing redlines on the panels, live type and contrast specs ----------
+function craft() {
+  if (!root.classList.contains('gl') || typeof getComputedStyle !== 'function' || !document.body || !document.body.append) return;
+  const px = v => parseFloat(v) || 0, num = v => String(Math.round(v * 10) / 10), pct = v => Math.abs(v) < 0.05 ? '0%' : (v < 0 ? '\u2212' : '') + num(Math.abs(v)) + '%';
+  const phone = matchMedia('(max-width:699px),(max-aspect-ratio:9/10)');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+  // the grid itself: twelve columns (four on phones) and baseline rows half a body line apart
+  const grid = el('div'); grid.id = 'grid'; grid.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 12; i++) grid.appendChild(el('i'));
+  const probe = el('b', '', '<span style="display:inline-block;width:0;height:0"></span>x'); grid.appendChild(probe);
+  const key = el('p'); key.id = 'gridk'; key.setAttribute('aria-hidden', 'true');
+  document.body.append(grid, key);
+  const btn = el('button', 'gridb', '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 1.5h11v11h-11zM5.2 1.5v11M8.8 1.5v11"/><path d="M2 2h2.7v10H2zM9.3 2H12v10H9.3z"/></svg>Grid');
+  btn.type = 'button'; btn.title = 'Layout grid (G)'; btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-keyshortcuts', 'G');
+  const nav = $('.top nav'); if (nav && nav.parentNode) nav.parentNode.insertBefore(btn, nav);
+  const sel = $('#sel'), gl = $('#gl');
+  let on = false, raf = 0, capAt, hole = null, holeK = '';
+  function measure() {
+    const g = getComputedStyle(grid), m = px(g.paddingLeft), gap = px(g.columnGap), n = phone.matches ? 4 : 12;
+    const col = (grid.clientWidth - 2 * m - (n - 1) * gap) / n;
+    const p = $('.cap.on .tx p') || $('.cap .tx p'); if (!p) return;
+    const c = getComputedStyle(p), fs = px(c.fontSize), lh = /px$/.test(c.lineHeight) ? px(c.lineHeight) : (parseFloat(c.lineHeight) || 1.2) * fs;
+    Object.assign(probe.style, { fontFamily: c.fontFamily, fontSize: c.fontSize, fontWeight: c.fontWeight, fontStretch: c.fontStretch, lineHeight: lh + 'px' });
+    const base = p.getBoundingClientRect().top + probe.firstChild.offsetTop - grid.getBoundingClientRect().top, bl = lh / 2;
+    grid.style.setProperty('--bl', bl + 'px'); grid.style.setProperty('--bo', ((((base + 1) % bl) + bl) % bl) + 'px');
+    key.textContent = `${n} columns of ${num(col)}, ${num(gap)} gutters, ${num(m)} margins, ${num(bl)} baseline`;
+  }
+  // the grid steps around the screen on show, so it never sits on the work
+  function tick() {
+    raf = 0; if (!on) return;
+    const cap = $('.cap.on'); if (cap !== capAt) { capAt = cap; measure(); }
+    let h = null;
+    if (sel && sel.classList.contains('on')) { const b = sel.getBoundingClientRect(); if (b.width > 4) h = [b.left - 10, b.top - 10, b.width + 20, b.height + 20].map(Math.round); }
+    if (!h && cap) h = hole; hole = h;
+    const k = h ? h.join() : '';
+    if (k !== holeK) {
+      holeK = k; const s = grid.style;
+      const v = h ? ['linear-gradient(#000 0 0),linear-gradient(#000 0 0)', `100% 100%,${h[2]}px ${h[3]}px`, `0 0,${h[0]}px ${h[1]}px`] : ['none', '', ''];
+      s.webkitMaskImage = s.maskImage = v[0]; s.webkitMaskSize = s.maskSize = v[1]; s.webkitMaskPosition = s.maskPosition = v[2];
+      s.webkitMaskRepeat = s.maskRepeat = 'no-repeat'; s.webkitMaskComposite = 'xor'; s.maskComposite = 'exclude';
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function set(v) { on = v; root.classList.toggle('grid', v); btn.setAttribute('aria-pressed', String(v)); if (v) { capAt = undefined; measure(); if (!raf) raf = requestAnimationFrame(tick); } }
+  btn.addEventListener('click', () => set(!on));
+  window.addEventListener('keydown', e => {
+    if ((e.key !== 'g' && e.key !== 'G') || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (root.classList.contains('lbo') || root.classList.contains('reader') || location.hash === '#txt') return;
+    set(!on);
+  });
+
+  // Inspect-style type specs in the notes, read from the CSS the captions actually use
+  function typeSpec() {
+    const spec = (sel2, f, m) => {
+      const e = $(sel2), a = $(`#end [data-ts="${f}"]`), b = $(`#end [data-ts="${m}"]`); if (!e || !a || !b) return;
+      const c = getComputedStyle(e), fs = px(c.fontSize), lh = /px$/.test(c.lineHeight) ? px(c.lineHeight) : (parseFloat(c.lineHeight) || 1.2) * fs;
+      const ls = c.letterSpacing === 'normal' ? 0 : px(c.letterSpacing), wd = parseFloat(c.fontStretch);
+      a.textContent = `${c.fontFamily.split(',')[0].replace(/["']/g, '').trim()} ${c.fontWeight}${wd && wd !== 100 ? `, ${num(wd)}% wide` : ''}`;
+      b.textContent = `${num(fs)}/${num(lh)}, ${pct(ls / fs * 100)}`;
+    };
+    spec('.cap .riso .a', 'hf', 'hm'); spec('.cap .tx p', 'bf', 'bm');
+  }
+
+  // WCAG contrast of the caption text against the sky behind it (the sky is a vertical blend, so the worst case is at the top or bottom of the text)
+  const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  function fgLin() {
+    const v = getComputedStyle(root).getPropertyValue('--fg').match(/oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)/);
+    const L = v ? +v[1] / 100 : 0.965, C = v ? +v[2] : 0.004, h = (v ? +v[3] : 280) * Math.PI / 180;
+    return ok2lin([L, C * Math.cos(h), C * Math.sin(h)]);
+  }
+  function contrast() {
+    const fy = lum(fgLin()), Hh = (gl && gl.clientHeight) || innerHeight;
+    $$('.cap').forEach((c, i) => {
+      const out = $('.wc code', c), grade = $('.wc b', c), tx = $('.tx', c), sc = SC[i]; if (!out || !tx || !sc) return;
+      const top = hex2lin(sc.pal[0]), bot = hex2lin(sc.pal[1]), r = tx.getBoundingClientRect();
+      const sky = y => { let t = clamp(1 - y / Hh); t = t * t * (3 - 2 * t); t *= t; return lum([0, 1, 2].map(k => lerp(bot[k], top[k], t))); };
+      const ratio = Math.min(...[r.top, r.bottom].map(y => { const by = sky(y); return (Math.max(fy, by) + 0.05) / (Math.min(fy, by) + 0.05); }));
+      out.textContent = ratio.toFixed(1) + ':1';
+      grade.textContent = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large' : 'Low';
+      grade.classList.toggle('lo', ratio < 4.5);
+    });
+  }
+
+  // redlines for the panel's padding, the gap between its columns, and its corner radii (outer minus padding)
+  const RL = $$('.pnl').map(p => {
+    const mk = (cls) => { const s = el('span', 'rd ' + cls, '<i></i>'); s.setAttribute('aria-hidden', 'true'); p.appendChild(s); return s; };
+    const arc = el('span', 'rda'), tag = el('i', 'rdr'); arc.setAttribute('aria-hidden', 'true'); tag.setAttribute('aria-hidden', 'true'); p.append(arc, tag);
+    return { p, t: mk('v'), l: mk('h'), g: mk('h'), arc, tag };
+  });
+  function redlines() {
+    RL.forEach(({ p, t, l, g, arc, tag }) => {
+      if (!p.offsetWidth) return;
+      const c = getComputedStyle(p), pad = px(c.paddingTop), padL = px(c.paddingLeft), gap = px(c.columnGap), R = px(c.borderTopLeftRadius);
+      const lyr = $('.lyr', p), cs = $('.cs', p), pc = $('.pc', p), r = pc ? px(getComputedStyle(pc).borderTopLeftRadius) : 0;
+      const put = (e, x, y, w, h, label) => { Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); e.firstChild.textContent = label; };
+      put(t, lyr ? lyr.offsetLeft + lyr.offsetWidth * 0.62 : p.clientWidth / 2, 0, 1, pad, num(pad));
+      put(l, 0, Math.max(pad, p.clientHeight - pad - 14), padL, 1, num(padL));
+      if (lyr && cs && cs.offsetWidth) { g.hidden = false; put(g, lyr.offsetLeft + lyr.offsetWidth, pad + 9, gap, 1, num(gap)); } else g.hidden = true;
+      Object.assign(arc.style, { width: R + 'px', height: R + 'px', borderTopLeftRadius: R + 'px' });
+      tag.textContent = r ? `Radius ${num(R)}, inside ${num(r)}` : `Radius ${num(R)}`;
+    });
+  }
+
+  let pend = 0;
+  function refresh() { pend = 0; try { typeSpec(); contrast(); redlines(); if (on) { capAt = undefined; measure(); } } catch (e) { /* notes only; never break the film */ } }
+  const later = () => { if (!pend) pend = requestAnimationFrame(refresh); };
+  window.addEventListener('resize', later);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  later();
+}
+try { craft(); } catch (e) { /* design notes only; the film runs without them */ }
