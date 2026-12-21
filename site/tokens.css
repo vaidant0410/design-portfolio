@@ -1,0 +1,18 @@
+/* Design tokens. His rules: OKLCH only, alpha borders, nested radius = outer - padding,
+   dark depth from lighter surfaces (no shadows), 100dvh, gradients "in oklch". */
+:root{color-scheme:dark;
+  --bg:oklch(0.145 0.006 285);--s1:oklch(0.185 0.007 285);--s2:oklch(0.225 0.008 285);--s3:oklch(0.27 0.009 285);
+  --fg:oklch(0.965 0.004 285);--fg2:oklch(0.78 0.008 285);--fg3:oklch(0.68 0.008 285);
+  --line:oklch(1 0 0 / 0.1);--line2:oklch(1 0 0 / 0.18);
+  --pink:oklch(0.78 0.13 350);--blue:oklch(0.66 0.17 245);--figma:oklch(0.62 0.2 258);--figma-ink:oklch(0.55 0.21 258);--ok:oklch(0.78 0.15 150);
+  --gold:oklch(0.84 0.165 84);
+  --r-out:20px;--pad:6px;--r-in:calc(var(--r-out) - var(--pad));
+  --t-ui:180ms;--t-ui2:260ms;--t-page:420ms;--ease:cubic-bezier(.2,.8,.2,1);
+  --bar-h:44px;--dock-h:64px;
+  font-family:Archivo,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100dvh;background:var(--bg);color:var(--fg);overflow:hidden}
+body{font:16px/1.55 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.boot{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--fg2);font-size:14px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}

@@ -1,0 +1,160 @@
+/* about.css: About (#about), Contact (#contact) and the plinth footer they both end on.
+   His rules: OKLCH only, alpha borders, nested radius = outer - padding, dark depth from lighter surfaces (no shadows),
+   100dvh, gradients in oklch, icon stroke follows the text weight. Every selector is scoped under .r-about or .r-contact. */
+
+.r-about,.r-contact{
+  --top:calc(var(--bar-h) + env(safe-area-inset-top) + clamp(16px,3vw,32px));
+  --side:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --foot-pb:calc(var(--dock-h) + 24px + env(safe-area-inset-bottom));
+  position:relative;min-height:100dvh;color:var(--fg);overflow-x:clip}
+/* no scroll container around the route (skeleton shell): scroll ourselves */
+.ab-solo{height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+
+/* ---------- riso headings: two inks, a little out of register ---------- */
+:is(.r-about,.r-contact) .ab-riso{position:relative;isolation:isolate;color:var(--pink);text-wrap:balance}
+:is(.r-about,.r-contact) .ab-riso::after{content:attr(data-text);content:attr(data-text) / "";position:absolute;inset:0;color:var(--blue);mix-blend-mode:screen;translate:.035em -.03em;pointer-events:none}
+
+/* hints: one line for mice, one for touch */
+:is(.r-about,.r-contact) .ab-ht{display:none}
+@media (pointer:coarse){:is(.r-about,.r-contact) .ab-hf{display:none}:is(.r-about,.r-contact) .ab-ht{display:inline}}
+
+/* ======================================================== ABOUT */
+.r-about .ab-hero{max-width:1320px;margin:0 auto;padding:var(--top) var(--side) 0;display:grid;gap:clamp(20px,3.4vw,56px);align-items:center}
+.r-about .ab-left{display:grid;gap:12px}
+.r-about .ab-panel{--r-out:28px;position:relative;height:min(66dvh,620px);min-height:420px;border-radius:var(--r-out);overflow:hidden;isolation:isolate;
+  border:1px solid var(--line);background:var(--s1)}
+.r-about .ab-stage{position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline-offset:-4px;border-radius:inherit}
+.r-about .ab-stage:focus-visible{outline:2px solid var(--fg)}
+.r-about .ab-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity var(--t-ui2) var(--ease)}
+.r-about .ab-stage.is-on .ab-gl{opacity:1}
+.r-about .ab-stage.is-hover{cursor:grab}
+.r-about .ab-stage.is-grab{cursor:grabbing}
+/* no WebGL: the card's print on its own, tilted in CSS */
+.r-about .ab-flat{position:absolute;inset:28px;display:grid;place-items:center;perspective:900px}
+.r-about .ab-flat canvas{height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:3.2%;border:1px solid var(--line2);transform:rotateY(-10deg) rotateX(3deg)}
+.r-about .ab-hint{margin:0;padding:0 4px;font-size:13px;line-height:1.4;color:var(--fg3);text-align:center}
+.r-about .ab-stage.is-flat ~ .ab-hint,.r-about .ab-left:has(.is-flat) .ab-hint{display:none}
+@media (prefers-reduced-motion:reduce){.r-about .ab-hint .ab-hf,.r-about .ab-hint .ab-ht{display:none}}
+
+.r-about .ab-text{max-width:37rem;padding-bottom:8px}
+.r-about .ab-text h1{font-size:clamp(36px,4.8vw,66px);line-height:1;font-weight:820;font-variation-settings:"wdth" 74;letter-spacing:-.012em;margin:0 0 26px}
+.r-about .ab-text p{font-size:17px;line-height:1.58;color:var(--fg2);margin:0 0 14px;text-wrap:pretty}
+.r-about .ab-text p a{color:var(--fg);text-decoration:underline;text-decoration-color:oklch(1 0 0 / 0.3);text-underline-offset:.18em;text-decoration-thickness:1px;
+  transition:color var(--t-ui) var(--ease),text-decoration-color var(--t-ui) var(--ease)}
+.r-about .ab-text p a:hover{color:var(--pink);text-decoration-color:currentColor}
+.r-about .ab-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+
+@media (min-width:901px){
+  .r-about .ab-hero{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+    min-height:calc(100dvh - var(--dock-h) - 24px - env(safe-area-inset-bottom))}
+  .r-about .ab-panel{height:calc(100dvh - var(--top) - var(--dock-h) - 72px - env(safe-area-inset-bottom));min-height:540px;max-height:880px}
+}
+
+/* ======================================================== CONTACT
+   Midnight navy with a gold accent, the strongest accent on the site, so this page stands out.
+   The page re-declares the shared tokens, so the buttons and the footer inside follow it. Depth comes from lighter navy. */
+.r-contact{--bg:oklch(0.176 0.030 268);--s1:oklch(0.225 0.034 268);--s2:oklch(0.275 0.038 268);--s3:oklch(0.325 0.042 268);
+  --fg:oklch(0.96 0.012 85);--fg2:oklch(0.86 0.02 85);--fg3:oklch(0.78 0.026 85);
+  --line:oklch(0.96 0.012 85 / 0.12);--line2:oklch(0.96 0.012 85 / 0.22);
+  --acc:var(--gold);--acc-hi:oklch(0.9 0.11 88);
+  background:var(--bg)}
+.r-contact :focus-visible{outline-color:var(--acc)}
+.r-contact .ct-band{position:relative;height:clamp(190px,34dvh,380px);isolation:isolate}
+.r-contact .ct{max-width:1120px;margin:0 auto;padding:clamp(28px,5vw,56px) var(--side) 0;container-type:inline-size}
+.r-contact .ct-h{font-size:clamp(44px,10cqi,96px);line-height:.97;font-weight:860;font-variation-settings:"wdth" 70;letter-spacing:-.012em;max-width:15ch;margin:0;color:var(--acc)}
+.r-contact .ct-h::after{color:var(--pink);translate:.03em .025em}
+.r-contact .ct-sub{margin:22px 0 30px;font-size:17px;line-height:1.5;color:var(--fg2);max-width:46ch}
+.r-contact .ct-tip{color:var(--fg3)}
+.r-contact .ct-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.r-contact .ct-row{--r-out:22px;--pad:8px;--r-in:calc(var(--r-out) - var(--pad));--aw:232px;--w0:66;
+  position:relative;border-radius:var(--r-out);background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.r-contact .ct-main{position:relative;z-index:1;display:grid;align-content:center;gap:10px;min-height:112px;padding:20px 24px 24px;text-decoration:none;color:var(--fg);
+  background:var(--s1);border-radius:calc(var(--r-out) - 1px);outline-offset:-3px;
+  transition:translate var(--t-ui2) var(--ease),scale 120ms var(--ease),background-color var(--t-ui) var(--ease)}
+.r-contact .ct-main:active{scale:.985}
+.r-contact .ct-k{font-size:12px;font-weight:620;font-variation-settings:"wdth" 125;letter-spacing:.13em;text-transform:uppercase;color:var(--fg3)}
+.r-contact .ct-v{display:block;white-space:nowrap;overflow:hidden;font-size:56px;font-weight:780;line-height:1;letter-spacing:-.012em;
+  font-variation-settings:"wdth" var(--w0);transition:color var(--t-ui2) var(--ease)}
+.r-contact .ct-v.is-measure{transition:none!important;width:max-content;overflow:visible}
+.r-contact .ct-v.is-2 > span{display:block}
+.r-contact .ct-v.is-2.is-measure > span{width:max-content}
+.r-contact .ct-v.is-2{line-height:.98}
+.r-contact .ct-acts{position:absolute;z-index:0;top:0;right:0;bottom:0;width:var(--aw);display:flex;gap:6px;padding:var(--pad)}
+.r-contact .ct-b{flex:1;height:auto;min-height:44px;min-width:44px;border-radius:var(--r-in);font-size:15px;font-weight:650;transform-origin:100% 50%;
+  transition:scale var(--t-ui2) var(--ease),opacity var(--t-ui) var(--ease),background-color var(--t-ui) var(--ease)}
+.r-contact .ct-b.ct-copy{background:var(--s3);border-color:var(--line2);color:var(--fg)}
+.r-contact .ct-b.ct-copy:hover{background:oklch(0.375 0.046 268)}
+.r-contact .ct-b.ct-open{background:var(--acc);color:var(--bg)}
+.r-contact .ct-b.ct-open:hover{background:var(--acc-hi)}
+.r-contact .ct-b:active{scale:.96}
+/* the copy button: a tick draws in (Anime.js) and the label swaps, the old one blurring out (rule 7) */
+.r-contact .ct-tick{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:none}
+.r-contact .ct-tick path{stroke-dasharray:1;stroke-dashoffset:1}
+.r-contact .ct-bl{display:grid}
+.r-contact .ct-bl > span{grid-area:1/1;transition:opacity var(--t-ui) var(--ease),filter var(--t-ui) var(--ease)}
+.r-contact .ct-l1{opacity:0;filter:blur(4px)}
+.r-contact .ct-copy.is-done .ct-tick{display:block}
+.r-contact .ct-copy.is-done .ct-l0{opacity:0;filter:blur(4px)}
+.r-contact .ct-copy.is-done .ct-l1{opacity:1;filter:none}
+.r-contact .ct-row:has(.is-done) .ct-v{color:var(--acc)}
+
+/* mouse, trackpad and keyboard: the actions sit at the end of each row */
+@media not (pointer:coarse){
+  .r-contact .ct-row{display:grid;grid-template-columns:minmax(0,1fr) var(--aw);background:var(--s1)}
+  .r-contact .ct-acts{position:relative;width:auto;align-items:center;padding:var(--pad) var(--pad) var(--pad) 0}
+  .r-contact .ct-acts .ct-b{height:calc(100% - 0px);max-height:72px}
+  .r-contact .ct-row:hover .ct-main{background:var(--s2)}
+  .r-contact .ct-row:hover{background:var(--s2)}
+}
+/* touch: swipe the row left to uncover the actions underneath */
+@media (pointer:coarse){
+  .r-contact .ct-row{--aw:196px;touch-action:pan-y}
+  .r-contact .ct-main{will-change:translate}
+  .r-contact .ct-acts .ct-b{scale:.6 1;opacity:.4}
+  .r-contact .ct-row.is-drag .ct-main{translate:var(--sx,0) 0;transition:none}
+  .r-contact .ct-row.is-drag .ct-b{scale:calc(.6 + .4 * var(--sp,0)) 1;opacity:calc(.4 + .6 * var(--sp,0));transition:none}
+  .r-contact .ct-row.is-open .ct-main,.r-contact .ct-row:has(.ct-acts :focus-visible) .ct-main{translate:calc(-1 * var(--aw)) 0}
+  .r-contact .ct-row.is-open .ct-b,.r-contact .ct-row:has(.ct-acts :focus-visible) .ct-b{scale:1;opacity:1}
+}
+
+/* ======================================================== FOOTER (both pages): prints on a plinth in front of a gradient */
+:is(.r-about,.r-contact) .ab-foot{
+  --paper:var(--s2);--paper-hi:var(--s3);--paper-top:var(--s3);--ink:var(--fg);--ink2:var(--fg2);--ink3:color-mix(in oklch,var(--fg2),var(--fg3));
+  position:relative;container-type:inline-size;overflow-x:clip;margin-top:clamp(80px,12vw,160px);color:var(--ink)}
+:is(.r-about,.r-contact) .ab-foot-scene{position:relative;height:clamp(230px,38cqi,470px);perspective:clamp(600px,85cqi,1200px);perspective-origin:50% -40%;isolation:isolate}
+:is(.r-about,.r-contact) .ab-foot-back{position:absolute;inset:0;z-index:-1}
+:is(.r-about,.r-contact) .ab-foot-top{position:absolute;left:0;right:0;bottom:0;height:clamp(120px,24cqi,300px);transform-origin:50% 100%;transform:rotateX(90deg);transform-style:preserve-3d;
+  background:linear-gradient(0deg in oklch,var(--paper-top),var(--paper))}
+:is(.r-about,.r-contact) .ab-print{--lift:0px;position:absolute;left:calc(var(--x) * 1%);height:var(--h);aspect-ratio:var(--ar);translate:-50% 0;transform-origin:50% 100%;
+  transform:rotateX(-90deg) rotateY(var(--ry)) translateY(var(--lift));padding:3px;border-radius:7px;background:var(--paper-hi);border:1px solid var(--line);
+  transition:transform var(--t-ui2) var(--ease),filter var(--t-ui2) var(--ease)}
+:is(.r-about,.r-contact) .ab-print img{display:block;width:100%;height:100%;object-fit:cover;border-radius:4px;background:var(--paper)}
+:is(.r-about,.r-contact) .ab-print-b{bottom:54%;--h:clamp(56px,12.5cqi,150px)}
+:is(.r-about,.r-contact) .ab-print-f{bottom:12%;--h:clamp(68px,15cqi,180px)}
+:is(.r-about,.r-contact) .ab-print:hover,:is(.r-about,.r-contact) .ab-print:focus-visible{--lift:-14px;--ry:0deg}
+:is(.r-about,.r-contact) .ab-foot-top:has(.ab-print:hover) .ab-print:not(:hover){filter:brightness(.55) saturate(.7)}
+@container (max-width:600px){
+  :is(.r-about,.r-contact) .ab-print-b{--h:19cqi}:is(.r-about,.r-contact) .ab-print-f{--h:23cqi}
+  :is(.r-about,.r-contact) .ab-foot-top{height:34cqi}:is(.r-about,.r-contact) .ab-foot-scene{height:62cqi}
+  :is(.r-about,.r-contact) .ab-print{left:calc(50% + (var(--x) - 50) * .78%)}
+}
+:is(.r-about,.r-contact) .ab-foot-slab{position:relative;padding:clamp(28px,5cqi,64px) var(--side) var(--foot-pb);border-top:1px solid var(--line2);overflow:hidden;
+  background:
+    radial-gradient(70% 90% at var(--lx,28%) var(--ly,0%) in oklch, oklch(1 0 0 / 0.06), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--paper)}
+:is(.r-about,.r-contact) .ab-foot-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;max-width:920px}
+@container (max-width:560px){:is(.r-about,.r-contact) .ab-foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}:is(.r-about,.r-contact) .ab-foot-cols > div:nth-child(2){grid-row:span 2}}
+:is(.r-about,.r-contact) .ab-foot-h{font-size:12px;font-weight:620;font-variation-settings:"wdth" 125;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);margin:0 0 4px}
+:is(.r-about,.r-contact) .ab-foot-cols ul{list-style:none;margin:0;padding:0}
+:is(.r-about,.r-contact) .ab-foot-cols a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:16px;font-weight:520;color:var(--ink2);
+  transition:color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease);transform-origin:0 50%}
+:is(.r-about,.r-contact) .ab-foot-cols a:hover{color:var(--ink)}
+:is(.r-about,.r-contact) .ab-foot-cols a:active{scale:.96}
+/* the name, embossed in the paper; its highlight and shade turn with the pointer */
+:is(.r-about,.r-contact) .ab-foot-name{margin:clamp(36px,7cqi,96px) 0 0;font-size:15cqi;line-height:.82;font-weight:860;font-variation-settings:"wdth" 62;letter-spacing:-.005em;text-transform:uppercase;white-space:nowrap;
+  color:var(--paper);user-select:none;
+  text-shadow:calc(var(--ex,.55) * -.012em) calc(var(--ey,.8) * -.012em) .004em oklch(1 0 0 / 0.16),calc(var(--ex,.55) * .014em) calc(var(--ey,.8) * .016em) .01em oklch(0 0 0 / 0.6);
+  transition:text-shadow 200ms var(--ease)}
+@container (max-width:600px){:is(.r-about,.r-contact) .ab-foot-name{font-size:25cqi;white-space:normal}:is(.r-about,.r-contact) .ab-foot-name span{display:block}}
+:is(.r-about,.r-contact) .ab-foot-credit{margin:22px 0 0;font-size:13px;color:var(--ink3)}

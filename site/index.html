@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vaidant Tyagi, design portfolio</title>
+<meta name="claude:search" content="Design portfolio of Vaidant Tyagi, a computer science student at VIT Vellore. An interactive home screen of moving particles and gradients leads to his work for ACM-VIT, a scroll film, an about page with a 3D ID card, design notes and references. Dark, bold and animated, like a designer's desktop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="shell.css">
+<style type="text/tailwindcss">
+/* Tailwind v4 theme for the shadcn/ui ports: every colour points at an OKLCH token in tokens.css. */
+@theme inline {
+  --font-sans: Archivo, ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--s1);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--s2);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--fg);
+  --color-primary-foreground: var(--bg);
+  --color-secondary: var(--s2);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--s1);
+  --color-muted-foreground: var(--fg2);
+  --color-accent: var(--s3);
+  --color-accent-foreground: var(--fg);
+  --color-border: var(--line);
+  --color-input: var(--line2);
+  --color-ring: var(--blue);
+  --color-gold: var(--gold);
+  --color-gold-foreground: oklch(0.24 0.05 70);
+  --color-bg: var(--bg);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --color-fg: var(--fg);
+  --color-fg2: var(--fg2);
+  --color-fg3: var(--fg3);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-pink: var(--pink);
+  --color-blue: var(--blue);
+  --color-ok: var(--ok);
+  --radius-out: var(--r-out);
+  --radius-in: var(--r-in);
+  --ease-ui: var(--ease);
+}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="root"><p class="boot">Vaidant Tyagi, design portfolio</p></div>
+<script src="vendor/tailwind.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
