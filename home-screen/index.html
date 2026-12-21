@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vaidant Tyagi, designer</title>
+<meta name="description" content="Vaidant Tyagi designs sites, apps and posts for ACM-VIT at VIT Vellore.">
+<meta name="theme-color" content="#0e0e11">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="work.css">
+<link rel="stylesheet" href="card.css">
+<link rel="stylesheet" href="refs.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<a class="skip" href="#/work" data-go="/work">Skip to the work</a>
+
+<!-- Status bar: always on top -->
+<header id="bar">
+  <a href="#/" class="who" translate="no" data-go="/">Vaidant Tyagi</a>
+  <span class="here" aria-live="polite"></span>
+  <span class="clock" title="Time in Vellore"><span class="tz">Vellore</span> <time id="clk"></time></span>
+</header>
+
+<!-- HOME: the interactive home screen (home.js owns everything inside) -->
+<section id="home" aria-label="Home screen" data-tab="/">
+  <h1 class="vh">Vaidant Tyagi, designer</h1>
+  <div id="home-stage"></div>
+  <nav id="home-apps" aria-label="Pages"></nav>
+</section>
+
+<!-- TABS: each section is one tab, owned by its module -->
+<main id="tabs">
+  <section id="t-work" class="tab" data-tab="/work" aria-label="Work" hidden></section>
+  <section id="t-about" class="tab" data-tab="/about" aria-label="About" hidden></section>
+  <section id="t-contact" class="tab" data-tab="/contact" aria-label="Contact" hidden></section>
+  <section id="t-notes" class="tab" data-tab="/notes" aria-label="How it’s made" hidden></section>
+  <section id="t-refs" class="tab" data-tab="/refs" aria-label="References" hidden></section>
+</main>
+
+<!-- Dock: the same five places, reachable from anywhere -->
+<nav id="dock" aria-label="Main">
+  <a href="#/" data-go="/" class="dk"><span>Home</span></a>
+  <a href="#/work" data-go="/work" class="dk"><span>Work</span></a>
+  <a href="#/about" data-go="/about" class="dk"><span>About</span></a>
+  <a href="#/notes" data-go="/notes" class="dk"><span>Notes</span></a>
+  <a href="#/refs" data-go="/refs" class="dk"><span>References</span></a>
+  <a href="#/contact" data-go="/contact" class="dk dk-c"><span>Contact</span></a>
+</nav>
+
+<!-- Shared lightbox (app.js) -->
+<dialog id="lb" aria-label="Full size">
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button type="button" class="lb-x" aria-label="Close">Close</button>
+  <button type="button" class="lb-p" aria-label="Previous">Previous</button>
+  <button type="button" class="lb-n" aria-label="Next">Next</button>
+</dialog>
+
+<!-- Shared toasts (app.js) -->
+<ol id="toasts" aria-live="polite"></ol>
+
+<noscript><p class="nojs">This page needs JavaScript for the home screen. Email <a href="mailto:vaidant.tyagi2007@gmail.com">vaidant.tyagi2007@gmail.com</a> or see <a href="https://www.linkedin.com/in/vaidant-tyagi/">LinkedIn</a>.</p></noscript>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

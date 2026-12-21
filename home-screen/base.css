@@ -1,0 +1,111 @@
+/* Shared tokens and shell. Owned by the lead. Module CSS lives in home.css, work.css, card.css, refs.css. */
+:root{
+  color-scheme: dark;
+  /* Neutrals in OKLCH. Dark mode depth = lighter surfaces, never shadows. */
+  --bg: oklch(0.16 0.006 285);
+  --s1: oklch(0.205 0.007 285);
+  --s2: oklch(0.25 0.008 285);
+  --s3: oklch(0.30 0.009 285);
+  --fg: oklch(0.96 0.003 285);
+  --fg2: oklch(0.78 0.006 285);
+  --fg3: oklch(0.68 0.008 285);
+  --line: oklch(1 0 0 / 0.12);       /* alpha borders */
+  --line2: oklch(1 0 0 / 0.2);
+  /* Inks (riso pink + blue, used across the film too) */
+  --pink: oklch(0.72 0.17 2);
+  --blue: oklch(0.62 0.19 262);
+  --figma: oklch(0.63 0.2 255);      /* selection blue */
+  --figma-ink: oklch(0.55 0.21 258);  /* fill behind white labels on the selection blue (5:1 with white text) */
+  --ok: oklch(0.78 0.16 150);
+  /* Type */
+  --font: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Radii: nested inner = outer - padding */
+  --r-out: 20px; --pad: 8px; --r-in: calc(var(--r-out) - var(--pad));
+  /* Motion: UI under 300ms; page moves a little longer */
+  --ease: cubic-bezier(.2,.7,.1,1);
+  --ease-io: cubic-bezier(.65,0,.35,1);
+  --t-ui: 180ms; --t-ui2: 260ms; --t-page: 420ms;
+  --bar-h: 44px; --dock-h: 64px;
+}
+*{box-sizing:border-box}
+html{height:100%;-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--fg);font:400 16px/1.5 var(--font);font-variation-settings:"wdth" 100;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--figma);outline-offset:3px;border-radius:4px}
+h1,h2,h3{text-wrap:balance;margin:0}
+p{text-wrap:pretty}
+.num,time{font-variant-numeric:tabular-nums}
+.skip{position:fixed;left:12px;top:-60px;z-index:100;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;transition:top var(--t-ui) var(--ease)}
+.skip:focus{top:calc(8px + env(safe-area-inset-top))}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Status bar */
+#bar{position:fixed;inset:0 0 auto 0;z-index:40;height:calc(var(--bar-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));
+  display:flex;align-items:center;gap:16px;font-size:13px;letter-spacing:.01em;pointer-events:none}
+#bar > *{pointer-events:auto}
+#bar .who{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none;font-variation-settings:"wdth" 88}
+#bar .here{color:var(--fg2);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .clock{color:var(--fg2)}
+#bar .tz{color:var(--fg3)}
+
+/* Home sits under everything; tabs slide over it */
+#home{position:fixed;inset:0;height:100dvh;overflow:hidden}
+#tabs{position:relative;z-index:20}
+.tab{position:fixed;inset:0;height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);
+  padding:calc(var(--bar-h) + env(safe-area-inset-top) + 24px) max(20px,env(safe-area-inset-right)) calc(var(--dock-h) + env(safe-area-inset-bottom) + 40px) max(20px,env(safe-area-inset-left))}
+.tab[hidden]{display:none}
+/* the bar has no fill: whatever scrolls under it is blurred so its type stays readable (no tint, so it suits every tab's colours) */
+.tab::before{content:"";position:fixed;z-index:30;inset:0 0 auto 0;height:calc(var(--bar-h) + env(safe-area-inset-top));pointer-events:none;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(to bottom,black 60%,transparent);mask-image:linear-gradient(to bottom,black 60%,transparent)}
+/* origin-aware open: app.js sets --ox/--oy/--ow/--oh from the tapped element */
+.tab.opening{animation:tabIn var(--t-page) var(--ease) both}
+.tab.closing{animation:tabOut 280ms var(--ease-io) both}
+@keyframes tabIn{from{clip-path:inset(var(--oy,50%) var(--or,50%) var(--ob,50%) var(--ox,50%) round 24px)}to{clip-path:inset(0 0 0 0 round 0)}}
+@keyframes tabOut{from{clip-path:inset(0 0 0 0 round 0)}to{clip-path:inset(var(--oy,50%) var(--or,50%) var(--ob,50%) var(--ox,50%) round 24px)}}
+
+/* Dock */
+#dock{position:fixed;z-index:45;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));translate:-50% 0;display:flex;gap:2px;padding:var(--pad);
+  background:oklch(0.22 0.007 285 / 0.86);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  border:1px solid var(--line);border-radius:var(--r-out)}
+#dock .dk{position:relative;display:grid;place-items:center;min-width:44px;height:44px;padding:0 12px;border-radius:var(--r-in);text-decoration:none;font-size:13px;font-weight:550;color:var(--fg2);
+  transition:background-color var(--t-ui) var(--ease),color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
+#dock .dk:hover{background:var(--s2);color:var(--fg)}
+#dock .dk:active{scale:.96}
+#dock .dk[aria-current="page"]{background:var(--s3);color:var(--fg)}
+#dock .dk-c{color:var(--fg);background:oklch(0.84 0.165 84 / 0.18);border:1px solid oklch(0.84 0.165 84 / 0.5)}
+@media (max-width:560px){#dock{gap:0}#dock .dk{padding:0 8px;font-size:12px}}
+
+/* Lightbox */
+#lb{padding:0;border:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100dvh;color:var(--fg);overscroll-behavior:contain}
+#lb::backdrop{background:oklch(0.1 0.005 285 / 0.92)}
+#lb figure{margin:0;position:absolute;inset:calc(var(--bar-h) + 16px) 16px 84px;display:grid;place-items:center;grid-template-rows:1fr auto;gap:10px}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+#lb figcaption{font-size:14px;color:var(--fg2);text-align:center}
+#lb button{position:absolute;min-width:44px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--s2);cursor:pointer}
+#lb button:hover{background:var(--s3);border-color:var(--line2)}
+#lb button:active{scale:.96}
+#lb .lb-x{top:calc(12px + env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right))}
+#lb .lb-p{bottom:calc(24px + env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left))}
+#lb .lb-n{bottom:calc(24px + env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right))}
+#lb[open]{animation:lbIn var(--t-ui2) var(--ease)}
+@keyframes lbIn{from{opacity:0;scale:.97}}
+
+/* Toasts: pile up, open on hover (from the transitions reel) */
+#toasts{position:fixed;z-index:60;left:max(16px,env(safe-area-inset-left));bottom:calc(var(--dock-h) + 24px + env(safe-area-inset-bottom));margin:0;padding:0;list-style:none;display:grid}
+#toasts li{grid-area:1/1;align-self:end;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--s3);border:1px solid var(--line);font-size:14px;
+  translate:0 calc(var(--i,0) * -8px);scale:calc(1 - var(--i,0) * .05);transition:translate var(--t-ui2) var(--ease),scale var(--t-ui2) var(--ease),opacity var(--t-ui2)}
+#toasts:hover li{translate:0 calc(var(--i,0) * -52px);scale:1}
+#toasts li.out{opacity:0;scale:.9}
+#toasts svg{width:16px;height:16px;stroke:var(--ok);stroke-width:2;fill:none}
+#toasts path{stroke-dasharray:20;stroke-dashoffset:20;animation:tick .28s .05s var(--ease) forwards}
+@keyframes tick{to{stroke-dashoffset:0}}
+
+.nojs{position:fixed;inset:auto 16px 16px;z-index:99;background:var(--s2);padding:16px;border-radius:12px}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:1ms !important;animation-iteration-count:1 !important;transition-duration:1ms !important}
+}

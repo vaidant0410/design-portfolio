@@ -13,7 +13,7 @@ It's a static site, so there's nothing to install or build.
    - `python3 -m http.server 8000`
    - `npx serve`
    - the Live Server extension in VS Code
-3. Open http://localhost:8000 for the film version.
+3. Open http://localhost:8000 for the film version, or http://localhost:8000/home-screen/ for the home-screen version.
 4. The older versions are at:
    - http://localhost:8000/versions/1-first/
    - http://localhost:8000/versions/2-canvas/
@@ -26,6 +26,7 @@ To put it online for free, use GitHub Pages: in the repo go to **Settings**, the
 
 - `index.html`, `film.js`, `shaders.js`, `i/`, `vendor/`: the film portfolio. Scrolling moves one camera through every project.
 - `tools/build.py` and `tools/template.html`: build `index.html` from the project copy in `tools/data/`. Run `python3 tools/build.py`.
+- `home-screen/`: the home-screen version. An interactive 3D field of every project leads into Work, About (the ID card), Contact, Notes (how the page is made) and References.
 - `versions/`: earlier directions, each a complete page.
   - `1-first`: the first portfolio, rebuilt with all the Figma files
   - `2-canvas`: every project on one large canvas

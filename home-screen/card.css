@@ -1,0 +1,158 @@
+/* card.css: About (the badge), Contact, and the footer. Builder C. */
+
+/* ---------- riso headings: two inks, a little out of register ---------- */
+.cc-riso{position:relative;isolation:isolate;color:var(--pink)}
+.cc-riso::after{content:attr(data-text);content:attr(data-text) / "";position:absolute;inset:0;color:var(--blue);mix-blend-mode:screen;translate:.035em -.03em;pointer-events:none}
+
+/* ---------- About ---------- */
+#t-about .cc-about{max-width:1180px;margin:0 auto;display:grid;gap:clamp(8px,3vw,56px);align-items:center;
+  min-height:calc(100dvh - var(--bar-h) - var(--dock-h) - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.cc-stage{position:relative;height:min(72dvh,600px);margin-inline:calc(-1 * max(20px, env(safe-area-inset-left)));touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cc-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cc-stage.is-hover{cursor:grab}
+.cc-stage.is-grab{cursor:grabbing}
+.cc-hint{position:absolute;left:0;right:0;bottom:4px;margin:0;padding:0 20px;text-align:center;font-size:13px;line-height:1.4;color:var(--fg3);opacity:0;transition:opacity var(--t-ui2) var(--ease)}
+.cc-stage.is-on .cc-hint{opacity:1}
+.cc-stage.is-flat .cc-hint{display:none}
+.cc-ht{display:none}
+@media (hover:none),(pointer:coarse){.cc-hf{display:none}.cc-ht{display:inline}}
+@media (prefers-reduced-motion: reduce){.cc-hint{display:none}}
+/* no WebGL: the print on its own, tilted in CSS */
+.cc-flat{position:absolute;inset:24px 24px 32px;display:grid;place-items:center;perspective:900px}
+.cc-flatc{height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:3%;border:1px solid var(--line);transform:rotateY(-10deg) rotateX(3deg)}
+
+.cc-text{max-width:36rem;padding-bottom:24px}
+.cc-text h1{font-size:clamp(34px,4.6vw,62px);line-height:1.02;font-weight:820;font-variation-settings:"wdth" 74;letter-spacing:-.012em;margin:0 0 24px}
+.cc-text p{font-size:17px;line-height:1.55;color:var(--fg2);margin:0 0 14px}
+.cc-text p a{color:var(--fg);text-decoration:underline;text-decoration-color:oklch(1 0 0 / 0.3);text-underline-offset:.18em;text-decoration-thickness:1px;
+  transition:color var(--t-ui) var(--ease),text-decoration-color var(--t-ui) var(--ease)}
+.cc-text p a:hover{color:var(--pink);text-decoration-color:currentColor}
+.cc-go{display:inline-grid;place-items:center;min-height:48px;padding:0 22px;margin-top:14px;border-radius:14px;text-decoration:none;font-weight:620;font-size:16px;
+  background:var(--s2);border:1px solid var(--line2);color:var(--fg);transition:background-color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
+.cc-go:hover{background:var(--s3)}
+.cc-go:active{scale:.96}
+@media (min-width:901px){
+  #t-about .cc-about{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+  .cc-stage{margin-inline:0;height:calc(100dvh - var(--bar-h) - var(--dock-h) - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:520px;max-height:880px}
+  .cc-text{padding-bottom:0}
+}
+
+/* ---------- Contact: midnight navy (#0B101E) with a gold accent, the strongest accent on the site, so it stands out ----------
+   Cool page, warm accent (the rule from @charles.unemployed's reel). The tab re-declares the shared tokens,
+   so the footer and anything else inside follows the page. Depth comes from lighter navy surfaces. */
+#t-contact{--bg:oklch(0.176 0.030 268);--s1:oklch(0.225 0.034 268);--s2:oklch(0.275 0.038 268);--s3:oklch(0.325 0.042 268);
+  --fg:oklch(0.96 0.012 85);--fg2:oklch(0.86 0.02 85);--fg3:oklch(0.78 0.026 85);
+  --line:oklch(0.96 0.012 85 / 0.12);--line2:oklch(0.96 0.012 85 / 0.22);
+  --acc:oklch(0.84 0.165 84);--acc-hi:oklch(0.9 0.11 88);
+  --cb:var(--bg);--cb2:var(--s1);--cb3:var(--s3);--cfg:var(--fg);--cfg2:var(--fg2);
+  background:var(--cb);color:var(--cfg)}
+#t-contact :focus-visible{outline-color:var(--acc)}
+#t-contact .cc-riso{color:var(--acc)}
+#t-contact .cc-riso::after{color:var(--pink);mix-blend-mode:screen;translate:.03em .025em}
+.ct{max-width:1100px;margin:0 auto;container-type:inline-size}
+.ct-h{font-size:clamp(38px,7cqi,92px);line-height:.98;font-weight:860;font-variation-settings:"wdth" 70;letter-spacing:-.012em;max-width:15ch;margin:8px 0 0}
+.ct-sub{margin:20px 0 28px;font-size:15px;color:var(--cfg2)}
+.ct-sub .cc-ht{display:none}
+@media (hover:none),(pointer:coarse){.ct-sub .cc-hf{display:none}.ct-sub .cc-ht{display:inline}}
+.ct-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ct-row{--aw:216px;--w0:66;position:relative;border-radius:var(--r-out);background:var(--cb2);border:1px solid var(--line);overflow:hidden}
+.ct-main{position:relative;z-index:1;display:grid;align-content:center;gap:8px;min-height:104px;padding:18px 22px 22px;text-decoration:none;color:var(--cfg);
+  background:var(--cb2);border-radius:calc(var(--r-out) - 1px);outline-offset:-3px;
+  transition:translate var(--t-ui2) var(--ease),scale 120ms var(--ease),background-color var(--t-ui) var(--ease)}
+.ct-main:active{scale:.985}
+.ct-k{font-size:12px;font-weight:620;font-variation-settings:"wdth" 125;letter-spacing:.13em;text-transform:uppercase;color:var(--cfg2)}
+.ct-v{display:block;white-space:nowrap;overflow:hidden;font-size:56px;font-weight:780;line-height:1;letter-spacing:-.012em;
+  font-variation-settings:"wdth" var(--w0);transition:font-variation-settings var(--t-ui2) var(--ease),color var(--t-ui2) var(--ease)}
+.ct-v.is-measure{font-variation-settings:"wdth" var(--mw) !important;transition:none !important;width:max-content;overflow:visible}
+.ct-acts{position:absolute;z-index:0;top:0;right:0;bottom:0;width:var(--aw);display:flex;gap:6px;padding:var(--pad)}
+.ct-b{flex:1;position:relative;display:grid;grid-auto-flow:column;place-content:center;place-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border-radius:var(--r-in);
+  border:1px solid var(--line2);background:var(--cb3);color:var(--cfg);font:inherit;font-size:15px;font-weight:650;text-decoration:none;cursor:pointer;
+  transform-origin:100% 50%;transition:scale var(--t-ui2) var(--ease),opacity var(--t-ui) var(--ease),background-color var(--t-ui) var(--ease)}
+.ct-b:hover{background:oklch(0.375 0.046 268)}
+.ct-b:active{scale:.96 !important;transition-duration:90ms}
+.ct-open{background:var(--acc);color:var(--cb);border-color:transparent}
+.ct-open:hover{background:var(--acc-hi)}
+/* the copy button: a tick draws in and the label swaps, the old one blurring out */
+.ct-tick{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;display:none}
+.ct-tick path{stroke-dasharray:20;stroke-dashoffset:20}
+.ct-bl{display:grid}
+.ct-bl > span{grid-area:1/1;transition:opacity var(--t-ui) var(--ease),filter var(--t-ui) var(--ease)}
+.ct-l1{opacity:0;filter:blur(4px)}
+.ct-copy.is-done{animation:ctSquash 300ms var(--ease)}
+.ct-copy.is-done .ct-tick{display:block}
+.ct-copy.is-done .ct-tick path{animation:ctTick 260ms 40ms var(--ease) forwards}
+.ct-copy.is-done .ct-l0{opacity:0;filter:blur(4px)}
+.ct-copy.is-done .ct-l1{opacity:1;filter:none}
+@keyframes ctTick{to{stroke-dashoffset:0}}
+@keyframes ctSquash{0%{scale:.96}40%{scale:1.08 .92}70%{scale:.98 1.03}100%{scale:1}}
+.ct-row.is-flash .ct-v{animation:ctFlash 700ms var(--ease)}
+@keyframes ctFlash{0%{color:var(--acc);font-variation-settings:"wdth" calc(var(--w0) + 8)}100%{color:var(--cfg)}}
+
+/* desktop: hovering (or tabbing into) a row pulls the actions in from the right, and the value stretches on the width axis */
+@media (hover:hover) and (pointer:fine){
+  .ct-row{display:grid;grid-template-columns:minmax(0,1fr) 0px;transition:grid-template-columns var(--t-ui2) var(--ease)}
+  .ct-acts{position:relative;width:auto;overflow:hidden;padding:var(--pad) var(--pad) var(--pad) 0}
+  .ct-acts .ct-b{flex:0 0 calc((var(--aw) - var(--pad) - 6px) / 2);scale:.55 1;opacity:0}
+  .ct-acts .ct-copy{transition-delay:30ms}
+  .ct-row:hover,.ct-row:focus-within{grid-template-columns:minmax(0,1fr) var(--aw)}
+  .ct-row:hover .ct-b,.ct-row:focus-within .ct-b{scale:1;opacity:1}
+  .ct-row:hover .ct-v,.ct-row:focus-within .ct-v{font-variation-settings:"wdth" var(--hw)}
+  .ct-row:hover .ct-main{background:var(--s2)}
+}
+/* touch: swipe the row left to uncover the actions underneath */
+@media (hover:none),(pointer:coarse){
+  .ct-row{touch-action:pan-y}
+  .ct-main{will-change:translate}
+  .ct-acts .ct-b{scale:.6 1;opacity:.4}
+  .ct-row.is-drag .ct-main{translate:var(--sx,0) 0;transition:none}
+  .ct-row.is-drag .ct-b{scale:calc(.6 + .4 * var(--sp,0)) 1;opacity:calc(.4 + .6 * var(--sp,0));transition:none}
+  .ct-row.is-open .ct-main,.ct-row:has(.ct-acts :focus-visible) .ct-main{translate:calc(-1 * var(--aw)) 0}
+  .ct-row.is-open .ct-b,.ct-row:has(.ct-acts :focus-visible) .ct-b{scale:1;opacity:1}
+}
+
+/* ---------- Footer: link columns on a paper plinth, a print of each project standing on top ---------- */
+.cf{/* colours come from the tab it sits in: each tab re-declares --s1..--s3, --fg..--fg3 and --line2 (refs.css, #t-contact above) */
+  --paper:var(--s2);--paper-hi:var(--s3);--paper-top:var(--s3);--ink:var(--fg);--ink2:var(--fg2);--ink3:color-mix(in oklch,var(--fg2),var(--fg3));--cf-line:var(--line2);
+  position:relative;container-type:inline-size;overflow-x:clip;margin-top:clamp(72px,12vw,160px);color:var(--ink)}
+/* mounted straight into a tab: run edge to edge and down under the dock.
+   A host that isn't the tab (work.css) cancels the padding itself and sets --cf-pb the same way. */
+.tab > .cf{margin:clamp(72px,12vw,160px) calc(-1 * max(20px, env(safe-area-inset-right))) calc(-1 * (var(--dock-h) + env(safe-area-inset-bottom) + 40px)) calc(-1 * max(20px, env(safe-area-inset-left)));
+  --cf-pb:calc(var(--dock-h) + env(safe-area-inset-bottom) + 40px)}
+.cf-scene{position:relative;height:clamp(150px,26cqi,330px);perspective:clamp(600px,85cqi,1200px);perspective-origin:50% -45%}
+.cf-top{position:absolute;left:0;right:0;bottom:0;height:clamp(120px,24cqi,300px);transform-origin:50% 100%;transform:rotateX(90deg);transform-style:preserve-3d;
+  background:linear-gradient(0deg in oklch,var(--paper-top),var(--paper))}
+.cf-p{--lift:0px;position:absolute;left:calc(var(--x) * 1%);height:var(--h);aspect-ratio:var(--ar);translate:-50% 0;transform-origin:50% 100%;
+  transform:rotateX(-90deg) rotateY(var(--ry)) translateY(var(--lift));padding:3px;border-radius:6px;background:var(--paper-hi);border:1px solid var(--line);
+  transition:transform var(--t-ui2) var(--ease),filter var(--t-ui2) var(--ease)}
+.cf-p img{width:100%;height:100%;object-fit:cover;border-radius:3px;background:var(--paper)}
+.cf-b{bottom:54%;--h:clamp(56px,12.5cqi,150px)}
+.cf-f{bottom:12%;--h:clamp(68px,15cqi,180px)}
+.cf-p:hover,.cf-p:focus-visible{--lift:-14px;--ry:0deg}
+.cf-top:has(.cf-p:hover) .cf-p:not(:hover){filter:brightness(.55) saturate(.7)}
+@container (max-width:600px){.cf-b{--h:19cqi}.cf-f{--h:23cqi}.cf-top{height:34cqi}.cf-scene{height:44cqi}.cf-p{left:calc(50% + (var(--x) - 50) * .78%)}}
+
+.cf-slab{position:relative;padding:clamp(28px,5cqi,64px) max(20px, env(safe-area-inset-right)) var(--cf-pb,clamp(28px,5cqi,64px)) max(20px, env(safe-area-inset-left));
+  border-top:1px solid var(--cf-line);overflow:hidden;
+  background:
+    radial-gradient(70% 90% at var(--lx,28%) var(--ly,0%) in oklch, oklch(1 0 0 / 0.06), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--paper)}
+.cf-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;max-width:920px}
+@container (max-width:560px){.cf-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-col:nth-child(2){grid-row:span 2}}
+.cf-h{font-size:12px;font-weight:620;font-variation-settings:"wdth" 125;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);margin:0 0 4px}
+.cf-col ul{list-style:none;margin:0;padding:0}
+.cf-col a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:16px;font-weight:520;color:var(--ink2);
+  text-shadow:0 1px 0 oklch(1 0 0 / 0.07),0 -1px 0 oklch(0 0 0 / 0.35);transition:color var(--t-ui) var(--ease)}
+.cf-col a:hover{color:var(--ink)}
+.cf-col a:active{scale:.96}
+/* the name, embossed in the paper; its highlight and shade turn with the pointer */
+.cf-name{margin:clamp(36px,7cqi,96px) 0 0;font-size:15cqi;line-height:.82;font-weight:860;font-variation-settings:"wdth" 62;letter-spacing:-.005em;text-transform:uppercase;white-space:nowrap;
+  color:var(--paper);user-select:none;
+  text-shadow:calc(var(--ex,.55) * -.012em) calc(var(--ey,.8) * -.012em) .004em oklch(1 0 0 / 0.16),calc(var(--ex,.55) * .014em) calc(var(--ey,.8) * .016em) .01em oklch(0 0 0 / 0.6);
+  transition:text-shadow 200ms var(--ease)}
+@container (max-width:600px){.cf-name{font-size:25cqi;white-space:normal}.cf-name span{display:block}}
+.cf-credit{margin:22px 0 0;font-size:13px;color:var(--ink3)}
+/* a long email address breaks at the @ on narrow rows */
+.ct-v.is-2 > span{display:block}
+.ct-v.is-2.is-measure > span{width:max-content}
+.ct-v.is-2{line-height:.98}
