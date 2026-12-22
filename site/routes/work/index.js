@@ -1,30 +1,25 @@
-// The Work index (#work): eight projects on a snapping rail (or a fanned stack on desktop),
-// a bold gradient field that follows the project in the middle, riso cards that resolve on hover,
-// the "Vaidant" pointer, and a finale that opens the film.
-import { html, useState, useEffect, useLayoutEffect, useRef, useCallback, go, RM, ToggleGroup, motion, AnimatePresence } from '../../core.js';
+// The Work index (#work): eight projects in one of three layouts (a snapping Rail, a 3D Rolodex
+// wheel, or a big-type hover Index), a bold gradient field that follows the project in front,
+// riso cards that resolve on hover, the "Vaidant" pointer, and a finale that opens the film.
+// From the "10 website effects" reel: the title is a video text mask (idx-mask.js), the covers
+// stack and fly out on the first visit (idx-intro.js), the Index and Rolodex layouts (idx-list.js,
+// idx-rolodex.js), and a trail of tumbling 3D cards over the open parts of the page (idx-trail.js).
+import { html, useState, useEffect, useLayoutEffect, useRef, useCallback, go, RM, ToggleGroup, motion, AnimatePresence, ensureCss } from '../../core.js';
 import { SCENES, WORKS, Img, Field, firstSentence, clamp, paletteStyle, useAnnounce, useRouteScroll, jumpTo } from './util.js';
-import { risoCard, risoDispose } from './riso.js';
+import { risoDispose } from './riso.js';
 import { FollowingPointer } from './pointer.js';
-import { bus, capture, flipInto, splitIn } from './anim.js';
+import { bus, capture, flipInto } from './anim.js';
+import { useRisoFrame, risoHandlers, touchish, finePointer } from './idx-shared.js';
+import { TitleMask } from './idx-mask.js';
+import { introWanted, playStackIntro } from './idx-intro.js';
+import { HoverIndex } from './idx-list.js';
+import { Rolodex } from './idx-rolodex.js';
+
+ensureCss('work-index.css');
 
 const N = SCENES.length;
-const STACK_R = [-5, 3, -2, 6, -4, 2, -6, 4];
-
-const touchish = () => matchMedia('(hover: none), (pointer: coarse)').matches;
-
-/** One card frame with its riso overlay. */
-function useRisoFrame(frameRef, imgRef, id, registry) {
-  useEffect(() => {
-    const r = risoCard(frameRef.current, imgRef.current, id);
-    registry.current.set(frameRef.current, r);
-    return () => { r.stop(); registry.current.delete(frameRef.current); };
-  }, []);
-}
-const risoHandlers = registry => ({
-  onPointerEnter: e => { if (e.pointerType === 'mouse') registry.current.get(e.currentTarget)?.enter(e.nativeEvent); },
-  onPointerMove: e => { if (e.pointerType === 'mouse') registry.current.get(e.currentTarget)?.move(e.nativeEvent); },
-  onPointerLeave: e => { if (e.pointerType === 'mouse') registry.current.get(e.currentTarget)?.leave(e.nativeEvent); },
-});
+const MODES = [['rail', 'Rail'], ['rolodex', 'Rolodex'], ['index', 'Index']];
+const narrow = () => matchMedia('(max-width: 759px), (pointer: coarse)').matches;
 
 function RailItem({ s, i, registry }) {
   const frame = useRef(null), im = useRef(null), w = WORKS[s.key];
@@ -35,17 +30,6 @@ function RailItem({ s, i, registry }) {
         <${Img} k=${s.key} eager=${i < 3} draggable="false" imgRef=${im} />
       </span>
       <span className="wk-cap"><span className="wk-nm">${s.title}</span><span className="wk-cr">${firstSentence(s.credit)}</span></span>
-    </a>
-  </li>`;
-}
-
-function StackItem({ s, i, registry }) {
-  const frame = useRef(null), im = useRef(null);
-  useRisoFrame(frame, im, s.id, registry);
-  return html`<li style=${{ '--i': i, '--o': (i - (N - 1) / 2).toFixed(1), '--r': STACK_R[i % 8], zIndex: N - i }}>
-    <a className="wk-card" href=${'#work-' + s.id} data-id=${s.id} draggable="false">
-      <span className="wk-cimg" ref=${frame} data-flip-id=${'wk-' + s.id} ...${risoHandlers(registry)}><${Img} k=${s.key} alt="" draggable="false" imgRef=${im} /></span>
-      <span className="wk-cnm">${s.title}</span>
     </a>
   </li>`;
 }
@@ -148,7 +132,7 @@ function Rail({ registry, cur, setCur, open, apiRef }) {
     const ro = new ResizeObserver(() => measure()); ro.observe(rail);
     measure();
     const start = clamp(cur, 0, N - 1); centerOn(start, false); if (c < 0) set(start);
-    apiRef.current = { step, centerOn, figFor: id => track.querySelector(`a[data-id="${id}"] .wk-fig`) };
+    apiRef.current = { step, centerOn, figFor: id => track.querySelector(`a[data-id="${id}"] .wk-fig`), targets: () => links.map(a => a.querySelector('.wk-fig')) };
     return () => {
       ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(liveT); clearTimeout(wT);
       rail.removeEventListener('scroll', onScroll); track.removeEventListener('click', onClick);
@@ -173,47 +157,48 @@ function Rail({ registry, cur, setCur, open, apiRef }) {
   </div>`;
 }
 
-function Stack({ registry, open, apiRef, setCur }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    apiRef.current = { figFor: id => ref.current?.querySelector(`a[data-id="${id}"] .wk-cimg`), centerOn() {}, step() {} };
-    return () => { apiRef.current = null; };
-  }, []);
-  const onClick = e => {
-    const a = e.target.closest('a.wk-card'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault(); open(a.dataset.id, a.querySelector('.wk-cimg'));
-  };
-  // the field behind follows the card you point at or focus
-  const follow = e => { const a = e.target.closest?.('a.wk-card'); if (a) setCur(SCENES.findIndex(s => s.id === a.dataset.id)); };
-  return html`<div className="wk-stack" ref=${ref} onClick=${onClick} onPointerOver=${follow} onFocus=${follow}>
-    <ul aria-label="Projects">${SCENES.map((s, i) => html`<${StackItem} key=${s.id} s=${s} i=${i} registry=${registry} />`)}</ul>
-  </div>`;
-}
-
 export function WorkIndex() {
-  const root = useRef(null), title = useRef(null), apiRef = useRef(null), registry = useRef(new Map());
+  const root = useRef(null), title = useRef(null), apiRef = useRef(null), registry = useRef(new Map()), trailRef = useRef(null);
   const back = bus.pending?.back ? bus.pending.id : null;
   const [cur, setCur] = useState(() => Math.max(0, SCENES.findIndex(s => s.id === (back || bus.lastCase || SCENES[0].id))));
   const [field, setField] = useState(cur);
-  const [mode, setMode] = useState(bus.mode);
-  const [desk, setDesk] = useState(false);
+  // phones start on the Rail, larger screens on the Rolodex; a layout he picks stays for the session
+  const [mode, setMode] = useState(() => bus.userMode || (narrow() ? 'rail' : 'rolodex'));
+  const [fine, setFine] = useState(false);
   const { scroller, lenis } = useRouteScroll(root);
 
   useEffect(() => {
-    const mq = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 760px)');
-    const f = () => { const m = mq.matches || globalThis.__wkFine === true; setDesk(m); if (!m) setMode('rail'); }; f();
+    const mq = matchMedia('(hover: hover) and (pointer: fine)');
+    const f = () => setFine(finePointer()); f();
     mq.addEventListener?.('change', f); return () => mq.removeEventListener?.('change', f);
   }, []);
-  useEffect(() => { bus.mode = mode; }, [mode]);
-  // the field follows the project in the middle once the rail settles
+  const pick = v => { if (!v) return; bus.userMode = v; setMode(v); };
+  // the field follows the project in front once the layout settles
   useEffect(() => { const t = setTimeout(() => setField(cur), RM ? 0 : 140); return () => clearTimeout(t); }, [cur]);
-  // title on enter; coming back from a case, the card grows back out of its header
+  // coming back from a case, the card grows back out of its header
   useLayoutEffect(() => {
     if (back) { jumpTo(root.current, bus.indexScroll || 0, lenis); apiRef.current?.centerOn(cur, false); flipInto(apiRef.current?.figFor(back), back, true); }
     else bus.pending = null;
-    const undo = splitIn(title.current, back ? 0.05 : 0);
-    return () => { undo(); };
   }, []);
+  // first arrival this session: the covers pile up and fly out to their places
+  useEffect(() => {
+    if (back || !introWanted()) return;
+    let cancel = () => {};
+    const raf = requestAnimationFrame(() => { cancel = playStackIntro(root.current, () => apiRef.current?.targets?.() || []); });
+    return () => { cancelAnimationFrame(raf); cancel(); };
+  }, []);
+  // the 3D card trail: fine pointers only, loaded on the first mouse move
+  useEffect(() => {
+    if (!fine || RM) return;
+    const el = root.current; let stop = null, dead = false;
+    const first = e => {
+      if (e.pointerType !== 'mouse') return;
+      el.removeEventListener('pointermove', first);
+      import('./idx-trail.js').then(m => { if (!dead) stop = m.startTrail(el, trailRef.current); }).catch(() => {});
+    };
+    el.addEventListener('pointermove', first);
+    return () => { dead = true; el.removeEventListener('pointermove', first); stop?.(); };
+  }, [fine]);
   useEffect(() => () => { setTimeout(risoDispose, 0); }, []);
 
   const open = useCallback((id, frame) => {
@@ -223,7 +208,8 @@ export function WorkIndex() {
   }, [scroller]);
 
   const s = SCENES[field];
-  return html`<div className="r-work wk-index" ref=${root} style=${paletteStyle(SCENES[cur])}>
+  const props = { registry, cur, setCur, open, apiRef };
+  return html`<div className=${'r-work wk-index is-' + mode} ref=${root} style=${paletteStyle(SCENES[cur])}>
     <div className="wk-ifield">
       <${AnimatePresence} initial=${false}>
         <${motion.div} key=${s.id} className="wk-ifield-l" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${{ duration: RM ? 0 : 0.26 }}>
@@ -231,19 +217,19 @@ export function WorkIndex() {
         <//>
       <//>
     </div>
+    <div className="wk-trail" ref=${trailRef} aria-hidden="true"></div>
     <a className="wk-btn wk-film-top" href="film/">Watch them all as a film</a>
     <header className="wk-ihead">
-      <h1 className="wk-h" ref=${title} tabIndex="-1">Work</h1>
+      <${TitleMask} text="Work" delay=${back ? 0.05 : 0} titleRef=${title} />
       <p className="wk-sub">Sites, apps, posts and reels I designed for ACM‑VIT. You can also <a className="wk-film" href="film/">watch them all as a film</a>.</p>
-      ${desk && html`<${ToggleGroup.Root} type="single" className="wk-mode" aria-label="Layout" value=${mode} onValueChange=${v => v && setMode(v)}>
-        <${ToggleGroup.Item} className="wk-seg" value="rail">Rail<//>
-        <${ToggleGroup.Item} className="wk-seg" value="stack">Stack<//>
-      <//>`}
+      <${ToggleGroup.Root} type="single" className="wk-mode" aria-label="Layout" value=${mode} onValueChange=${pick}>
+        ${MODES.map(([v, l]) => html`<${ToggleGroup.Item} key=${v} className="wk-seg" value=${v}>${l}<//>`)}
+      <//>
     </header>
-    <${FollowingPointer} className="wk-stage">
-      ${mode === 'stack' && desk
-        ? html`<${Stack} registry=${registry} open=${open} apiRef=${apiRef} setCur=${setCur} />`
-        : html`<${Rail} registry=${registry} cur=${cur} setCur=${setCur} open=${open} apiRef=${apiRef} />`}
+    <${FollowingPointer} className=${'wk-stage wk-stage-' + mode}>
+      ${mode === 'rolodex' ? html`<${Rolodex} key="rolodex" ...${props} />`
+        : mode === 'index' ? html`<${HoverIndex} key="index" open=${open} apiRef=${apiRef} setCur=${setCur} fine=${fine} />`
+        : html`<${Rail} key="rail" ...${props} />`}
     <//>
     <a className="wk-finale" href="film/">
       <${Field} preset="moltenGlass" className="wk-finale-f" />

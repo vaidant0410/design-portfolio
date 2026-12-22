@@ -2,7 +2,7 @@
 // colour tokens, type, the ten design rules running live, motion principles, a p5 halftone portrait
 // and, to finish, my name drawn in p5 particles. Sand page with a cobalt accent.
 import { html, useState, useEffect, useRef, ensureCss } from '../core.js';
-import { TOOLS, RULES, PRINCIPLES, TOKENS, TOKEN_NOTE, SCHEMES, PLACE } from './notes/data.js';
+import { TOOLS, EFFECTS, EFFECTS_REEL, RULES, PRINCIPLES, TOKENS, TOKEN_NOTE, SCHEMES, PLACE } from './notes/data.js';
 import { Riso, Place, SwapIcon, useCopy, usePendingAnchor } from './notes/common.js';
 import { Slide, TabsRoot, TabsList, TabsTrigger, TabsContent } from './notes/ui.js';
 import { GradientField, cssFor, generatorOf } from './notes/grad.js';
@@ -56,6 +56,15 @@ function Made() {
           ${x.use.map(([l, t]) => html`<${Place} key=${t + l} target=${t} label=${l} />`)}
           <a className="nt-ext" href=${x.url} target="_blank" rel="noopener">${x.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>
         </div>
+      </li>`)}
+    </ol>
+    <p className="nt-p1">A second reel, <a href=${EFFECTS_REEL.url} target="_blank" rel="noopener">${EFFECTS_REEL.n}</a> by ${EFFECTS_REEL.by}, shows ten effects. Each one is built into the site from my own pictures, type and palettes. Here is where to find each.</p>
+    <ol className="nt-made nt-fx" aria-label="The ten effects">
+      ${EFFECTS.map(x => html`<li key=${x.n} className="nt-tool">
+        <h3 className="nt-tool-n">${x.n}</h3>
+        <p className="nt-tool-k">${x.where}</p>
+        <p className="nt-tool-t">${x.t}</p>
+        <div className="nt-tool-u">${x.use.map(([l, t]) => html`<${Place} key=${t + l} target=${t} label=${l} />`)}</div>
       </li>`)}
     </ol>
   <//>`;

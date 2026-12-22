@@ -211,6 +211,7 @@ export function createField({ scene, camera, bus }) {
      PARTICLES: the name + dust around each cluster
      ====================================================================== */
   const NAME_N = PHONE ? 18000 : 64000, DUST_N = PHONE ? 7000 : 26000;
+  const HN = 32; // pointer samples kept for the dispersion (about 1.6 s of movement)
   const PN = NAME_N + DUST_N;
   const pgeo = new THREE.BufferGeometry();
   const pPos = new Float32Array(PN * 3), pStart = new Float32Array(PN * 3), pSeed = new Float32Array(PN * 4);
@@ -248,13 +249,44 @@ export function createField({ scene, camera, bus }) {
     uT: { value: 99 }, uBlow: { value: 0.36 }, uSplash: { value: 0.3 }, uHang: { value: 0.16 }, uGather: { value: 0.44 }, uLand: { value: 0.34 },
     uKick: { value: 1 }, uMelt: { value: 0 }, uFar: { value: 3 }, uWind: { value: new THREE.Vector2(1, 0) }, uBoxC: { value: new THREE.Vector2() }, uBoxR: { value: 6 },
     uScan: { value: new THREE.Vector2(0, 0) }, uLight: { value: new THREE.Color(1, 1, 1) }, uFaint: { value: 0.32 }, uLet: { value: Array.from({ length: NL }, () => new THREE.Vector3(0, 0, 1)) }, uLetOn: { value: new THREE.Vector2(1, 1) },
+    // dispersion: the pointer's recent path (see DISPERSE below)
+    uHA: { value: Array.from({ length: HN }, () => new THREE.Vector4(0, 0, -99, 0)) }, uHB: { value: Array.from({ length: HN }, () => new THREE.Vector4(0, 0, 0.1, 0)) },
+    uNow: { value: 0 }, uHLive: { value: 0 }, uTanH: { value: 0.38 },
   };
+  /* DISPERSE: the pointer blows the sand away and a spring drifts it back. No per-particle state on the CPU or GPU:
+     the pointer's path is kept as a ring of HN samples (where, when, how hard, which way it moved, how wide), and each
+     grain sums the impulse response of an underdamped spring to every sample near it. So a sweep carries the grains along
+     its direction, they overshoot a hair and settle home; a press is one strong, wide sample (a burst). */
   const pmat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: PU,
     vertexShader: `
       uniform float uTime, uAsm, uNameA, uPx, uThermal, uAspect; uniform vec2 uPtr; uniform vec3 uCl[9]; uniform float uClDim[9];
       uniform vec3 uLet[${NL}]; uniform vec2 uLetOn;
       uniform float uFaint; uniform float uT, uBlow, uSplash, uHang, uGather, uLand, uKick, uMelt, uFar, uBoxR; uniform vec2 uWind, uBoxC, uScan;
+      uniform vec4 uHA[${HN}]; uniform vec4 uHB[${HN}]; uniform float uNow, uHLive, uTanH;
+      // sum of spring kicks from the pointer's recent path, in aspect-corrected screen units (1 = half the screen height)
+      vec2 disperse(vec2 sp, float h1, float h2, out float energy){
+        vec2 acc = vec2(0.); energy = 0.;
+        vec2 q = sp * vec2(uAspect, 1.);
+        for (int i = 0; i < ${HN}; i++) {
+          vec4 A = uHA[i];
+          float age = uNow - A.z;
+          if (A.w <= 0. || age < 0. || age > 2.2) continue;
+          vec4 B = uHB[i];
+          vec2 d = q - A.xy; float r = B.z;
+          float w = exp(-dot(d, d) / (r * r));
+          if (w < .004) continue;
+          vec2 dir = d / (length(d) + 1e-4);
+          // blown outward, carried along the pointer's motion, and curled a little so it reads as wind, not a ring
+          vec2 push = dir + B.xy + vec2(-dir.y, dir.x) * (h2 - .5) * .9;
+          float om = B.w, od = om * .835; // damping ratio .55: one soft overshoot
+          acc += push * (w * A.w * exp(-.55 * om * age) * sin(od * age) / od);
+          energy += w * A.w * exp(-2.4 * age);
+        }
+        acc *= .6 + .8 * h1;
+        float l = length(acc); if (l > .55) acc *= .55 / l;
+        return acc;
+      }
       attribute vec3 aStart; attribute vec4 aSeed; attribute vec4 aFrom; attribute vec4 aTo; attribute float aLet;
       varying float vHeat; varying float vA; varying float vT; varying float vTone; varying float vScan;
       // the drift line crosses the cloud: sand blows off the fading side, hangs, then gathers into the next picture
@@ -323,15 +355,22 @@ export function createField({ scene, camera, bus }) {
         vec2 sp = cp.xy / cp.w; vec2 d = (sp - uPtr) * vec2(uAspect, 1.);
         float dist = length(d);
         float heat = exp(-dist*dist / .028) * uThermal;
-        // the pointer nudges points away a touch (in view space)
-        mv.xy += normalize(d + 1e-5) * heat * .18 * (-mv.z) * .03;
-        mv.z += heat * .25;
+        float energy = 0.;
+        if (uHLive > .5) {
+          float h1 = fract(aSeed.x*7.31 + aSeed.y*3.17), h2 = fract(aSeed.x*13.7 + aSeed.y*5.3);
+          vec2 kick = disperse(sp, h1, h2, energy) * (isName > .5 ? 1. : .7);
+          float dz = -mv.z;
+          mv.xy += kick * dz * uTanH;          // screen units to view space at this depth
+          mv.z += length(kick) * dz * .35 * (h2 - .3);
+        }
+        energy = clamp(energy, 0., 1.);
         vHeat = heat;
         float depth = -mv.z;
         gl_Position = projectionMatrix * mv;
         float sz = isName > .5 ? 2.1 * mix(.7, 1., tone) * (1. - .2*air) : 1.6;
         gl_PointSize = uPx * aSeed.z * sz * 30. / max(depth, .6);
-        float na = isName > .5 ? (.9 * mix(.22, 1., tone) * fade + vScan*.35) * uFaint : .5;
+        // grains that are blown off the type show at full strength while they fly, then fade back into it
+        float na = isName > .5 ? (.9 * mix(.22, 1., tone) * fade + vScan*.35) * mix(uFaint, 1., energy) : .5 + .4 * energy;
         vA = smoothstep(.4, 2.5, depth) * (1. - smoothstep(45., 80., depth)) * (.25 + .75 * a) * na * dim;
         vT = isName; vTone = tone;
       }`,
@@ -538,6 +577,42 @@ export function createField({ scene, camera, bus }) {
   const pointers = new Map();
   let drag = null, lastInput = performance.now(), hoverCard = null, hoverCluster = null, pickC = null, onPic = false;
 
+  /* ---------- dispersion: the pointer's path, as springs for the sand (see DISPERSE in the shader) ---------- */
+  const t0 = performance.now();
+  const hist = { i: 0, last: -1, lx: 9, ly: 9, live: 0, mx: 0, my: 0, mt: -1, vx: 0, vy: 0 };
+  // om: spring speed (rad/s). Reduced motion: gentler and quicker to settle, and no burst.
+  const OM = RM ? 7 : 5.4;
+  function kickAt(e, strength, radius) {
+    const r = stage.getBoundingClientRect(); if (!r.height) return;
+    const hh = r.height / 2;
+    const x = (e.clientX - r.left - r.width / 2) / hh, y = -(e.clientY - r.top - hh) / hh; // aspect-corrected screen units
+    const now = (performance.now() - t0) / 1000;
+    const j = hist.i; hist.i = (hist.i + 1) % HN;
+    const vx = hist.vx, vy = hist.vy, vl = Math.hypot(vx, vy), carry = Math.min(0.75, vl * 0.18) / (vl || 1);
+    PU.uHA.value[j].set(x, y, now, strength);
+    PU.uHB.value[j].set(vx * carry, vy * carry, radius, OM);
+    hist.last = now; hist.lx = x; hist.ly = y; hist.live = now + 2.3;
+    wake();
+  }
+  // a sample every 45 ms or every bit of travel while the pointer moves; strength grows with speed
+  function trail(e) {
+    const r = stage.getBoundingClientRect(); if (!r.height) return;
+    const hh = r.height / 2, x = (e.clientX - r.left - r.width / 2) / hh, y = -(e.clientY - r.top - hh) / hh;
+    const now = (performance.now() - t0) / 1000, R = (PHONE ? 0.2 : 0.15) * (e.pointerType === 'touch' ? 1.25 : 1);
+    // the pointer's own velocity (half-heights per second), smoothed over the last few events
+    const dt = now - hist.mt;
+    if (hist.mt >= 0 && dt > 0.004 && dt < 0.4) { const k = Math.min(1, dt / 0.05); hist.vx += ((x - hist.mx) / dt - hist.vx) * k; hist.vy += ((y - hist.my) / dt - hist.vy) * k; }
+    else if (dt >= 0.4) hist.vx = hist.vy = 0;
+    hist.mx = x; hist.my = y; hist.mt = now;
+    if (now - hist.last < 0.045 && Math.hypot(x - hist.lx, y - hist.ly) < R * 0.45) return;
+    const sp = Math.hypot(hist.vx, hist.vy);
+    kickAt(e, (RM ? 0.4 : 1) * clamp(0.12 + sp * 0.12, 0.12, 0.55), R);
+  }
+  function burst(e) {
+    if (RM) return; // reduced motion: no burst, the trail stays gentle
+    kickAt(e, PHONE ? 2.4 : 2.6, PHONE ? 0.36 : 0.3);
+  }
+
   function setNDC(e) { const r = stage.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.nx = ptr.x / r.width * 2 - 1; ptr.ny = -(ptr.y / r.height) * 2 + 1; }
   function pick(list) { ndc.set(ptr.nx, ptr.ny); ray.setFromCamera(ndc, camera); return ray.intersectObjects(list, false)[0] || null; }
   function clusterOf(o) { while (o) { if (o.userData.cluster) return o.userData.cluster; o = o.parent; } return null; }
@@ -549,6 +624,7 @@ export function createField({ scene, camera, bus }) {
     try { stage.setPointerCapture(e.pointerId); } catch { }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     setNDC(e); ptr.inside = true;
+    hist.vx = hist.vy = 0; burst(e);
     if (pointers.size >= 2) { drag = null; return; }
     const h = pick(pickables);
     const dieSt = clusters.find(c => c.id === 'ocs')?.motif.die;
@@ -571,6 +647,7 @@ export function createField({ scene, camera, bus }) {
       ptrV.t = t; ptrV.px = ptr.x; ptrV.py = ptr.y;
     }
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    trail(e);
     if (!drag) return;
     const now = performance.now();
     if (drag.die) {
@@ -815,6 +892,11 @@ export function createField({ scene, camera, bus }) {
       pupil.position.y = damp(pupil.position.y, eyeW.position.y + dy / dl * m, 14, dt);
     }
 
+    // dispersion clock (wall time, so it runs under reduced motion too) and the camera's half-angle
+    const nowS = (now - t0) / 1000;
+    PU.uNow.value = nowS; PU.uHLive.value = nowS < hist.live ? 1 : 0;
+    if (window.__dispAt != null) { PU.uNow.value = window.__dispAt; PU.uHLive.value = 1; } // test hook: freeze the springs at a clock time (s)
+    PU.uTanH.value = Math.tan(camera.fov * Math.PI / 360);
     // thermal under the pointer (desktop)
     PU.uThermal.value = damp(PU.uThermal.value, FINE && ptr.inside && !drag?.moved ? 1 : 0, 6, dt);
     PU.uPtr.value.set(ptr.nx, ptr.ny);
@@ -829,7 +911,7 @@ export function createField({ scene, camera, bus }) {
       updateCursor(now);
     }
     // reduced motion: keep drawing only while something still changes
-    return !RM || drag || loadingNow > 0 || now - wakeAt < 2000;
+    return !RM || drag || loadingNow > 0 || now - wakeAt < 2000 || nowS < hist.live;
   }
 
   let loadingNow = 0;

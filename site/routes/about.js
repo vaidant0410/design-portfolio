@@ -3,8 +3,9 @@
 // and the engine is disposed on unmount.
 import { html, useRef, useEffect, useState, useMemo, go, ensureCss, RM, useRouteCtx } from '../core.js';
 import { Button } from '../ui/button.js';
-import { Field, useScroller, Riso } from './about/kit.js';
+import { Field, useScroller } from './about/kit.js';
 import { Footer } from './about/footer.js';
+import { Elastic } from './about/elastic.js';
 
 ensureCss('about.css');
 
@@ -51,7 +52,7 @@ export default function About() {
         </p>
       </div>
       <div className="ab-text">
-        <${Riso}>Hi, I’m Vaidant. I design for ACM‑VIT.<//>
+        <${Elastic} text="Hi, I’m Vaidant. I design for ACM‑VIT." base=${{ wdth: 74, wght: 820 }} />
         <p>I study computer science at VIT Vellore, and I’m on the design team at ACM‑VIT, the ACM student chapter there. For the chapter I design websites, apps and Instagram posts.</p>
         <p>So far that’s the RSVP site and every post and story for ${W('c2c', 'Code2Create')}, and every post, story and both reels for ${W('zod', 'z0d1ak CTF')}. On the ${W('ocs', 'OCS')} application site I designed the home and landing pages, and the whole ${W('ocsd', 'Design domain')}.</p>
         <p>I also designed screens and the look of the ${W('acm', 'ACM Connect')} app, the event site for ${W('dsp', 'DSP 2026')}, and every post in the ${W('logs', 'LOGS')} blog series.</p>

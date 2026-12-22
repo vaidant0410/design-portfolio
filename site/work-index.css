@@ -1,0 +1,87 @@
+/* Work index additions: the video-mask title, the stack intro, the Index and Rolodex layouts and the
+   3D card trail. His rules: OKLCH, alpha borders, nested radius = outer - padding, edges masked 15/85,
+   outgoing images blur out, depth from lighter surfaces, 100dvh. Everything is scoped under .r-work. */
+
+/* layering: the field at the back, then the falling cards, then everything you read */
+.r-work.wk-index>.wk-ihead,.r-work.wk-index>.wk-stage,.r-work.wk-index>.wk-film-top{position:relative;z-index:1}
+.r-work.wk-index>.wk-finale{z-index:1}
+.r-work .wk-trail{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+
+/* ------------------------------------------------ 1. the title as windows onto his work */
+.r-work.wk-index .wk-hm,.r-work.wk-index .wk-hm *{text-shadow:none}
+.r-work .wk-hm{display:grid;justify-items:start}
+.r-work .wk-hm-l{grid-area:1/1;display:block;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.r-work .wk-hm-ink{color:var(--ink)}
+.r-work .wk-hm-c{display:inline-block;padding:.14em .05em;margin:-.14em -.05em}
+.r-work .wk-hm-ink .wk-hm-c{translate:var(--mx) var(--my)}
+.r-work .wk-hm-v{color:transparent;-webkit-text-fill-color:transparent;background-color:var(--fg);background-image:var(--hm-img);background-size:var(--hm-size);
+  background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text}
+.r-work .wk-hm-vid{position:relative}
+
+/* ------------------------------------------------ 2. the stack intro (a layer that takes no input) */
+.r-work .wk-intro{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+.r-work .wk-intro-i{position:absolute;display:block;max-width:none;object-fit:cover;outline:1px solid var(--line2);outline-offset:-1px;will-change:transform}
+
+/* the layout toggle shows everywhere now: three layouts */
+.r-work .wk-mode{flex:none}
+@media (max-width:759px){.r-work .wk-mode{margin:2px 0 0;width:100%}.r-work .wk-mode .wk-seg{flex:1;min-width:0;min-height:44px}}
+
+/* ------------------------------------------------ 3. Index: big rows that invert, a print follows the pointer */
+.wk-ix{position:relative;margin-top:clamp(16px,4dvh,40px)}
+.wk-ix-list{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line2)}
+.wk-ix-row{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n m";align-items:center;gap:4px 28px;
+  min-height:44px;padding:clamp(4px,.9vw,12px) var(--gut);border-top:1px solid var(--line2);color:var(--fg);text-decoration:none;outline:none;
+  -webkit-user-drag:none;-webkit-touch-callout:none;transition:color 200ms var(--ease)}
+.wk-ix-row::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--pc);clip-path:inset(0 0 100% 0);transition:clip-path 240ms var(--ease)}
+.wk-ix-row[data-from="bottom"]::before{clip-path:inset(100% 0 0 0)}
+.wk-ix-row.is-hot::before,.wk-ix-row:active::before{clip-path:inset(0 0 0 0)}
+.wk-ix-row.is-hot,.wk-ix-row:active{color:var(--pb)}
+.wk-ix-row:focus-visible{outline:2px solid var(--figma);outline-offset:-2px}
+.wk-ix-n{grid-area:n;font-size:clamp(40px,8.4vw,146px);line-height:.9;font-weight:820;font-variation-settings:"wdth" 62;letter-spacing:-.01em;white-space:nowrap;
+  overflow:hidden;text-overflow:clip;transition:translate 260ms var(--ease)}
+.wk-ix-row.is-hot .wk-ix-n{translate:.1em 0}
+.wk-ix-m{grid-area:m;max-width:26ch;font-size:15px;line-height:1.35;font-weight:550;color:var(--fg2);text-align:right;transition:color 200ms var(--ease)}
+.wk-ix-row.is-hot .wk-ix-m,.wk-ix-row:active .wk-ix-m{color:var(--pb)}
+.wk-ix-th{grid-area:th;display:block;width:68px;height:50px;border-radius:8px;overflow:hidden;background:var(--s1);outline:1px solid var(--line2);outline-offset:-1px}
+.wk-ix-th img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+/* fine pointers: the print follows the pointer, so the row-end thumbnail only marks where the intro lands */
+.wk-ix.is-fine .wk-ix-th{position:absolute;right:var(--gut);top:50%;margin-top:-25px;opacity:0;pointer-events:none}
+.wk-ix:not(.is-fine) .wk-ix-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n th" "m th";padding-block:12px}
+.wk-ix:not(.is-fine) .wk-ix-m{text-align:left;font-size:14px}
+@media (max-width:759px){.wk-ix-row{grid-template-areas:"n th" "m th";grid-template-columns:minmax(0,1fr) auto;padding-block:12px}.wk-ix-m{text-align:left;font-size:14px}}
+.wk-ix-pv{position:absolute;left:0;top:0;width:0;height:0;z-index:20;pointer-events:none;opacity:0;scale:.55;transition:opacity 160ms var(--ease),scale 220ms var(--ease)}
+.wk-ix-pv.is-on{opacity:1;scale:1}
+.wk-ix-pi{position:absolute;left:0;top:0;border-radius:12px;overflow:hidden;opacity:0;filter:blur(4px);background:var(--s1);
+  outline:1px solid oklch(1 0 0 / .22);outline-offset:-1px;transition:opacity 180ms var(--ease),filter 180ms var(--ease)}
+.wk-ix-pi[data-on="1"]{opacity:1;filter:blur(0)}
+.wk-ix-pi img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* ------------------------------------------------ 4. Rolodex: covers on a 3D wheel */
+.wk-ro{position:relative;margin-top:clamp(4px,2dvh,22px)}
+.wk-ro-stage{position:relative;height:calc(var(--ch,300px) + 96px);perspective:1400px;perspective-origin:50% 46%;touch-action:pan-y;cursor:grab;
+  user-select:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent);mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent)}
+.wk-ro.is-drag .wk-ro-stage{cursor:grabbing}
+.wk-ro-ring{list-style:none;margin:0;padding:0;position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.wk-ro-it{position:absolute;left:0;top:calc(var(--ch,300px) / -2);width:300px;height:var(--ch,300px);transform-style:preserve-3d;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.wk-ro-card{display:block;width:100%;height:100%;border-radius:16px;color:inherit;text-decoration:none;outline:none;-webkit-user-drag:none;-webkit-touch-callout:none;
+  filter:blur(calc(var(--d,0) * 3px)) brightness(calc(1 - var(--d,0) * .42));transition:scale var(--t-ui) var(--ease)}
+.wk-ro-card:active{scale:.96}
+.wk-ro-card:focus-visible{outline:2px solid var(--figma);outline-offset:5px}
+.wk-ro-face{position:relative;display:block;width:100%;height:100%;border-radius:16px;overflow:hidden;background:var(--s1)}
+.wk-ro-face::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line2);pointer-events:none;z-index:2}
+.wk-ro-face img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.wk-ro-cap{display:grid;justify-items:center;text-align:center;min-height:66px;margin-top:2px;padding-inline:var(--gut)}
+.wk-ro-capin{display:grid;gap:3px;justify-items:center}
+.wk-ro .wk-bar{margin-top:10px}
+
+/* ------------------------------------------------ 5. the 3D card trail */
+.r-work .wk-tc{position:absolute;left:0;top:0;transform-style:preserve-3d;will-change:transform,opacity}
+.r-work .wk-tc i{position:absolute;inset:0;border-radius:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.r-work .wk-tc .f{background:var(--tc-img) center/cover;outline:1px solid oklch(1 0 0 / .3);outline-offset:-1px}
+.r-work .wk-tc .b{background:var(--tc-ink);transform:rotateY(180deg)}
+
+@media (prefers-reduced-motion: reduce){
+  .wk-ix-row::before,.wk-ix-n,.wk-ix-pv,.wk-ix-pi{transition-duration:1ms}
+  .wk-ix-row.is-hot .wk-ix-n{translate:none}
+}
+.r-work.wk-index .wk-seg{min-height:44px}

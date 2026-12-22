@@ -14,6 +14,15 @@
 :is(.r-about,.r-contact) .ab-riso{position:relative;isolation:isolate;color:var(--pink);text-wrap:balance}
 :is(.r-about,.r-contact) .ab-riso::after{content:attr(data-text);content:attr(data-text) / "";position:absolute;inset:0;color:var(--blue);mix-blend-mode:screen;translate:.035em -.03em;pointer-events:none}
 
+/* elastic headings (routes/about/elastic.js): one span per letter, the second ink drawn per letter so it stretches with it */
+:is(.r-about,.r-contact) .ab-el{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+:is(.r-about,.r-contact) .ab-el::after{content:none}
+:is(.r-about,.r-contact) .ab-el.is-held{white-space:nowrap;text-wrap:nowrap}
+:is(.r-about,.r-contact) .el-w{display:inline-block;white-space:nowrap}
+:is(.r-about,.r-contact) .el-l{display:inline-block;position:relative;transform-origin:50% 78%}
+:is(.r-about,.r-contact) .el-l::after{content:attr(data-c);content:attr(data-c) / "";position:absolute;left:0;top:0;color:var(--blue);mix-blend-mode:screen;translate:.035em -.03em;pointer-events:none;user-select:none;-webkit-user-select:none}
+.r-contact .ct-h .el-l::after{color:var(--pink);translate:.03em .025em}
+
 /* hints: one line for mice, one for touch */
 :is(.r-about,.r-contact) .ab-ht{display:none}
 @media (pointer:coarse){:is(.r-about,.r-contact) .ab-hf{display:none}:is(.r-about,.r-contact) .ab-ht{display:inline}}
@@ -116,6 +125,25 @@
   .r-contact .ct-row.is-open .ct-main,.r-contact .ct-row:has(.ct-acts :focus-visible) .ct-main{translate:calc(-1 * var(--aw)) 0}
   .r-contact .ct-row.is-open .ct-b,.r-contact .ct-row:has(.ct-acts :focus-visible) .ct-b{scale:1;opacity:1}
 }
+
+/* ======================================================== CONTACT FINALE: the pixel storm (routes/about/storm.js) */
+.r-contact .ct-storm{position:relative;margin-top:clamp(64px,10vw,140px);height:clamp(520px,84dvh,820px);isolation:isolate;container-type:inline-size}
+.r-contact .ct-storm-t{position:relative;z-index:1;max-width:1120px;height:100%;margin:0 auto;padding:0 var(--side);display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+.r-contact .ct-storm-t > *{max-width:22rem}
+.r-contact .ct-storm-h{font-size:clamp(30px,3.6vw,46px);line-height:1;font-weight:820;font-variation-settings:"wdth" 72;letter-spacing:-.01em;margin:0 0 16px;color:var(--fg);text-wrap:balance}
+.r-contact .ct-storm-p{margin:0;font-size:16px;line-height:1.5;color:var(--fg2);text-wrap:pretty}
+.r-contact .ct-orb{position:absolute;inset:0;z-index:0;outline:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 30%,black 54%),linear-gradient(transparent,black 10% 90%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 30%,black 54%),linear-gradient(transparent,black 10% 90%,transparent);mask-composite:intersect}
+.r-contact .ct-orb-gl{position:absolute;inset:0;display:block;opacity:0;transition:opacity var(--t-ui2) var(--ease)}
+.r-contact .ct-orb.is-ready .ct-orb-gl{opacity:1}
+.r-contact .ct-orb:focus-visible{outline:2px solid var(--acc);outline-offset:-10px;border-radius:28px}
+@media (max-width:700px){
+  .r-contact .ct-storm{height:auto;display:grid;grid-template-rows:auto clamp(360px,62dvh,520px)}
+  .r-contact .ct-storm-t{height:auto;justify-content:flex-start}
+  .r-contact .ct-orb{position:relative;inset:auto;-webkit-mask-image:linear-gradient(transparent,black 12% 88%,transparent);mask-image:linear-gradient(transparent,black 12% 88%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){.r-contact .ct-orb-gl{transition:none}}
 
 /* ======================================================== FOOTER (both pages): prints on a plinth in front of a gradient */
 :is(.r-about,.r-contact) .ab-foot{

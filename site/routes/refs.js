@@ -51,7 +51,7 @@ export default function Route() {
     // Keep the filter bar where it is: if you were reading further down, jump back to the top of the list.
     requestAnimationFrame(() => { const el = list.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' }); });
   };
-  const onSpecial = t => { if (t === '@lib') { pick('lib'); requestAnimationFrame(() => list.current?.scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' })); } };
+  const onSpecial = t => { if (t === '@lib' || t === '@fx') { pick(t.slice(1)); requestAnimationFrame(() => list.current?.scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' })); } };
   const groups = KINDS.slice(1).filter(([k]) => f === 'all' || k === f);
   const fade = RM ? {} : { initial: { opacity: 0, filter: 'blur(4px)' }, animate: { opacity: 1, filter: 'blur(0px)' }, exit: { opacity: 0, filter: 'blur(4px)' } };
 
@@ -59,7 +59,7 @@ export default function Route() {
     <div className="nt-wrap">
       <header id="nt-top" className="rf-head">
         <${Riso} as="h1" text="References" />
-        <p className="rf-lede">What I learned from while making this site: the reels I saved, the twenty tools from the newest one, the sites they pointed to, old crafts, and the tools I work in. Each entry says where it shows up here.</p>
+        <p className="rf-lede">What I learned from while making this site: the reels I saved, the twenty tools and the ten effects from two of them, the sites they pointed to, old crafts, and the tools I work in. Each entry says where it shows up here.</p>
         <p className="rf-count"><${Roll} n=${n} /><span className="rf-cl">${n === 1 ? 'entry' : 'entries'}</span><span className="nt-vh" aria-live="polite">${n} ${n === 1 ? 'entry' : 'entries'}</span></p>
       </header>
 
@@ -90,7 +90,7 @@ export default function Route() {
           <${motion.div} key=${f} ...${fade} transition=${{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}>
             ${groups.map(([k, l]) => html`<section key=${k} className="rf-grp" aria-labelledby=${'rf-g-' + k}>
               <h2 className="rf-gh" id=${'rf-g-' + k}><${Riso} as="span" text=${l} /><span className="nt-mono nt-dim">${count(k)}</span></h2>
-              <ul className="rf-idx">${REFS.filter(r => r.k === k).map(r => html`<${Row} key=${r.n} r=${r} onSpecial=${onSpecial} />`)}</ul>
+              <ul className="rf-idx">${REFS.filter(r => r.k === k).map(r => html`<${Row} key=${r.n + (r.url || '')} r=${r} onSpecial=${onSpecial} />`)}</ul>
             </section>`)}
           <//>
         <//>
@@ -100,7 +100,7 @@ export default function Route() {
     <section className="rf-fin" aria-labelledby="rf-fin-h">
       <h2 id="rf-fin-h" className="rf-fin-h"><a href=${NEWEST.url} target="_blank" rel="noopener">${NEWEST.n}</a></h2>
       <div className="rf-fin-r">
-        <p>The newest reel I saved, by ${NEWEST.by}, is the reason this version exists. Every tool it names runs somewhere on the site, and Notes walks through each one.</p>
+        <p>This reel, by ${NEWEST.by}, is the reason this version exists. Every tool it names runs somewhere on the site, and Notes walks through each one.</p>
         <${Place} target="notes:made" label="How it\u2019s made" className="nt-go rf-fin-go" />
       </div>
       <ul className="rf-fin-l" aria-label="The twenty tools">

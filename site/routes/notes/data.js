@@ -8,15 +8,15 @@ export const PLACE = {
   'work-ocsd': 'Work, OCS Design', 'work-acm': 'Work, ACM Connect', 'work-dsp': 'Work, DSP', 'work-logs': 'Work, LOGS',
 };
 
-export const KINDS = [['all', 'All'], ['reel', 'Reels'], ['lib', 'The twenty'], ['site', 'Sites'], ['craft', 'Craft'], ['tool', 'Tools']];
-export const BY_LABEL = { reel: 'By', lib: 'Kind', site: 'Effect', craft: 'From', tool: 'Made by' };
+export const KINDS = [['all', 'All'], ['reel', 'Reels'], ['lib', 'The twenty'], ['fx', 'Ten effects'], ['site', 'Sites'], ['craft', 'Craft'], ['tool', 'Tools']];
+export const BY_LABEL = { reel: 'By', lib: 'Kind', fx: 'Where', site: 'Effect', craft: 'From', tool: 'Made by' };
 
 // The 20 tools from the reel, in its order. n: name; url: official site; t: what it does on this site, in plain words;
 // use: [[label, target]]; file: optional note for tools that wait on his own file.
 export const TOOLS = [
   { n: 'Three.js', url: 'https://threejs.org', kind: '3D library',
-    t: 'Draws the field of particles on the home screen and the camera flight through the film.',
-    use: [['Home screen', 'home'], ['The film', 'film/']] },
+    t: 'Draws the field of particles on the home screen, the camera flight through the film, and the sphere of pixels that Contact ends on.',
+    use: [['Home screen', 'home'], ['The film', 'film/'], ['Contact', 'contact']] },
   { n: 'GSAP', url: 'https://gsap.com', kind: 'Animation library',
     t: 'Flip carries a work card into its case, SplitText breaks a case title into letters as it opens, and ScrollTrigger ties the film to your scroll.',
     use: [['Work', 'work'], ['The film', 'film/']] },
@@ -27,8 +27,8 @@ export const TOOLS = [
     t: 'Plays an animated mark in the status bar. It loads my own file from rive/mark.riv once I add it and list it in assets.json. Until then a Lottie mark stands in.',
     use: [['The status bar', 'home']] },
   { n: 'Motion', url: 'https://motion.dev', kind: 'Animation for React',
-    t: 'Grows each page out of whatever you tapped, springs the dock, and carries a picture into the lightbox. The icon swaps on this page use it too.',
-    use: [['Work', 'work'], ['This page', 'notes:top']] },
+    t: 'Grows each page out of whatever you tapped, springs the dock, and carries a picture into the lightbox. Its springs also pull the rubber letters in the About and Contact headlines back into shape. The icon swaps on this page use it too.',
+    use: [['Work', 'work'], ['About', 'about'], ['This page', 'notes:top']] },
   { n: 'React Three Fiber', url: 'https://r3f.docs.pmnd.rs', kind: 'React renderer for Three.js',
     t: 'Lets me write the particle field on the home screen as React components instead of a long setup script.',
     use: [['Home screen', 'home']] },
@@ -42,7 +42,7 @@ export const TOOLS = [
     t: 'Runs the gradient engine directly, with no library in between. One shared context paints every gradient on screen.',
     use: [['Gradients', 'notes:gradients']] },
   { n: 'Shaders', url: 'https://thebookofshaders.com', kind: 'GLSL programs',
-    t: 'Small GPU programs that colour each pixel. They paint the gradients, the particles and the ink effect on the work cards.',
+    t: 'Small GPU programs that colour each pixel. They paint the gradients, the particles and the ink effect on the work cards, and they blow the home screen\u2019s sand away from your pointer and let it spring back.',
     use: [['Work', 'work'], ['Gradients', 'notes:gradients']] },
   { n: 'OGL', url: 'https://oframe.github.io/ogl', kind: 'Small WebGL library',
     t: 'Runs the hover effect on the work cards: two inks printed out of line with a halftone screen, like a risograph.',
@@ -79,6 +79,9 @@ export const TOOLS = [
 // k: kind; n: name; by: who or where; url, url2: links; t: what it taught me; use: [[label, target]]; mood: true when it is only on the moodboard.
 const OLD = [
   // Reels he sent
+  { k: 'reel', n: '10 website effects that don\u2019t feel like AI slop', by: '@charles.unemployed', url: 'https://www.instagram.com/reel/DhD7SFdxZvw/',
+    t: 'A second reel under the same title, asking which effects would make you stay on a site longer. It shows ten. I built all ten into this site from my own pictures, type, tangram pieces and palettes, with no stock footage. They\u2019re listed under Ten effects, each with where it lives.',
+    use: [['Ten effects, below', '@fx'], ['How it\u2019s made', 'notes:made']] },
   { k: 'reel', n: '20 tools to make your website s-tier not slop', by: '@adam_ha_yes', url: 'https://www.instagram.com/reel/DhLtWVNxcI8/',
     t: 'Twenty libraries for motion, 3D, shaders and components. This version of the site uses every one of them. The top comment says loading all of them at once took a conversion rate to zero, so each one loads only on the page that needs it.',
     use: [['How it\u2019s made', 'notes:made'], ['The twenty, below', '@lib']] },
@@ -219,10 +222,47 @@ const OLD = [
     use: [['Type specimen', 'notes:type']] },
 ];
 
+// The ten effects from the newest reel (@charles.unemployed, https://www.instagram.com/reel/DhD7SFdxZvw/), each with where it lives.
+// n: the effect; where: the place, in words; t: what it does here; use: [[label, target]].
+export const EFFECTS_REEL = { n: '10 website effects that don\u2019t feel like AI slop', by: '@charles.unemployed', url: 'https://www.instagram.com/reel/DhD7SFdxZvw/' };
+export const EFFECTS = [
+  { n: 'Video text mask', where: 'The Work title',
+    t: 'The big Work title at the top of Work is cut out of the page, and moving imagery from my projects shows through its letters.',
+    use: [['Work', 'work']] },
+  { n: '3D scroll character', where: 'OCS Design',
+    t: 'In the OCS Design case, a figure built from the seven tangram pieces turns and changes pose as you scroll.',
+    use: [['OCS Design', 'work-ocsd']] },
+  { n: 'Image stack intro', where: 'Work, first visit',
+    t: 'The first time you open Work in a visit, the project pictures pile up in the middle and fly out to their places in under a second. Any scroll, click or key finishes it at once.',
+    use: [['Work', 'work']] },
+  { n: 'Elastic text', where: 'About and Contact',
+    t: 'The headlines on About and Contact are rubber. Sweep your pointer across them, or drag a finger, and the letters stretch wide and thin, then spring back past where they started.',
+    use: [['About', 'about'], ['Contact', 'contact']] },
+  { n: 'Particle dispersion', where: 'Home screen',
+    t: 'The sand that forms my name and the project pictures on the home screen blows away from your pointer and drifts back into place. Press to blow a hole in it.',
+    use: [['Home screen', 'home']] },
+  { n: 'Hover index', where: 'Work, Index layout',
+    t: 'The Index layout on Work lists the projects as big rows of type. The row you point at inverts, and a picture of the project follows your cursor.',
+    use: [['Work', 'work']] },
+  { n: '3D object trail', where: 'The Work index',
+    t: 'Moving your pointer over the Work index leaves a trail of 3D cards that tumble and fall away.',
+    use: [['Work', 'work']] },
+  { n: 'X-ray hover', where: 'Every case',
+    t: 'On every case page, a lens follows your pointer over the pictures and shows the design in outline, like Figma\u2019s outline view. On a phone, press and hold.',
+    use: [['Code2Create', 'work-c2c'], ['z0d1ak', 'work-zod']] },
+  { n: 'Rolodex carousel', where: 'Work, Rolodex layout',
+    t: 'The Rolodex layout on Work puts the projects on a 3D wheel that fans out and turns as you drag it, scroll sideways or use the arrow keys.',
+    use: [['Work', 'work']] },
+  { n: 'Pixel storm', where: 'The end of Contact',
+    t: 'Contact ends on a sphere of pixels coloured from my project pictures, with the pictures floating inside. Press it and it bursts into a storm, then pulls itself back together.',
+    use: [['Contact', 'contact']] },
+];
+
 // The 20 tools join the list as their own kind. three.js was in the old list; it now sits with the twenty.
 export const REFS = [
   ...OLD.filter(r => r.k === 'reel'),
   ...TOOLS.map(x => ({ k: 'lib', n: x.n, by: x.kind, url: x.url, t: x.t, use: x.use })),
+  ...EFFECTS.map(x => ({ k: 'fx', n: x.n, by: x.where, t: x.t, use: x.use })),
   ...OLD.filter(r => r.k !== 'reel'),
 ];
 

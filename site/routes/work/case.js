@@ -1,7 +1,7 @@
 // One case study (#work-<id>): a bold gradient header with the project's own world, the title set in
 // with SplitText, the cover that grew out of its index card (GSAP Flip), Figma-like Layers and
 // Colour styles panels, the pieces, and the neighbouring projects on their own gradients.
-import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, go, APP, RM } from '../../core.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, go, APP, RM, ensureCss } from '../../core.js';
 import {
   WORKS, byId, neighbours, Img, Field, paletteStyle, hexToOklch, useAnnounce, useRouteScroll, jumpTo, Swap,
 } from './util.js';
@@ -10,6 +10,10 @@ import { C2CWorld, ZodWorld, AcmWorld, DspWorld, Tangram } from './worlds.js';
 import { Compare } from './compare.js';
 import { SeaFloor } from './sea.js';
 import { DashedPath } from './path.js';
+import { XrayLens } from './case-xray.js';
+import { TangramFigure } from './case-figure.js';
+
+ensureCss('work-case.css');
 
 const HINT = {
   screen: 'Drag the line, or point at the frame, to compare the two reels.',
@@ -112,6 +116,10 @@ function Swatch({ hex }) {
   </button></li>`;
 }
 
+/** OCS Design: the 3D tangram figure stands beside the pieces (above them on narrower screens). */
+const wrapFigure = (id, scroller, pieces) => id !== 'ocsd' ? pieces
+  : html`<div className="wk-f3row">${pieces}<${TangramFigure} scroller=${scroller} /></div>`;
+
 /* ---------------------------------------------------------------- the case */
 export function WorkCase({ id }) {
   const s = byId(id);
@@ -176,10 +184,10 @@ export function WorkCase({ id }) {
       </aside>
       ${(rest.length > 0 || id === 'zod') && html`<div className="wk-main">
         ${special}
-        ${rest.length > 0 && id !== 'zod' && html`<div className=${'wk-pieces wk-pieces-' + id} ref=${pieces}>
+        ${rest.length > 0 && id !== 'zod' && wrapFigure(id, scroller, html`<div className=${'wk-pieces wk-pieces-' + id} ref=${pieces}>
           ${rest.map(k => id === 'ocs' && k === 'ocs-l-board' ? html`<${OcsBoard} key=${k} k=${k} openAt=${openAt} />` : html`<${Piece} key=${k} k=${k} openAt=${openAt} />`)}
           ${id === 'acm' && html`<${DashedPath} boxRef=${pieces} scroller=${scroller} />`}
-        </div>`}
+        </div>`)}
       </div>`}
     </div>
     <nav className="wk-in wk-pn" aria-label="More projects">
@@ -189,5 +197,6 @@ export function WorkCase({ id }) {
       </a>`)}
     </nav>
     <p className="vh" aria-live="polite" ref=${liveRef}></p>
+    <${XrayLens} rootRef=${root} />
   </article>`;
 }

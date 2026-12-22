@@ -3,10 +3,11 @@
 // itself in big type (mailto and tel links fail for many people, so the text is always there to read and copy).
 // Desktop: Copy and Write/Call/Open buttons on each row. Touch: swipe a row left to uncover them.
 // Copy goes through APP.copy (which toasts); the tick draws in with Anime.js. The plinth footer is the finale.
-import { html, useRef, useEffect, useState, useLayoutEffect, CONTACT, APP, RM, ensureCss, go } from '../core.js';
+import { html, useRef, useEffect, useState, useLayoutEffect, CONTACT, APP, RM, ensureCss, go, useRouteCtx } from '../core.js';
 import { Button } from '../ui/button.js';
-import { Field, useScroller, Riso } from './about/kit.js';
+import { Field, useScroller } from './about/kit.js';
 import { Footer } from './about/footer.js';
+import { Elastic } from './about/elastic.js';
 
 ensureCss('about.css');
 
@@ -101,6 +102,39 @@ function fitRows(list) {
   });
 }
 
+// The finale: a sphere of pixels with my project pictures inside (routes/about/storm.js, three.js).
+// Its code loads only once the section comes near the screen; the engine is disposed on unmount.
+function Storm() {
+  const sec = useRef(null), host = useRef(null), eng = useRef(null);
+  const [on, setOn] = useState(false), [ready, setReady] = useState(false);
+  const ctx = useRouteCtx?.() || {};
+  useEffect(() => {
+    const el = sec.current; if (!el) return;
+    let dead = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || eng.current) return;
+      io.disconnect();
+      import('./about/storm.js').then(({ mountStorm }) => {
+        if (dead || !host.current) return;
+        const phone = matchMedia('(max-width: 700px)').matches;
+        eng.current = mountStorm(host.current, { phone, onPress: setOn });
+        setReady(true);
+      }).catch(() => { });
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => { dead = true; io.disconnect(); eng.current?.dispose(); eng.current = null; };
+  }, []);
+  useEffect(() => { eng.current?.setActive?.(ctx.active !== false); }, [ctx.active, ready]);
+  return html`<section className=${'ct-storm' + (on ? ' is-on' : '')} ref=${sec} aria-labelledby="ct-storm-h">
+    <div className="ct-storm-t">
+      <h2 id="ct-storm-h" className="ct-storm-h">Every pixel in this sphere comes from my work.</h2>
+      <p className="ct-storm-p"><span className="ab-hf">Press and hold the sphere and it bursts into a storm of pixels. Let go and it pulls itself back together.</span><span className="ab-ht">Tap the sphere and it bursts into a storm of pixels, then pulls itself back together.</span></p>
+    </div>
+    <div className=${'ct-orb' + (ready ? ' is-ready' : '')} ref=${host} role="button" tabIndex="0" aria-pressed=${on}
+      aria-label="A sphere of pixels with my project pictures inside. Press to scatter it."></div>
+  </section>`;
+}
+
 export default function Contact() {
   const root = useRef(null), list = useRef(null);
   useScroller(root);
@@ -114,11 +148,12 @@ export default function Contact() {
   return html`<div className="r-contact" ref=${root}>
     <div className="ct-band"><${Field} ...${GRAD} /></div>
     <section className="ct">
-      <${Riso} className="ct-h">Email me, call me, or find me on LinkedIn.<//>
+      <${Elastic} className="ct-h" text="Email me, call me, or find me on LinkedIn." base=${{ wdth: 70, wght: 860 }} />
       <p className="ct-sub">I’m looking for a design or product internship.
         <span className="ct-tip ab-hf"> Copy any of these with its button.</span><span className="ct-tip ab-ht"> Swipe a row left to copy it, or tap it to open it.</span></p>
       <ul className="ct-rows" ref=${list}>${ROWS.map(r => html`<${Row} key=${r.k} row=${r} />`)}</ul>
     </section>
+    <${Storm} />
     <${Footer} grad=${GRAD} />
   </div>`;
 }
