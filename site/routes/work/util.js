@@ -1,6 +1,7 @@
 // Shared helpers for the Work route (index + cases). Plain data helpers, the
 // guarded Gradient/Lenis bridges, the image tag and a few hooks.
 import { html, DATA, img, RM, useEffect, useRef, useState, useRouteCtx } from '../../core.js';
+import { squircle } from './feel.js';
 
 export const SCENES = DATA.scenes, WORKS = DATA.works;
 export const byId = id => SCENES.find(s => s.id === id);
@@ -101,9 +102,11 @@ export function jumpTo(el, y, lenis) {
 }
 
 /** <img> for a work key: real file, real alt text, lazy unless eager. */
-export function Img({ k, eager = false, className, draggable, imgRef, alt }) {
-  const w = WORKS[k];
-  return html`<img ref=${imgRef} className=${className} src=${img(k)} width=${w.w} height=${w.h2} alt=${alt ?? w.a}
+export function Img({ k, eager = false, className, draggable, imgRef, alt, sq }) {
+  const w = WORKS[k], own = useRef(null);
+  useEffect(() => (sq ? squircle(own.current, sq) : undefined), [sq]);
+  const ref = el => { own.current = el; if (imgRef) imgRef.current = el; };
+  return html`<img ref=${ref} className=${className} src=${img(k)} width=${w.w} height=${w.h2} alt=${alt ?? w.a}
     loading=${eager ? 'eager' : 'lazy'} decoding="async" draggable=${draggable} />`;
 }
 
@@ -136,7 +139,7 @@ export function canvasFit(canvas, draw) {
 
 /** Swap two labels: the outgoing one blurs out (rule 7). */
 export function Swap({ on, a, b }) {
-  return html`<span className="wk-swap" data-on=${on ? '1' : '0'}><span className="a" aria-hidden=${on}>${a}</span><span className="b" aria-hidden=${!on}>${b}</span></span>`;
+  return html`<span className="wk-swap xsym" data-on=${on ? '1' : '0'}><span className="a" aria-hidden=${on} data-out=${on ? '' : undefined}>${a}</span><span className="b" aria-hidden=${!on} data-out=${on ? undefined : ''}>${b}</span></span>`;
 }
 
 /** Live region text for screen readers. */

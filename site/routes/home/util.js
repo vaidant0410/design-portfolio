@@ -14,9 +14,12 @@ export const SCENE_IDS = ['screen', 'c2c', 'zod', 'ocs', 'ocsd', 'acm', 'dsp', '
 export function insets(W, H) {
   const portrait = W / H < 1.05;
   const compact = portrait || W <= 700 || H < 560;   // rails hidden, widgets in a row under the bar
+  // the status bar and the dock grow with the reader's text size (Dynamic Type): --bar-h and --dock-h in tokens.css
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const bar = Math.max(44, 2.75 * rem), dock = Math.max(64, 4 * rem);
   return {
-    top: 44 + (compact ? 70 : 14),
-    bottom: 64 + 24 + 8,
+    top: bar + (compact ? 70 : 14),
+    bottom: dock + 24 + 8,
     left: compact ? 10 : (W >= 1100 ? 168 : 132),
     right: compact ? 10 : (W >= 1100 ? 266 : 230),
     portrait, compact, small: compact,

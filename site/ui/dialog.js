@@ -12,7 +12,7 @@ export const DialogClose = Dialog.Close;
 
 export const DialogOverlay = forwardRef(function DialogOverlay({ className, ...props }, ref) {
   return html`<${Dialog.Overlay} ref=${ref} data-slot="dialog-overlay"
-    className=${cn('fixed inset-0 z-[80] bg-[oklch(0.1_0.005_285/0.78)] data-[state=open]:animate-[ui-fade-in_200ms_ease-out] data-[state=closed]:animate-[ui-fade-out_150ms_ease-in]', className)} ...${props} />`;
+    className=${cn('fixed inset-0 z-[80] bg-[var(--scrim)] data-[state=open]:animate-[ui-fade-in_200ms_ease-out] data-[state=closed]:animate-[ui-fade-out_150ms_ease-in]', className)} ...${props} />`;
 });
 
 // showClose: shadcn's corner close button (an X with a hidden "Close" label).
@@ -21,10 +21,10 @@ export const DialogContent = forwardRef(function DialogContent({ className, chil
     ${overlay && html`<${DialogOverlay} />`}
     <${Dialog.Content} ref=${ref} data-slot="dialog-content"
       className=${cn('fixed left-1/2 top-1/2 z-[81] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 sm:max-w-lg',
-        'rounded-[20px] border border-line2 bg-s2 p-6 text-foreground outline-none',
+        'sq [--sq-r:20px] border border-line2 bg-s2 p-6 text-foreground outline-none',
         'data-[state=open]:animate-[ui-pop-in_220ms_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[ui-pop-out_150ms_ease-in]', className)} ...${props}>
       ${children}
-      ${showClose && html`<${Dialog.Close} className="absolute right-3 top-3 grid size-11 place-items-center rounded-[14px] text-fg2 transition-colors hover:bg-s3 hover:text-foreground active:scale-[.96] outline-none focus-visible:outline-2 focus-visible:outline-ring">
+      ${showClose && html`<${Dialog.Close} className="sq [--sq-r:8px] absolute right-3 top-3 grid size-11 place-items-center text-fg2 transition-colors hover:bg-s3 hover:text-foreground active:scale-[.96] outline-none focus-visible:outline-2 focus-visible:outline-ring">
         <${Icon} name="close" size=${18} sw=${1.6} /><span className="sr-only">Close</span>
       <//>`}
     <//>

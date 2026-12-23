@@ -3,8 +3,12 @@
 // fromEl's rect and grows to the fitted size (image object-fit: cover throughout, so a cropped thumbnail opens without
 // a jump). Closing shrinks it back into fromEl when you close on the image you opened, otherwise it fades.
 // Left/right keys, swipe or drag on touch and mouse, Previous/Next buttons (text, no arrows), Escape, click outside.
-import { html, useState, useEffect, useRef, Dialog, motion, AnimatePresence, RM, APP, DATA, img } from '../core.js';
+// The controls sit on thin material; the count rolls its digits; a swipe lands with a 'snap' haptic. On phones the
+// caption is one slim row (title and count) and its details open in a half sheet (ui/sheet.js).
+import { html, useState, useEffect, useRef, Dialog, motion, AnimatePresence, RM, APP, DATA, img, haptic } from '../core.js';
 import { Button } from './button.js';
+import { Rolling } from './rolling.js';
+import { Sheet } from './sheet.js';
 
 let setLB = null;
 APP.lightbox = (keys, index = 0, fromEl) => {
@@ -68,6 +72,9 @@ export function Lightbox() {
     return { ...p, open: false, exit: back ? { ...back, opacity: 1, transition: { duration: 0.28, ease: EASE } } : { opacity: 0, scale: 0.96, transition: { duration: 0.18 } } };
   });
   const step = d => set(p => (p.keys.length < 2 ? p : { ...p, i: (p.i + d + p.keys.length) % p.keys.length, dir: d }));
+  const [details, setDetails] = useState(false);
+  useEffect(() => { if (!s.open) setDetails(false); }, [s.open]);
+  const phone = vp.w < 700;
 
   const k = s.keys[s.i], w = k && DATA.works[k], many = s.keys.length > 1;
   const box = k ? fit(k, vp.w, vp.h) : null;
@@ -90,7 +97,7 @@ export function Lightbox() {
                 exit="exit" variants=${frameVariants}
                 transition=${{ duration: RM ? 0.12 : 0.3, ease: EASE }}
                 drag=${many ? 'x' : false} dragSnapToOrigin dragElastic=${0.35} dragConstraints=${{ left: 0, right: 0 }}
-                onDragEnd=${(e, info) => { if (info.offset.x < -70 || info.velocity.x < -500) step(1); else if (info.offset.x > 70 || info.velocity.x > 500) step(-1); }}>
+                onDragEnd=${(e, info) => { if (info.offset.x < -70 || info.velocity.x < -500) { haptic('snap'); step(1); } else if (info.offset.x > 70 || info.velocity.x > 500) { haptic('snap'); step(-1); } }}>
               <${AnimatePresence} initial=${false} custom=${s.dir}>
                 <${motion.img} key=${k} src=${img(k)} alt=${w.a} draggable=${false} decoding="async"
                   custom=${s.dir} variants=${imgVariants} initial="enter" animate="center" exit="leave"
@@ -98,17 +105,30 @@ export function Lightbox() {
               <//>
             <//>
             <${motion.div} className="lb-bar" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0, transition: { duration: 0.12 } }} transition=${{ duration: 0.2, delay: RM ? 0 : 0.08 }}>
-              ${many && html`<${Button} variant="outline" className="lb-prev" onClick=${() => step(-1)}>Previous<//>`}
-              <div className="lb-cap" aria-live="polite">
+              ${many && html`<${Button} variant="outline" className="lb-prev mat-btn" onClick=${() => step(-1)}>Previous<//>`}
+              ${phone ? html`<div className="lb-cap" aria-live="polite">
+                <div className="lb-mini mat mat-thin sq">
+                  <p className="lb-mini-t"><b>${w.t}</b><span>${many ? html`<${Rolling} value=${s.i + 1} /> of ${s.keys.length}` : w.m}</span></p>
+                  <${Button} variant="outline" size="sm" className="mat-btn" aria-haspopup="dialog" onClick=${() => setDetails(true)}>Details<//>
+                </div>
+              </div>` : html`<div className="lb-cap" aria-live="polite">
                 <p className="lb-t">${w.t}</p>
-                <p className="lb-m">${w.m}${many ? html`<span className="lb-n">${s.i + 1} of ${s.keys.length}</span>` : null}</p>
+                <p className="lb-m">${w.m}${many ? html`<span className="lb-n"><${Rolling} value=${s.i + 1} /> of ${s.keys.length}</span>` : null}</p>
                 ${w.h && html`<a className="lb-link" href=${w.h} target="_blank" rel="noopener">Watch it on Instagram</a>`}
-              </div>
-              ${many && html`<${Button} variant="outline" className="lb-next" onClick=${() => step(1)}>Next<//>`}
+              </div>`}
+              ${many && html`<${Button} variant="outline" className="lb-next mat-btn" onClick=${() => step(1)}>Next<//>`}
             <//>
             <${Dialog.Close} asChild>
-              <${Button} variant="outline" className="lb-close">Close<//>
+              <${Button} variant="outline" className="lb-close mat-btn">Close<//>
             <//>
+            ${phone && html`<${Sheet} open=${details} onOpenChange=${setDetails} title=${w.t} detents=${[0.4, 0.9]}>
+              <dl className="sheet-dl">
+                <div><dt>Format</dt><dd>${w.m}</dd></div>
+                <div><dt>In the picture</dt><dd>${w.a}</dd></div>
+                ${many && html`<div><dt>Picture</dt><dd><${Rolling} value=${s.i + 1} /> of ${s.keys.length}</dd></div>`}
+              </dl>
+              ${w.h && html`<a className="lb-link" href=${w.h} target="_blank" rel="noopener">Watch it on Instagram</a>`}
+            <//>`}
           </div>
         <//>
       <//>`}

@@ -5,7 +5,8 @@
 // sharp and resolved; the others stand angled, a little soft, printed in the riso inks (riso.js).
 // Only a sideways scroll turns the wheel; up/down always scrolls the page, so nothing holds the scroll.
 // (data-lenis-prevent keeps Lenis out of its way.)
-import { html, useRef, useState, useLayoutEffect, useEffect, RM, motion, AnimatePresence } from '../../core.js';
+import { html, useRef, useState, useLayoutEffect, useEffect, RM, motion, AnimatePresence, haptic } from '../../core.js';
+import { useSquircle } from './feel.js';
 import { SCENES, WORKS, Img, clamp, firstSentence, useAnnounce } from './util.js';
 import { useRisoFrame, risoHandlers } from './idx-shared.js';
 
@@ -16,6 +17,7 @@ const AR = SCENES.map(s => WORKS[s.key].w / WORKS[s.key].h2);
 function Card({ s, i, registry }) {
   const face = useRef(null), im = useRef(null), w = WORKS[s.key];
   useRisoFrame(face, im, s.id, registry);
+  useSquircle(face, 16);
   return html`<li className="wk-ro-it" data-i=${i} style=${{ '--ar': (w.w / w.h2).toFixed(4) }}>
     <a className="wk-ro-card" href=${'#work-' + s.id} data-id=${s.id} draggable="false" aria-label=${s.title}>
       <span className="wk-ro-face" ref=${face} data-flip-id=${'wk-' + s.id} ...${risoHandlers(registry)}>
@@ -34,7 +36,9 @@ export function Rolodex({ registry, cur, setCur, open, apiRef }) {
     const root = rootRef.current, stage = stageRef.current, ring = ringRef.current;
     const lis = [...ring.children], links = lis.map(li => li.querySelector('a')), faces = lis.map(li => li.querySelector('.wk-ro-face'));
     let r = clamp(cur, 0, N - 1), v = 0, tgt = r, raf = 0, last = 0, R = 600, cw = 400, centre = -1, liveT = 0, A = [];
-    let drag = null, dragged = false, wheelT = 0;
+    let drag = null, dragged = false, wheelT = 0, landed = r;
+    // a small tick when the wheel comes to rest on another project
+    const land = () => { const n = clamp(Math.round(r), 0, N - 1); if (n !== landed) { landed = n; haptic('snap'); } };
 
     function measure() {
       const W = stage.clientWidth; if (!W) return;
@@ -89,9 +93,9 @@ export function Rolodex({ registry, cur, setCur, open, apiRef }) {
         if (Math.abs(tgt - r) < 0.0008 && Math.abs(v) < 0.01) { r = tgt; v = 0; }
       } else v *= 0.9;
       paint();
-      if (r !== tgt || drag || Math.abs(v) > 0.01) raf = requestAnimationFrame(tick); else { last = 0; v = 0; paint(); }
+      if (r !== tgt || drag || Math.abs(v) > 0.01) raf = requestAnimationFrame(tick); else { last = 0; v = 0; paint(); land(); }
     }
-    const kick = () => { if (RM) { r = tgt; v = 0; paint(); return; } if (!raf) raf = requestAnimationFrame(tick); };
+    const kick = () => { if (RM) { r = tgt; v = 0; paint(); land(); return; } if (!raf) raf = requestAnimationFrame(tick); };
     const goTo = (i, smooth = true) => { tgt = clamp(Math.round(i), 0, N - 1); if (!smooth) { r = tgt; v = 0; paint(); } else kick(); };
     const nudge = dir => { if (RM) return; v += dir * 1.6; kick(); };
     const step = dir => { const n = Math.round(tgt) + dir; if (n < 0 || n >= N) nudge(dir); else goTo(n); };

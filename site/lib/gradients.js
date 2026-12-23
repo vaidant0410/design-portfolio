@@ -165,14 +165,9 @@ export const PRESETS = {
     colors: ['oklch(0.92 0.09 200)', 'oklch(0.66 0.15 240)', 'oklch(0.4 0.17 265)', 'oklch(0.2 0.08 270)', 'oklch(0.11 0.03 270)'],
     params: { spread: 1.8, symmetric: 1, curve: 0.9, angle: -18 },
   },
-  refs: {
-    name: 'References', kind: 'columns', grain: 0.07,
-    colors: ['oklch(0.12 0.04 300)', 'oklch(0.3 0.13 320)', 'oklch(0.55 0.22 350)', 'oklch(0.75 0.16 40)', 'oklch(0.93 0.07 90)'],
-    params: { columns: 22, refraction: 1, highlight: 0.9, angle: 12, scale: 1.3 },
-  },
 };
 
-const GROUP = { violetSheets: 'getgradients.com', moltenGlass: 'getgradients.com', auroraSilk: 'getgradients.com', indigoHero: 'getgradients.com', ditherEmber: 'getgradients.com', screen: 'Project', c2c: 'Project', zod: 'Project', ocs: 'Project', ocsd: 'Project', acm: 'Project', dsp: 'Project', logs: 'Project', home: 'Route', about: 'Route', contact: 'Route', notes: 'Route', refs: 'Route' };
+const GROUP = { violetSheets: 'getgradients.com', moltenGlass: 'getgradients.com', auroraSilk: 'getgradients.com', indigoHero: 'getgradients.com', ditherEmber: 'getgradients.com', screen: 'Project', c2c: 'Project', zod: 'Project', ocs: 'Project', ocsd: 'Project', acm: 'Project', dsp: 'Project', logs: 'Project', home: 'Route', about: 'Route', contact: 'Route', notes: 'Route' };
 const KIND_NAME = { silk: 'Silk', warp: 'Domain warping', mesh: 'Mesh grid', bezier: 'Soft bezier', columns: 'Fluted columns', aurora: 'Aurora', dither: 'Ordered dither', nebula: 'Nebula' };
 
 // For the Notes gallery: [{ id, name, kind, generator, group, colors }]

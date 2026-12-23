@@ -8,7 +8,7 @@ const SHELF = [                       // which print stands for each project, an
   ['screen', 'reel1-a', 11, 'b'], ['zod', 'z-post7', 23, 'f'], ['c2c', 'c2c-landing', 36, 'b'], ['acm', 'acm-splash', 44, 'f'],
   ['ocs', 'ocs-l-design', 62, 'b'], ['dsp', 'dsp-story', 59, 'f'], ['ocsd', 'ocs-design-welcome', 88, 'b'], ['logs', 'logs-jiya', 78, 'f']
 ];
-const PAGES = [['work', 'Work'], ['film', 'Film'], ['about', 'About'], ['notes', 'How it’s made'], ['refs', 'References'], ['contact', 'Contact']];
+const PAGES = [['work', 'Work'], ['film', 'Film'], ['about', 'About'], ['notes', 'Notes'], ['contact', 'Contact']];
 const nav = h => e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return; e.preventDefault(); go(h, e.currentTarget); };
 
 /** grad: { preset, colors, kind, params, fallback } for the backdrop behind the shelf. */

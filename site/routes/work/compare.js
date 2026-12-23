@@ -1,6 +1,7 @@
 // Aceternity UI "Compare" (tool 14), ported: the z0d1ak teaser and the wrap-up in one frame,
 // split by a line you drag (or move with the arrow keys). No sparkles, no glow, no autoplay.
-import { html, useRef, useState, useCallback, DATA } from '../../core.js';
+import { html, useRef, useState, useCallback, useEffect, DATA } from '../../core.js';
+import { squircle } from './feel.js';
 import { Img, clamp } from './util.js';
 
 export function Compare({ a = 'reel1-a', b = 'reel2-a', frameRef }) {
@@ -11,6 +12,7 @@ export function Compare({ a = 'reel1-a', b = 'reel2-a', frameRef }) {
   const fromX = e => { const r = ref.current.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; };
   const set = useCallback(v => setX(clamp(v, 0, 100)), []);
   const setRefs = el => { ref.current = el; if (frameRef) frameRef.current = el; };
+  useEffect(() => squircle(ref.current, 16), []); // continuous corners where corner-shape is missing
   const down = e => {
     if (e.button > 0) return;
     p.current = { x: e.clientX, y: e.clientY, id: e.pointerId, on: !!e.target.closest('.wk-cmp-h') || e.pointerType === 'mouse' };

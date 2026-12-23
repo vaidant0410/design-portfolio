@@ -92,3 +92,69 @@ export function solve(fig) {
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   return { name: fig.name, w: maxX - minX, h: maxY - minY, err, poses: poses.map(p => ({ x: p.x - cx, y: p.y - cy, a: p.a, f: p.f })) };
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Origami: every piece is one sheet of paper with a crease pattern. A main crease (the axis) runs
+   through the piece and the sheet folds along it like a half-open book; secondary creases run from
+   a point K on the axis out to the corners off the axis, and K sits a little proud of the sheet, so
+   the paper breaks into lit and shaded facets. Folding only moves corners off the axis, so the
+   facets always meet (no cracks), whatever the angle. Like real origami pieces, the coloured side
+   is outside and the white side of the paper only shows inside a fold.
+   ------------------------------------------------------------------------------------------------ */
+export const FOLD_REST = 0.42;   // radians: the crease angle a piece keeps when it has landed
+export const FOLD_MAX = 3.06;    // radians: how far it closes up in flight (nearly shut on itself)
+const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const onSeg = (p, a, b) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+  if (Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / l > 1e-6) return false;
+  const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (l * l);
+  return t > -1e-6 && t < 1 + 1e-6;
+};
+
+/**
+ * The crease pattern of piece i, laid on its outline o (centred, counter-clockwise, same corner order
+ * as PIECES). Returns { p: points, axis: [i, j] (two points on the main crease), k: index of the raised
+ * point, facets: [[a, b, c]] counter-clockwise, kinds: per facet [edge bc, edge ca, edge ab], 1 crease, 2 cut edge }.
+ */
+export function creasePattern(i, o) {
+  const kind = PIECES[i].kind;
+  let p, axis, k, facets;
+  if (kind === 'sq') {
+    // diagonals: the main crease corner to corner, the other diagonal raised at the centre
+    const K = lerp2(o[0], o[2], 0.5);
+    p = [o[0], o[1], o[2], o[3], K]; axis = [0, 2]; k = 4;
+    facets = [[0, 1, 4], [4, 1, 2], [0, 4, 3], [4, 2, 3]];
+  } else if (kind === 'pg') {
+    // the short diagonal splits it into two triangles; the centre is raised
+    const K = lerp2(o[1], o[3], 0.5);
+    p = [o[0], o[1], o[2], o[3], K]; axis = [1, 3]; k = 4;
+    facets = [[0, 1, 4], [0, 4, 3], [1, 2, 4], [4, 2, 3]];
+  } else {
+    // a triangle is a square folded on its diagonal: the crease runs from the right angle to the
+    // middle of the long side, with K partway along it
+    const M = lerp2(o[1], o[2], 0.5), K = lerp2(o[0], M, 0.56);
+    p = [o[0], o[1], o[2], M, K]; axis = [0, 3]; k = 4;
+    facets = [[0, 1, 4], [4, 1, 3], [0, 4, 2], [4, 3, 2]];
+  }
+  const n = o.length, cut = (a, b) => o.some((q, j) => onSeg(p[a], q, o[(j + 1) % n]) && onSeg(p[b], q, o[(j + 1) % n]));
+  const kinds = facets.map(([a, b, c]) => [cut(b, c) ? 2 : 1, cut(c, a) ? 2 : 1, cut(a, b) ? 2 : 1]);
+  return { p, axis, k, facets, kinds };
+}
+
+/**
+ * Fold a crease pattern. theta is the angle across the main crease (0 = flat, pi = closed on itself).
+ * One half of the sheet (side = +1 or -1, by which side of the axis it lies) swings up towards s * z;
+ * the other half stays put, so a sheet closed at pi is the same packet whichever way it was folded.
+ * kz is how far K stands off the sheet. Returns one [x, y, z] per point.
+ */
+export function foldPattern(cp, theta, s, kz, side = 1) {
+  const A = cp.p[cp.axis[0]], B = cp.p[cp.axis[1]];
+  const l = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / l, uy = (B[1] - A[1]) / l, nx = -uy, ny = ux;
+  const c = Math.cos(theta), sn = Math.sin(theta);
+  return cp.p.map((q, j) => {
+    const rx = q[0] - A[0], ry = q[1] - A[1], d = rx * nx + ry * ny, t = rx * ux + ry * uy;
+    if (Math.abs(d) < 1e-6) return [q[0], q[1], j === cp.k ? kz : 0];
+    if (Math.sign(d) !== side) return [q[0], q[1], 0];
+    return [A[0] + ux * t + nx * d * c, A[1] + uy * t + ny * d * c, s * Math.abs(d) * sn];
+  });
+}

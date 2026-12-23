@@ -1,13 +1,20 @@
 // The command menu (cmdk in a shadcn Dialog). Cmd/Ctrl+K anywhere, or the Jump to button in the status bar.
 // Lists every page, every project (DATA.scenes), the film, and contact actions. Keyboard first: type, arrows, Enter.
-// openCommand() / APP.openCommand() open it from anywhere.
-import { html, useState, useEffect, useSyncExternalStore, go, DATA, CONTACT, APP } from '../core.js';
-import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator } from './command.js';
+// openCommand() / APP.openCommand() open it from anywhere. On phones it is a half sheet (ui/sheet.js) that opens at
+// half height without popping the keyboard, and goes to full height when you tap the search field.
+import { html, Fragment, useState, useEffect, useSyncExternalStore, go, DATA, CONTACT, APP, haptic } from '../core.js';
+import { Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator } from './command.js';
 import { Icon } from './icons.js';
+import { Sheet } from './sheet.js';
+
+const narrowMQ = matchMedia('(max-width: 600px)');
+const useNarrow = () => useSyncExternalStore(f => (narrowMQ.addEventListener('change', f), () => narrowMQ.removeEventListener('change', f)), () => narrowMQ.matches);
 
 let open = false; const subs = new Set();
 const setOpen = v => { open = typeof v === 'function' ? v(open) : v; subs.forEach(f => f()); };
 export const openCommand = () => setOpen(true);
+/** True while the command menu is open (the status bar swaps its search icon for a close icon). */
+export const useCommandOpen = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => open);
 APP.openCommand = openCommand;
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -15,8 +22,7 @@ const PAGES = [
   { hash: 'home', label: 'Home', icon: 'home', words: 'start particles' },
   { hash: 'work', label: 'Work', icon: 'work', words: 'projects case studies acm' },
   { hash: 'about', label: 'About', icon: 'about', words: 'me id card bio' },
-  { hash: 'notes', label: 'Notes', icon: 'notes', words: 'how it is made tools process' },
-  { hash: 'refs', label: 'References', icon: 'refs', words: 'inspiration links getgradients tools' },
+  { hash: 'notes', label: 'Notes', icon: 'notes', words: 'gradients colour type rules halftone' },
   { hash: 'contact', label: 'Contact', icon: 'contact', words: 'email phone linkedin hire' },
 ];
 
@@ -52,12 +58,11 @@ export function CommandMenu() {
   }, []);
   useEffect(() => { if (!isOpen) setQ(''); }, [isOpen]);
 
-  const run = fn => () => { const el = selectedEl(); setOpen(false); requestAnimationFrame(() => fn(el)); };
+  const narrow = useNarrow();
+  const run = fn => () => { const el = selectedEl(); haptic('tap'); setOpen(false); requestAnimationFrame(() => fn(el)); };
   const page = hash => run(el => go(hash, el));
 
-  return html`<${CommandDialog} open=${isOpen} onOpenChange=${setOpen}
-      title="Jump to" description="Pages, projects and ways to reach me. Type to filter, Enter to open."
-      commandProps=${{ label: 'Jump to', filter }}>
+  const items = html`<${Fragment}>
     <${CommandInput} placeholder="Jump to a page, a project or a contact" value=${q} onValueChange=${setQ} />
     <${CommandList}>
       <${CommandEmpty}>Nothing matches that. Try a project name, or “email”.<//>
@@ -94,6 +99,16 @@ export function CommandMenu() {
         <//>
       <//>
     <//>
+  <//>`;
+  const desc = 'Pages, projects and ways to reach me. Type to filter, Enter to open.';
+  if (narrow) return html`<${Sheet} open=${isOpen} onOpenChange=${setOpen} title="Jump to" description=${desc}
+      detents=${[0.56, 0.92]} expandOnFocus=${true} className="cmd-sheet">
+    <${Command} loop label="Jump to" filter=${filter}>${items}<//>
+  <//>`;
+  return html`<${CommandDialog} open=${isOpen} onOpenChange=${setOpen}
+      title="Jump to" description=${desc}
+      commandProps=${{ label: 'Jump to', filter }}>
+    ${items}
     <div className="cmd-foot" aria-hidden="true"><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span><span><kbd>${isMac ? '⌘' : 'Ctrl'} K</kbd> from anywhere</span></div>
   <//>`;
 }

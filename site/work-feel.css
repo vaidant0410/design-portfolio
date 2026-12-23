@@ -1,0 +1,24 @@
+/* Shared touches for Work, About, Contact and Home (routes/work/feel.js). His rules: OKLCH, alpha borders,
+   outgoing symbols blur out (rule 7), UI motion under 300ms. */
+
+/* rolling numbers: each digit is a column of 0-9 that slides to the new value */
+.rn{display:inline;font-variant-numeric:tabular-nums;white-space:pre;position:relative}
+.rn-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rn-t{display:inline}
+/* a clipped column's baseline is its bottom edge, so drop it by the font's descent to sit on the text's baseline */
+.rn-w{display:inline-block;vertical-align:-0.25em}
+.rn-c{display:block;height:1.2em;line-height:1.2em;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent,black 22% 78%,transparent);mask-image:linear-gradient(180deg,transparent,black 22% 78%,transparent)}
+.rn-s{display:flex;flex-direction:column;translate:0 calc(var(--n,0) * -1.2em);transition:translate 280ms cubic-bezier(.2,.8,.2,1.06)}
+.rn-s>span{display:block;height:1.2em;text-align:center}
+@media (prefers-reduced-motion:reduce){.rn-s{transition:none}}
+
+/* symbol replace (his Apple reel, rule 7): the outgoing symbol blurs and shrinks away, the incoming one grows in */
+.xsym{display:inline-grid;place-items:center}
+.xsym>*{grid-area:1/1;transition:opacity 200ms cubic-bezier(.2,.8,.2,1),filter 200ms cubic-bezier(.2,.8,.2,1),scale 240ms cubic-bezier(.2,.8,.2,1.15)}
+.xsym>[data-out]{opacity:0;filter:blur(4px);scale:.8}
+.xsym.is-ic>[data-out]{scale:.5}
+@media (prefers-reduced-motion:reduce){.xsym>*{transition:opacity 120ms linear;scale:none!important;filter:none!important}}
+
+/* the clip-path squircle stands in for border-radius: square the corners underneath so nothing peeks out */
+[data-sq-clip],[data-sq-clip]>img,[data-sq-clip]::after{border-radius:0!important}

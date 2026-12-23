@@ -1,4 +1,4 @@
-// shadcn/ui parts for Notes and References. Uses the shell's ui/*.js when they exist, and falls back
+// shadcn/ui parts for Notes. Uses the shell's ui/*.js when they exist, and falls back
 // to the same Radix primitives (from core.js) when one is missing or fails to load.
 import { html, Slider, Tabs, ToggleGroup, clsx } from '../../core.js';
 

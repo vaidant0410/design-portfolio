@@ -34,14 +34,16 @@ const LOAD = {
   about: () => import('./routes/about.js'),
   contact: () => import('./routes/contact.js'),
   notes: () => import('./routes/notes.js'),
-  refs: () => import('./routes/refs.js'),
 };
 const LAZY = Object.fromEntries(Object.entries(LOAD).map(([k, f]) => [k, lazy(f)]));
 const prefetched = new Set();
 const prefetch = base => { if (!LOAD[base] || prefetched.has(base)) return; prefetched.add(base); LOAD[base]().catch(() => prefetched.delete(base)); };
 
 const norm = r => (LOAD[r.base] ? r : { base: 'home', param: null, hash: '' });
-const LABEL = { home: '', work: 'Work', about: 'About', contact: 'Contact', notes: 'Notes', refs: 'References' };
+const LABEL = { home: '', work: 'Work', about: 'About', contact: 'Contact', notes: 'Notes' };
+// Pages that are dark worlds in either appearance (tokens.css pins their layers); the status bar takes their tone,
+// the way an iOS status bar takes the style of the content under it. The dock and menus follow the appearance.
+const DARK_WORLD = new Set(['home', 'work', 'contact']);
 function placeOf(r) {
   if (r.base === 'work' && r.param) { const s = DATA.scenes.find(s => s.id === r.param); if (s) return 'Work / ' + s.nav; }
   return LABEL[r.base] ?? '';
@@ -255,8 +257,8 @@ function App() {
 
   return html`<${MotionConfig} reducedMotion="user">
     <${TooltipProvider}>
-      <a className="skip" href="#work" onClick=${e => { e.preventDefault(); go('work', e.currentTarget); }}>Skip to the work</a>
-      <${StatusBar} place=${place} over=${route.base !== 'home'} />
+      <a className="skip sq" href="#work" onClick=${e => { e.preventDefault(); go('work', e.currentTarget); }}>Skip to the work</a>
+      <${StatusBar} place=${place} over=${route.base !== 'home'} tone=${DARK_WORLD.has(route.base) ? 'dark' : undefined} />
       <div className="stage">
         ${homeOn && html`<${HomeLayer} active=${route.base === 'home'} covered=${covered && route.base !== 'home'} />`}
         ${layers.map(l => html`<${Layer} key=${l.key} l=${l} top=${l.key === topKey} onEntered=${onEntered} onGone=${onGone} />`)}

@@ -5,7 +5,7 @@
 // Loaded only when the section nears the screen; draws only while something moves; everything is disposed on unmount.
 // Reduced motion: a still sphere, and the burst becomes a cut.
 import * as THREE from 'three';
-import { DATA, img, RM } from '../../core.js';
+import { DATA, img, RM, haptic } from '../../core.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -202,17 +202,17 @@ export function mountStorm(host, { phone = false, onPress } = {}) {
     clearTimeout(dwell); st.hover = false;
     if (e.pointerType === 'touch') {
       const x = e.clientX, y = e.clientY;
-      touch = { x, y, t: setTimeout(() => { if (touch) { touch.held = true; press(x, y); } }, 200) };
+      touch = { x, y, t: setTimeout(() => { if (touch) { touch.held = true; press(x, y); haptic('heavy'); } }, 200) };
       return;
     }
     try { host.setPointerCapture(e.pointerId); } catch { }
-    press(e.clientX, e.clientY);
+    press(e.clientX, e.clientY); haptic('heavy');
   }
   function onUp(e) {
     if (touch) {
       clearTimeout(touch.t);
       const t = touch; touch = null;
-      if (e?.type === 'pointerup' && !t.held) { press(t.x, t.y); release(); return; }
+      if (e?.type === 'pointerup' && !t.held) { press(t.x, t.y); haptic('heavy'); release(); return; }
       if (e?.type === 'pointercancel' && !t.held) return;
     }
     if (!st.hover) release();
@@ -220,7 +220,7 @@ export function mountStorm(host, { phone = false, onPress } = {}) {
   function onTouchMove(e) { if (touch && !touch.held && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 10) { clearTimeout(touch.t); touch = null; } }
   function onLeave(e) { if (e.pointerType === 'mouse') { st.tx = st.ty = 0; overSphere = false; clearTimeout(dwell); if (st.hover) { st.hover = false; release(); } wake(); } }
   function onKey(e) {
-    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); if (e.type === 'keydown') press(); else { st.hover = false; release(); } }
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); if (e.type === 'keydown') { press(); haptic('heavy'); } else { st.hover = false; release(); } }
     else if ((e.key === ' ' || e.key === 'Enter') && e.type === 'keydown') e.preventDefault();
   }
   host.addEventListener('pointermove', onMove, { passive: true });

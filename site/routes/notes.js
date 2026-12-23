@@ -1,8 +1,9 @@
-// Notes (#notes): how the site is made. The twenty tools and where each one runs, the gradient gallery,
-// colour tokens, type, the ten design rules running live, motion principles, a p5 halftone portrait
-// and, to finish, my name drawn in p5 particles. Sand page with a cobalt accent.
-import { html, useState, useEffect, useRef, ensureCss } from '../core.js';
-import { TOOLS, EFFECTS, EFFECTS_REEL, RULES, PRINCIPLES, TOKENS, TOKEN_NOTE, SCHEMES, PLACE } from './notes/data.js';
+// Notes (#notes): the gradient gallery, colour tokens, type, the ten design rules running live, motion
+// principles, a p5 halftone portrait and, to finish, my name drawn in p5 particles. Sand page with a cobalt accent.
+// "Show the blueprint" (or G) lays a measured blueprint of this page over it (notes/blueprint.js).
+import { html, useState, useEffect, useRef, ensureCss, useAppearance, useRouteActive } from '../core.js';
+import { Rolling } from '../ui/rolling.js';
+import { RULES, PRINCIPLES, TOKENS, TOKEN_NOTE, SCHEMES, PLACE } from './notes/data.js';
 import { Riso, Place, SwapIcon, useCopy, usePendingAnchor } from './notes/common.js';
 import { Slide, TabsRoot, TabsList, TabsTrigger, TabsContent } from './notes/ui.js';
 import { GradientField, cssFor, generatorOf } from './notes/grad.js';
@@ -10,7 +11,7 @@ import { Gallery } from './notes/gallery.js';
 import { DEMOS } from './notes/rules.js';
 import { Halftone } from './notes/halftone.js';
 import { NameSketch } from './notes/namesketch.js';
-import { useGrid, GridOverlay } from './notes/grid.js';
+import { useGrid, Blueprint } from './notes/grid.js';
 import { oklchToHex, cssVar } from './notes/color.js';
 
 ensureCss('notes.css');
@@ -25,10 +26,10 @@ function Hero({ grid }) {
   return html`<header id="nt-top" className="nt-head">
     <${Riso} as="h1" text="Notes" />
     <div className="nt-head-r">
-      <p className="nt-lede">How this site is built: the twenty tools behind it, the gradients, the colour and type, and the ten rules I hold every interface to. Everything below is running, so you can push on it instead of taking my word for it.</p>
+      <p className="nt-lede">The gradients, colour and type this site is built from, and the ten rules I hold every interface to. Everything below is running, so you can push on it instead of taking my word for it.</p>
       <div className="nt-tools">
         <button type="button" ref=${grid.btn} className="nt-tog nt-gridbtn" aria-pressed=${grid.on} onClick=${e => grid.toggle(e.currentTarget)}>
-          <span>${grid.on ? 'Hide the grid' : 'Show the grid'}</span><kbd>G</kbd>
+          <${SwapIcon} on=${grid.on} a="draft" b="close" weight=${550} size=${18} /><span>${grid.on ? 'Hide the blueprint' : 'Show the blueprint'}</span><kbd>G</kbd>
         </button>
       </div>
     </div>
@@ -44,32 +45,6 @@ function Hero({ grid }) {
   </header>`;
 }
 
-function Made() {
-  return html`<${Section} id="made" title="How it\u2019s made">
-    <p className="nt-p1">A reel I saved lists twenty tools that make a website look crafted instead of generated. This site uses all twenty. Each one loads only on the page that needs it, and only once that part comes near the screen, so the first paint stays fast. Here is what each one does and where to find it.</p>
-    <ol className="nt-made">
-      ${TOOLS.map(x => html`<li key=${x.n} className="nt-tool">
-        <h3 className="nt-tool-n" translate="no">${x.n}</h3>
-        <p className="nt-tool-k">${x.kind}</p>
-        <p className="nt-tool-t">${x.t}</p>
-        <div className="nt-tool-u">
-          ${x.use.map(([l, t]) => html`<${Place} key=${t + l} target=${t} label=${l} />`)}
-          <a className="nt-ext" href=${x.url} target="_blank" rel="noopener">${x.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>
-        </div>
-      </li>`)}
-    </ol>
-    <p className="nt-p1">A second reel, <a href=${EFFECTS_REEL.url} target="_blank" rel="noopener">${EFFECTS_REEL.n}</a> by ${EFFECTS_REEL.by}, shows ten effects. Each one is built into the site from my own pictures, type and palettes. Here is where to find each.</p>
-    <ol className="nt-made nt-fx" aria-label="The ten effects">
-      ${EFFECTS.map(x => html`<li key=${x.n} className="nt-tool">
-        <h3 className="nt-tool-n">${x.n}</h3>
-        <p className="nt-tool-k">${x.where}</p>
-        <p className="nt-tool-t">${x.t}</p>
-        <div className="nt-tool-u">${x.use.map(([l, t]) => html`<${Place} key=${t + l} target=${t} label=${l} />`)}</div>
-      </li>`)}
-    </ol>
-  <//>`;
-}
-
 function Gradients() {
   return html`<${Section} id="gradients" title="Gradients">
     <p className="nt-p1">Every page has a bold gradient field. They come from my own engine in raw WebGL2: one shared context paints every gradient on screen, colours mix in OKLab, and a gradient rests once it leaves the screen. The generators follow <a href="https://getgradients.com" target="_blank" rel="noopener">getgradients.com</a> by Gr8r Studio: silk, domain warping, mesh, soft bezier, fluted columns, aurora, dither and nebula. Tap one to copy a CSS version of it, blended in oklch.</p>
@@ -80,9 +55,11 @@ function Gradients() {
 function Colour() {
   const [done, copy] = useCopy();
   const [vals, setVals] = useState([]);
-  useEffect(() => { setVals(TOKENS.map(t => [t, cssVar(t)])); }, []);
+  const look = useAppearance();
+  useEffect(() => { setVals(TOKENS.map(t => [t, cssVar(t)])); }, [look]);
   return html`<${Section} id="colour" title="Colour">
-    <p className="nt-p1">Every colour on the site is a token written in OKLCH. This list reads the site-wide ones straight from the stylesheet, so it can\u2019t drift from what you see on the dark pages. Tap one to copy it.</p>
+    <p className="nt-p1">Every colour on the site is a token written in OKLCH. This list reads the site-wide ones straight from the stylesheet, in the light or dark appearance your device is set to, so it can\u2019t drift from what you see. Tap one to copy it.</p>
+    <p className="nt-p1 nt-look">You\u2019re seeing the ${look} set. Switch to ${look === 'light' ? 'dark' : 'light'} mode and the swatches, the dock and the menus change with it.</p>
     <ul className="nt-sws">
       ${vals.map(([t, v]) => html`<li key=${t}>
         <button type="button" className="nt-sw" onClick=${() => copy(v, t, `Copied ${t}`)} aria-label=${`Copy ${t}, ${v}`}>
@@ -96,7 +73,7 @@ function Colour() {
     </ul>
     <div className="nt-wc">
       <h3>Warm page, cool accent</h3>
-      <p className="nt-p1">I took this rule from a <a href="https://www.instagram.com/reel/DfzqwB3y0vS/" target="_blank" rel="noopener">reel by @charles.unemployed</a>: a warm page takes a cool accent, and a cool page takes a warm one. Notes and References are painted with it. Each band is that page\u2019s ground, type and accent.</p>
+      <p className="nt-p1">I took this rule from a <a href="https://www.instagram.com/reel/DfzqwB3y0vS/" target="_blank" rel="noopener">reel by @charles.unemployed</a>: a warm page takes a cool accent, and a cool page takes a warm one. This page is painted with it: its ground, type and accent are below.</p>
       <ul className="nt-wcs">
         ${SCHEMES.map(c => html`<li key=${c.id} className="nt-wcb" style=${{ '--wbg': c.bg, '--wfg': c.fg, '--wacc': c.acc }}>
           <div><p className="nt-wcn" translate="no">${c.n}</p><p className="nt-wcd"><span className="nt-wck" aria-hidden="true"></span><span>${c.d}</span></p></div>
@@ -144,9 +121,9 @@ function Type() {
       <${TabsContent} value="inspect">
         <dl className="nt-insp" aria-label="Inspect">
           <div><dt>Font</dt><dd className="nt-mono">Archivo</dd></div>
-          <div><dt>Weight</dt><dd className="nt-mono">${g}</dd></div>
-          <div><dt>Width</dt><dd className="nt-mono">${w}</dd></div>
-          <div><dt>Size</dt><dd className="nt-mono">${m.size || ''}</dd></div>
+          <div><dt>Weight</dt><dd className="nt-mono"><${Rolling} value=${g} duration=${0.16} /></dd></div>
+          <div><dt>Width</dt><dd className="nt-mono"><${Rolling} value=${w} duration=${0.16} /></dd></div>
+          <div><dt>Size</dt><dd className="nt-mono"><${Rolling} value=${m.size || ''} duration=${0.2} /></dd></div>
           <div><dt>Line height</dt><dd className="nt-mono">${m.lh || ''}</dd></div>
           <div><dt>Letter spacing</dt><dd className="nt-mono">${m.ls || ''}</dd></div>
         </dl>
@@ -195,14 +172,14 @@ function Finale() {
 
 export default function Route() {
   const grid = useGrid();
+  const active = useRouteActive();   // false while Notes is leaving or covered: the blueprint goes with it
   usePendingAnchor('notes');
   // The page is light: tell the shell, so the status bar can switch its ink while Notes is open.
-  useEffect(() => { const d = document.documentElement; d.dataset.routeTone = 'light'; return () => { if (d.dataset.routeTone === 'light') delete d.dataset.routeTone; }; }, []);
+  useEffect(() => { const d = document.documentElement; d.dataset.routeTone = 'light'; return () => { if (d.dataset.routeTone === 'light' || d.dataset.routeTone === 'blueprint') delete d.dataset.routeTone; }; }, []);
   return html`<main className="r-notes">
-    <${GridOverlay} on=${grid.on} />
+    <${Blueprint} on=${grid.on && active !== false} onClose=${e => grid.toggle(e.currentTarget, false)} />
     <div className="nt-wrap">
       <${Hero} grid=${grid} />
-      <${Made} />
       <${Gradients} />
       <${Colour} />
       <${Type} />

@@ -3,7 +3,8 @@
 // itself in big type (mailto and tel links fail for many people, so the text is always there to read and copy).
 // Desktop: Copy and Write/Call/Open buttons on each row. Touch: swipe a row left to uncover them.
 // Copy goes through APP.copy (which toasts); the tick draws in with Anime.js. The plinth footer is the finale.
-import { html, useRef, useEffect, useState, useLayoutEffect, CONTACT, APP, RM, ensureCss, go, useRouteCtx } from '../core.js';
+import { html, useRef, useEffect, useState, useLayoutEffect, CONTACT, APP, RM, ensureCss, go, useRouteCtx, haptic } from '../core.js';
+import './work/feel.js'; // shared touches: symbol replace and rolling-number styles
 import { Button } from '../ui/button.js';
 import { Field, useScroller } from './about/kit.js';
 import { Footer } from './about/footer.js';
@@ -31,6 +32,7 @@ function CopyBtn({ row }) {
   const onClick = async () => {
     const ok = await APP.copy(row.copy, row.toast);
     if (!ok) return;
+    haptic('success');
     setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 1800);
   };
   // the tick draws in (Anime.js, tool 20); reduced motion just shows it
@@ -42,7 +44,10 @@ function CopyBtn({ row }) {
     return () => a?.revert?.();
   }, [done]);
   return html`<${Button} variant="outline" size="md" className=${'ct-b ct-copy' + (done ? ' is-done' : '')} onClick=${onClick} aria-label=${'Copy ' + row.k.toLowerCase() + (row.k === 'Phone' ? ' number' : ' address')}>
-    <svg className="ct-tick" viewBox="0 0 24 24" aria-hidden="true"><path ref=${path} d="M5 12.6l4.4 4.4L19 7.4" pathLength="1" /></svg>
+    <span className="ct-ic xsym is-ic" aria-hidden="true">
+      <svg className="ct-copyic" viewBox="0 0 24 24" data-out=${done ? '' : undefined}><rect x="8.5" y="8.5" width="11" height="11" rx="2.6" /><path d="M15.5 8.5V6.6a2.1 2.1 0 00-2.1-2.1H6.6a2.1 2.1 0 00-2.1 2.1v6.8a2.1 2.1 0 002.1 2.1h1.9" /></svg>
+      <svg className="ct-tick" viewBox="0 0 24 24" data-out=${done ? undefined : ''}><path ref=${path} d="M5 12.6l4.4 4.4L19 7.4" pathLength="1" /></svg>
+    </span>
     <span className="ct-bl"><span className="ct-l0">Copy</span><span className="ct-l1" aria-hidden="true">Copied</span></span>
   <//>`;
 }
@@ -143,9 +148,10 @@ export default function Contact() {
     const run = () => fitRows(l);
     run(); document.fonts?.ready.then(run);
     const ro = new ResizeObserver(run); ro.observe(l);
+    l.querySelectorAll('.ct-main').forEach(m => ro.observe(m)); // the reader's text size changes the actions' width, not the list's
     return () => ro.disconnect();
   }, []);
-  return html`<div className="r-contact" ref=${root}>
+  return html`<div className="r-contact tone-dark" ref=${root}>
     <div className="ct-band"><${Field} ...${GRAD} /></div>
     <section className="ct">
       <${Elastic} className="ct-h" text="Email me, call me, or find me on LinkedIn." base=${{ wdth: 70, wght: 860 }} />

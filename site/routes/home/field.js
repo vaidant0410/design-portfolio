@@ -10,6 +10,7 @@ import {
   toneMap, samplePicture, pickTrackers, linkPairs, pictureBox, windFrom,
 } from './util.js';
 import { makeMotifs } from './motifs.js';
+import { rollText } from '../work/feel.js';
 
 export const NAME_TEXT = 'Vaidant Tyagi';
 // The name's resting settings (React Bits Variable Proximity "from"). The sand is sampled with the same font.
@@ -1032,7 +1033,7 @@ export function createField({ scene, camera, bus }) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].forEach(([u, v], i) => { corners[i].set(u, v, 0).applyMatrix4(face.matrixWorld).project(camera); const x = (corners[i].x + 1) / 2 * W, y = (1 - corners[i].y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
     const key = face.userData.key, w = DATA.works[key];
-    if (sel._key !== key) { bus.selN.textContent = w.t; bus.selD.textContent = `${w.w} \u00d7 ${w.h2}`; sel._key = key; }
+    if (sel._key !== key) { bus.selN.textContent = w.t; rollText(bus.selD, `${w.w} \u00d7 ${w.h2}`); /* the size readout rolls to the new frame's size */ sel._key = key; }
     sel.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`;
     sel.style.width = (x1 - x0).toFixed(1) + 'px'; sel.style.height = (y1 - y0).toFixed(1) + 'px';
     if (!sel._on) { sel.classList.add('on'); sel._on = true; }

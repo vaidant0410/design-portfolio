@@ -6,6 +6,7 @@ import { Button } from '../ui/button.js';
 import { Field, useScroller } from './about/kit.js';
 import { Footer } from './about/footer.js';
 import { Elastic } from './about/elastic.js';
+import { useSquircle } from './work/feel.js';
 
 ensureCss('about.css');
 
@@ -20,7 +21,8 @@ const nav = h => e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0
 const W = (id, txt) => html`<a href=${'#work-' + id} onClick=${nav('work-' + id)}>${txt}</a>`;
 
 export default function About() {
-  const root = useRef(null), stage = useRef(null);
+  const root = useRef(null), stage = useRef(null), panel = useRef(null);
+  useSquircle(panel, 28); // continuous corners where CSS corner-shape is missing
   const scroller = useScroller(root);
   const ctx = useRouteCtx?.() || {};
   const [state, setState] = useState('loading');
@@ -40,7 +42,7 @@ export default function About() {
   return html`<div className="r-about" ref=${root}>
     <section className="ab-hero">
       <div className="ab-left">
-        <div className="ab-panel">
+        <div className="ab-panel" ref=${panel}>
           <${Field} colors=${MOLTEN} kind="columns" params=${{ columns: 16, refraction: 0.95 }} fallback=${MOLTEN_CSS} grain=${0.08} />
           <div className=${'ab-stage is-' + state} ref=${stage} tabIndex="0" role="img"
             aria-label="Vaidant Tyagi's ACM-VIT design team ID card on a lanyard. Design and product, VIT Vellore. Press Enter to turn it over.">

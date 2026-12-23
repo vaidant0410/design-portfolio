@@ -4,7 +4,8 @@
 // From the "10 website effects" reel: the title is a video text mask (idx-mask.js), the covers
 // stack and fly out on the first visit (idx-intro.js), the Index and Rolodex layouts (idx-list.js,
 // idx-rolodex.js), and a trail of tumbling 3D cards over the open parts of the page (idx-trail.js).
-import { html, useState, useEffect, useLayoutEffect, useRef, useCallback, go, RM, ToggleGroup, motion, AnimatePresence, ensureCss } from '../../core.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, useCallback, go, RM, ToggleGroup, motion, AnimatePresence, ensureCss, haptic } from '../../core.js';
+import { useSquircle } from './feel.js';
 import { SCENES, WORKS, Img, Field, firstSentence, clamp, paletteStyle, useAnnounce, useRouteScroll, jumpTo } from './util.js';
 import { risoDispose } from './riso.js';
 import { FollowingPointer } from './pointer.js';
@@ -24,6 +25,7 @@ const narrow = () => matchMedia('(max-width: 759px), (pointer: coarse)').matches
 function RailItem({ s, i, registry }) {
   const frame = useRef(null), im = useRef(null), w = WORKS[s.key];
   useRisoFrame(frame, im, s.id, registry);
+  useSquircle(frame, 14);
   return html`<li className="wk-it" style=${{ '--ar': (w.w / w.h2).toFixed(4) }}>
     <a className="wk-ia" href=${'#work-' + s.id} data-id=${s.id} draggable="false">
       <span className="wk-fig" ref=${frame} data-flip-id=${'wk-' + s.id} ...${risoHandlers(registry)}>
@@ -85,7 +87,10 @@ function Rail({ registry, cur, setCur, open, apiRef }) {
     const step = dir => { const n = c + dir; if (n < 0 || n >= lis.length) nudge(dir); else centerOn(n, true); };
     const rubber = (x, d) => Math.sign(x) * (1 - 1 / (Math.abs(x) * 0.55 / d + 1)) * d;
 
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    // a small tick when the rail comes to rest on another project (no tick while it passes through)
+    let landed = -1, endT = 0;
+    const land = () => { if (drag || c < 0) return; if (landed >= 0 && c !== landed) haptic('snap'); landed = c; };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); clearTimeout(endT); endT = setTimeout(land, 160); };
     const onClick = e => {
       const a = e.target.closest('a.wk-ia'); if (!a) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -131,10 +136,10 @@ function Rail({ registry, cur, setCur, open, apiRef }) {
     rail.addEventListener('wheel', wheel, { passive: true });
     const ro = new ResizeObserver(() => measure()); ro.observe(rail);
     measure();
-    const start = clamp(cur, 0, N - 1); centerOn(start, false); if (c < 0) set(start);
+    const start = clamp(cur, 0, N - 1); centerOn(start, false); if (c < 0) set(start); landed = start;
     apiRef.current = { step, centerOn, figFor: id => track.querySelector(`a[data-id="${id}"] .wk-fig`), targets: () => links.map(a => a.querySelector('.wk-fig')) };
     return () => {
-      ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(liveT); clearTimeout(wT);
+      ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(liveT); clearTimeout(wT); clearTimeout(endT);
       rail.removeEventListener('scroll', onScroll); track.removeEventListener('click', onClick);
       track.removeEventListener('focusin', onFocus); track.removeEventListener('keydown', onKey);
       rail.removeEventListener('pointerdown', down); rail.removeEventListener('pointermove', move);
@@ -209,7 +214,7 @@ export function WorkIndex() {
 
   const s = SCENES[field];
   const props = { registry, cur, setCur, open, apiRef };
-  return html`<div className=${'r-work wk-index is-' + mode} ref=${root} style=${paletteStyle(SCENES[cur])}>
+  return html`<div className=${'r-work wk-index tone-dark is-' + mode} ref=${root} style=${paletteStyle(SCENES[cur])}>
     <div className="wk-ifield">
       <${AnimatePresence} initial=${false}>
         <${motion.div} key=${s.id} className="wk-ifield-l" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} transition=${{ duration: RM ? 0 : 0.26 }}>

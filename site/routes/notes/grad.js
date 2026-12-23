@@ -1,4 +1,4 @@
-// Gradient fields for Notes and References. Uses lib/gradient.js (the WebGL2 engine) and lib/gradients.js
+// Gradient fields for Notes. Uses lib/gradient.js (the WebGL2 engine) and lib/gradients.js
 // (the presets) when they load; otherwise paints the same colours as a CSS gradient blended in oklch.
 import { html } from '../../core.js';
 import { hexToOklch } from './color.js';
@@ -8,10 +8,9 @@ const ENGINE = ge.status === 'fulfilled' ? ge.value : {};
 const LIB = gp.status === 'fulfilled' ? gp.value : {};
 
 // Our own two page gradients, used when the preset library has no entry for them.
-// Notes: sand page, cobalt accent. References: bottle green page, vermilion accent.
+// Notes: sand page, cobalt accent.
 const OWN = {
   notes: { kind: 'silk', colors: ['oklch(0.2 0.08 264)', 'oklch(0.36 0.17 262)', 'oklch(0.55 0.17 258)', 'oklch(0.8 0.07 66)', 'oklch(0.7 0.16 42)'] },
-  refs: { kind: 'columns', colors: ['oklch(0.17 0.035 174)', 'oklch(0.3 0.05 172)', 'oklch(0.48 0.08 168)', 'oklch(0.72 0.175 36)', 'oklch(0.92 0.04 73)'] },
 };
 // The getgradients.com presets from SPEC, for when lib/gradients.js is missing.
 const hex = (kind, list, extra) => ({ kind, colors: list.map(hexToOklch), ...extra });
@@ -29,8 +28,10 @@ export const HAS_PRESETS = !!LIB.PRESETS;
 
 const KIND_NAME = { silk: 'Silk', warp: 'Domain warping', mesh: 'Mesh grid', bezier: 'Soft bezier', columns: 'Fluted columns', aurora: 'Aurora', dither: 'Ordered dither', nebula: 'Nebula' };
 // [{ id, name, kind, generator, group }] for the gallery; from lib/gradients.js when it has the list.
-export const LIST = Array.isArray(LIB.GRADIENT_LIST) && LIB.GRADIENT_LIST.length ? LIB.GRADIENT_LIST
-  : Object.entries(PRESETS).map(([id, p]) => ({ id, name: presetName(id, p), kind: p.kind, generator: KIND_NAME[p.kind] || p.kind, group: OWN[id] ? 'Route' : 'getgradients.com' }));
+const GONE = new Set();
+export const LIST = (Array.isArray(LIB.GRADIENT_LIST) && LIB.GRADIENT_LIST.length ? LIB.GRADIENT_LIST
+  : Object.entries(PRESETS).map(([id, p]) => ({ id, name: presetName(id, p), kind: p.kind, generator: KIND_NAME[p.kind] || p.kind, group: OWN[id] ? 'Route' : 'getgradients.com' })))
+  .filter(g => !GONE.has(g.id));
 /** Generator name for a preset, in words ('Soft bezier'). */
 export const generatorOf = key => (LIST.find(x => x.id === key)?.generator || KIND_NAME[(PRESETS[key] || OWN[key])?.kind] || 'gradient').toLowerCase();
 

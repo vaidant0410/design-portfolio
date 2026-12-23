@@ -5,7 +5,7 @@ export { DATA, CONTACT, REELS, img } from './data.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Routes are plain hash names: #home (or empty), #work, #work-<id>, #about, #notes, #refs, #contact. The film lives at film/.
+// Routes are plain hash names: #home (or empty), #work, #work-<id>, #about, #notes, #contact. The film lives at film/.
 const parse = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'home'; const [base, ...rest] = h.split('-'); return { base: base || 'home', param: rest.join('-') || null, hash: h }; };
 let cur = parse(), origin = null; const subs = new Set();
 addEventListener('hashchange', () => { cur = parse(); subs.forEach(f => f()); });
@@ -37,3 +37,19 @@ export const useRouteCtx = () => _uc(RouteCtx);
 export const useRouteActive = () => _uc(RouteCtx).active;
 // Coarse pointer (phones, tablets): no hover magnification, native scroll, DPR cap 1.5.
 export const COARSE = matchMedia('(pointer: coarse)').matches;
+
+// Haptic feedback where the device supports it (Android browsers). iOS Safari has no web vibration, so this does nothing there.
+// kinds: 'tap' (light, 8ms), 'snap' (a detent or a carousel landing, 12ms), 'success' (double tick), 'heavy' (a burst, 22ms)
+const HAPTIC = { tap: 8, snap: 12, success: [10, 40, 14], heavy: 22 };
+let lastHaptic = 0;
+export function haptic(kind = 'tap') { try { const now = performance.now(); if (now - lastHaptic < 40 || RM || !navigator.vibrate) return; lastHaptic = now; navigator.vibrate(HAPTIC[kind] ?? 8); } catch {} }
+
+// System appearance: 'light' | 'dark'. html[data-theme] (the claude.ai viewer) wins over prefers-color-scheme.
+// tokens.css does the colours in CSS; this is for code that draws (canvas, WebGL) or picks assets.
+const schemeMQ = matchMedia('(prefers-color-scheme: light)');
+export function appearance() { const t = document.documentElement.dataset.theme; return t === 'light' || t === 'dark' ? t : (schemeMQ.matches ? 'light' : 'dark'); }
+const appSubs = new Set(); let appNow = appearance();
+const appCheck = () => { const a = appearance(); if (a !== appNow) { appNow = a; appSubs.forEach(f => f()); } };
+schemeMQ.addEventListener?.('change', appCheck);
+new MutationObserver(appCheck).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+export const useAppearance = () => useSyncExternalStore(f => (appSubs.add(f), () => appSubs.delete(f)), () => appNow);

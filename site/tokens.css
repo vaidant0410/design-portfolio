@@ -1,18 +1,115 @@
 /* Design tokens. His rules: OKLCH only, alpha borders, nested radius = outer - padding,
-   dark depth from lighter surfaces (no shadows), 100dvh, gradients "in oklch". */
+   dark depth from lighter surfaces (no shadows), 100dvh, gradients "in oklch".
+
+   ---- Appearance (system colours) ----
+   Dark is the default. Light comes from prefers-color-scheme: light, and html[data-theme] (set by the claude.ai
+   viewer) wins over the media query when it is set: data-theme="light" forces light, data-theme="dark" forces dark.
+   Every token below has a light value, so anything built from tokens adapts. A dark world (a case header, a
+   gradient band, a page that is always dark) keeps the dark tokens by adding the class .tone-dark (or
+   data-tone="dark") on its root; .tone-light does the reverse. core.js exports appearance() and useAppearance()
+   for code that needs to know ('light' | 'dark').
+
+   ---- Continuous corners (Apple squircles) ----
+   Give an element the class .sq and its visual radius in --sq-r, e.g. style="--sq-r:20px" or .card{--sq-r:20px}.
+     .sq  ->  border-radius: calc(var(--sq-r) * var(--sq-k)); corner-shape: squircle
+   Where corner-shape is supported (@supports), --sq-k is 1.6 so the squircle reads the same size as a round
+   corner of --sq-r; elsewhere --sq-k is 1 and it is a plain round corner. Keep rule 1 on the visual radii:
+   inner --sq-r = outer --sq-r - padding (both get compensated the same way). Never use .sq on circles.
+   For a radius you write yourself: border-radius: calc(20px * var(--sq-k)) plus the class .sq-shape.
+
+   ---- Materials (Apple thin / regular / thick) ----
+   .mat plus one of .mat-thin | .mat-regular | .mat-thick: translucent fill, backdrop blur + saturate, hairline
+   alpha border. Text on them: color var(--vib-1) | var(--vib-2) | var(--vib-3) (vibrancy: alpha ink that picks
+   up what is behind). Under prefers-reduced-transparency or without backdrop-filter they turn solid.
+
+   ---- Dynamic Type ----
+   Type is in rem (1rem = the reader's text size, 16px by default), so the browser's text size and zoom scale it.
+   Layouts reflow at 200% (html font-size 32px). --bar-h and --dock-h grow with the text. */
 :root{color-scheme:dark;
   --bg:oklch(0.145 0.006 285);--s1:oklch(0.185 0.007 285);--s2:oklch(0.225 0.008 285);--s3:oklch(0.27 0.009 285);
   --fg:oklch(0.965 0.004 285);--fg2:oklch(0.78 0.008 285);--fg3:oklch(0.68 0.008 285);
   --line:oklch(1 0 0 / 0.1);--line2:oklch(1 0 0 / 0.18);
   --pink:oklch(0.78 0.13 350);--blue:oklch(0.66 0.17 245);--figma:oklch(0.62 0.2 258);--figma-ink:oklch(0.55 0.21 258);--ok:oklch(0.78 0.15 150);
-  --gold:oklch(0.84 0.165 84);
+  --gold:oklch(0.84 0.165 84);--gold-ink:oklch(0.24 0.05 70);
+  /* focus and selection: our blue (AccentColor reads poorly on the coloured worlds) */
+  --ring:var(--blue);
+  /* materials (dark): a lifted grey veil, more opaque as it thickens */
+  --mat-thin:oklch(0.25 0.008 285 / 0.5);--mat-regular:oklch(0.23 0.008 285 / 0.68);--mat-thick:oklch(0.21 0.008 285 / 0.84);
+  --mat-filter:blur(24px) saturate(1.8);--mat-edge:oklch(1 0 0 / 0.12);--mat-fill:oklch(1 0 0 / 0.07);--mat-fill2:oklch(1 0 0 / 0.13);
+  --vib-1:oklch(0.98 0.003 285);--vib-2:oklch(1 0 0 / 0.66);--vib-3:oklch(1 0 0 / 0.5);
+  --scrim:oklch(0.08 0.005 285 / 0.5);
   --r-out:20px;--pad:6px;--r-in:calc(var(--r-out) - var(--pad));
+  --sq-k:1;
   --t-ui:180ms;--t-ui2:260ms;--t-page:420ms;--ease:cubic-bezier(.2,.8,.2,1);
-  --bar-h:44px;--dock-h:64px;
+  --bar-h:max(44px,2.75rem);--dock-h:max(64px,4rem);
   font-family:Archivo,system-ui,sans-serif}
+
+/* Light appearance. The same block twice: once for the system setting (unless the viewer forces dark), once for
+   the viewer's data-theme="light". Keep the two in step. */
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]),.tone-light,[data-tone="light"]{color-scheme:light;
+    --bg:oklch(0.968 0.004 286);--s1:oklch(0.99 0.002 286);--s2:oklch(1 0 0);--s3:oklch(0.935 0.005 286);
+    --fg:oklch(0.2 0.012 285);--fg2:oklch(0.4 0.012 285);--fg3:oklch(0.5 0.012 285);
+    --line:oklch(0.2 0.02 285 / 0.1);--line2:oklch(0.2 0.02 285 / 0.18);
+    --pink:oklch(0.6 0.19 350);--blue:oklch(0.55 0.2 255);--figma:oklch(0.56 0.21 258);--figma-ink:oklch(0.5 0.22 258);--ok:oklch(0.56 0.15 150);
+    --gold:oklch(0.82 0.165 84);--gold-ink:oklch(0.24 0.05 70);
+    --mat-thin:oklch(0.985 0.003 286 / 0.5);--mat-regular:oklch(0.975 0.004 286 / 0.7);--mat-thick:oklch(0.97 0.004 286 / 0.86);
+    --mat-filter:blur(24px) saturate(1.8);--mat-edge:oklch(0.2 0.02 285 / 0.1);--mat-fill:oklch(0.2 0.02 285 / 0.05);--mat-fill2:oklch(0.2 0.02 285 / 0.1);
+    --vib-1:oklch(0.18 0.012 285);--vib-2:oklch(0.15 0.02 285 / 0.62);--vib-3:oklch(0.15 0.02 285 / 0.48);
+    --scrim:oklch(0.2 0.02 285 / 0.28)}
+}
+:root[data-theme="light"],.tone-light,[data-tone="light"]{color-scheme:light;
+  --bg:oklch(0.968 0.004 286);--s1:oklch(0.99 0.002 286);--s2:oklch(1 0 0);--s3:oklch(0.935 0.005 286);
+  --fg:oklch(0.2 0.012 285);--fg2:oklch(0.4 0.012 285);--fg3:oklch(0.5 0.012 285);
+  --line:oklch(0.2 0.02 285 / 0.1);--line2:oklch(0.2 0.02 285 / 0.18);
+  --pink:oklch(0.6 0.19 350);--blue:oklch(0.55 0.2 255);--figma:oklch(0.56 0.21 258);--figma-ink:oklch(0.5 0.22 258);--ok:oklch(0.56 0.15 150);
+  --gold:oklch(0.82 0.165 84);--gold-ink:oklch(0.24 0.05 70);
+  --mat-thin:oklch(0.985 0.003 286 / 0.5);--mat-regular:oklch(0.975 0.004 286 / 0.7);--mat-thick:oklch(0.97 0.004 286 / 0.86);
+  --mat-filter:blur(24px) saturate(1.8);--mat-edge:oklch(0.2 0.02 285 / 0.1);--mat-fill:oklch(0.2 0.02 285 / 0.05);--mat-fill2:oklch(0.2 0.02 285 / 0.1);
+  --vib-1:oklch(0.18 0.012 285);--vib-2:oklch(0.15 0.02 285 / 0.62);--vib-3:oklch(0.15 0.02 285 / 0.48);
+  --scrim:oklch(0.2 0.02 285 / 0.28)}
+
+/* A dark world keeps the dark tokens in either appearance. Home, Work (index and cases) and Contact are dark worlds
+   (particles, project colours, night scenes), so their route layers are pinned here; About follows the appearance and
+   Notes keeps its sand page. To let a page body follow light, take its route out of this list (or put .tone-light on
+   a part of it). */
+.tone-dark,[data-tone="dark"],.route[data-route="home"],.route[data-route="work"],.route[data-route="contact"]{color-scheme:dark;
+  --bg:oklch(0.145 0.006 285);--s1:oklch(0.185 0.007 285);--s2:oklch(0.225 0.008 285);--s3:oklch(0.27 0.009 285);
+  --fg:oklch(0.965 0.004 285);--fg2:oklch(0.78 0.008 285);--fg3:oklch(0.68 0.008 285);
+  --line:oklch(1 0 0 / 0.1);--line2:oklch(1 0 0 / 0.18);
+  --pink:oklch(0.78 0.13 350);--blue:oklch(0.66 0.17 245);--figma:oklch(0.62 0.2 258);--figma-ink:oklch(0.55 0.21 258);--ok:oklch(0.78 0.15 150);
+  --gold:oklch(0.84 0.165 84);
+  --mat-thin:oklch(0.25 0.008 285 / 0.5);--mat-regular:oklch(0.23 0.008 285 / 0.68);--mat-thick:oklch(0.21 0.008 285 / 0.84);
+  --mat-edge:oklch(1 0 0 / 0.12);--mat-fill:oklch(1 0 0 / 0.07);--mat-fill2:oklch(1 0 0 / 0.13);
+  --vib-1:oklch(0.98 0.003 285);--vib-2:oklch(1 0 0 / 0.66);--vib-3:oklch(1 0 0 / 0.5);
+  --scrim:oklch(0.08 0.005 285 / 0.5)}
+
+/* Continuous corners. --sq-r does not inherit, so a .sq inside a .sq never borrows its parent's radius. */
+@property --sq-r{syntax:'<length>';inherits:false;initial-value:12px}
+.sq{border-radius:calc(var(--sq-r) * var(--sq-k))}
+@supports (corner-shape:squircle){
+  :root{--sq-k:1.6}
+  .sq,.sq-shape{corner-shape:squircle}
+}
+
+/* Materials */
+.mat{background-color:var(--mat-regular);-webkit-backdrop-filter:var(--mat-filter);backdrop-filter:var(--mat-filter);border:1px solid var(--mat-edge);color:var(--vib-1)}
+.mat-thin{background-color:var(--mat-thin)}
+.mat-regular{background-color:var(--mat-regular)}
+.mat-thick{background-color:var(--mat-thick)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root:not(#rt),.tone-dark:not(#rt),.tone-light:not(#rt),[data-tone]:not(#rt),.route[data-route]:not(#rt){--mat-thin:var(--s2);--mat-regular:var(--s2);--mat-thick:var(--s2)}
+}
+@media (prefers-reduced-transparency:reduce){
+  /* :not(#rt) lifts these above every appearance block, so solid always wins */
+  :root:not(#rt),.tone-dark:not(#rt),.tone-light:not(#rt),[data-tone]:not(#rt),.route[data-route]:not(#rt){--mat-thin:var(--s2);--mat-regular:var(--s2);--mat-thick:var(--s2);--mat-filter:none;--scrim:oklch(0.08 0.005 285 / 0.72)}
+}
+
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;height:100dvh;background:var(--bg);color:var(--fg);overflow:hidden}
-body{font:16px/1.55 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.boot{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--fg2);font-size:14px}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+body{font:1rem/1.55 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.boot{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:var(--fg2);font-size:.875rem}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+::selection{background:color-mix(in oklch,var(--blue) 34%,transparent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}

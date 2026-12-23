@@ -16,7 +16,6 @@ const PAGES = [
   { href: 'film/', t: 'Film' },
   { hash: 'about', t: 'About' },
   { hash: 'notes', t: 'Notes' },
-  { hash: 'refs', t: 'References' },
   { hash: 'contact', t: 'Contact', gold: true },
 ];
 const SCENES = DATA.scenes;
@@ -51,7 +50,8 @@ function GradientField({ lib, focus }) {
 }
 
 export default function Route() {
-  const root = useRef(null), stage = useRef(null), fx = useRef(null);
+  const root = useRef(null), stage = useRef(null), fx = useRef(null), sub = useRef(null);
+  const [subH, setSubH] = useState(20); // the line under the name wraps when the reader's text is large (Dynamic Type)
   const bus = useMemo(() => ({ labels: {}, pos: {}, light: readLight(), focusLabel: null }), []);
   const phone = useMemo(isPhone, []);
   const [ready, setReady] = useState(false);
@@ -77,8 +77,8 @@ export default function Route() {
     bus.root = root.current; bus.stage = stage.current; bus.fx = fx.current;
     root.current.__bus = bus; // for tests and debugging in devtools
     setReady(true);
-    const ro = new ResizeObserver(() => { const r = root.current; if (r) setSize(s => ({ w: r.clientWidth, h: r.clientHeight, f: s.f })); });
-    ro.observe(root.current);
+    const ro = new ResizeObserver(() => { const r = root.current; if (r) setSize(s => ({ w: r.clientWidth, h: r.clientHeight, f: s.f })); if (sub.current) setSubH(sub.current.offsetHeight); });
+    ro.observe(root.current); if (sub.current) ro.observe(sub.current);
     document.fonts?.load?.(`${NAME_FROM.wght} 100px Archivo`).then(() => setSize(s => ({ ...s, f: s.f + 1 })), () => { });
     const vis = () => setHidden(document.hidden);
     document.addEventListener('visibilitychange', vis);
@@ -139,7 +139,7 @@ export default function Route() {
   const nameStyle = { left: spec.cx + 'px', top: spec.cy + 'px', fontSize: spec.fs.toFixed(1) + 'px' };
   const subTop = spec.cy + spec.fs * 0.5 + (phone ? 8 : 12);
 
-  return html`<section ref=${root} className=${'r-home' + (phone ? ' is-phone' : '') + (spec.compact ? ' is-compact' : '')} aria-labelledby="rh-name">
+  return html`<section ref=${root} className=${'r-home tone-dark' + (phone ? ' is-phone' : '') + (spec.compact ? ' is-compact' : '')} aria-labelledby="rh-name">
     ${active ? html`<${GradientField} lib=${lib} focus=${focus} />` : null}
     <div className="rh-stage" ref=${stage}>
       ${ready ? html`<${Canvas} className="rh-canvas" flat=${true} dpr=${[1, dprCap]}
@@ -155,14 +155,14 @@ export default function Route() {
     <h1 className="rh-name" style=${nameStyle}>
       <${VariableProximity} id="rh-name" text=${NAME_TEXT} from=${NAME_FROM} to=${NAME_TO} radius=${phone ? 110 : 170} falloff="gaussian" />
     </h1>
-    <p className="rh-sub" style=${{ left: spec.cx + 'px', top: subTop + 'px' }}>I design sites, apps and posts for ACM‑VIT at VIT Vellore.</p>
+    <p className="rh-sub" ref=${sub} style=${{ left: spec.cx + 'px', top: subTop + 'px' }}>I design sites, apps and posts for ACM‑VIT at VIT Vellore.</p>
 
     <div className="rh-sel" ref=${el => { bus.sel = el; }} aria-hidden="true">
       <span className="rh-sel-n" ref=${el => { bus.selN = el; }}></span><span className="rh-sel-d" ref=${el => { bus.selD = el; }}></span><i></i><i></i><i></i><i></i>
     </div>
 
     <nav className="rh-nav" aria-label="Home">
-      <ul className="rh-pages" style=${spec.compact ? { top: (subTop + 30) + 'px' } : null}>
+      <ul className="rh-pages" style=${spec.compact ? { top: (subTop + subH + 10) + 'px' } : null}>
         ${PAGES.map(p => html`<li key=${p.t}>${p.href
           ? html`<a className="rh-pg" href=${p.href}>${p.t}</a>`
           : html`<a className=${'rh-pg' + (p.gold ? ' is-gold' : '')} href=${'#' + p.hash} onClick=${e => nav(e, p.hash)}>${p.t}</a>`}</li>`)}

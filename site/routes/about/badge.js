@@ -3,7 +3,7 @@
 // swivel on a rigid stick, so the lanyard is a V that can go slack, the card swings as a double pendulum, it can be grabbed,
 // dragged and flicked, and it turns on its strap (yaw spring with free spin on a fast flick, a tap flips it over).
 // mountBadge(stage, { onState }) returns { dispose }. Rendering runs only while something moves, on screen, tab visible.
-import { loadScript, RM } from '../../core.js';
+import { loadScript, RM, haptic } from '../../core.js';
 import { DS, L, mk, drawFront, drawBack, drawFoil, drawStrap, drawRainbow, heightToNormal } from './print.js';
 import { clamp, smooth } from './paint.js';
 
@@ -418,12 +418,12 @@ export function mountBadge(stage, { onState, scroller: sc } = {}) {
     const drop = e => {
       const g = R && R.grab; if (!g || e.pointerId !== g.id) return;
       R.grab = null; stage.classList.remove('is-grab');
-      if (!g.moved && performance.now() - g.t0 < 350) { R.flip = R.flip ? 0 : 1; R.yv += 3; }     // a tap turns it over
+      if (!g.moved && performance.now() - g.t0 < 350) { R.flip = R.flip ? 0 : 1; R.yv += 3; haptic('tap'); }     // a tap turns it over
       else R.yv += clamp(g.vx, -12, 12) * 2.4;                                                   // a sideways flick spins it on the clip
       wake();
     };
     on(stage, 'pointerup', drop); on(stage, 'pointercancel', drop);
-    on(stage, 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); R.flip = R.flip ? 0 : 1; R.yv += 3; wake(); } });
+    on(stage, 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); R.flip = R.flip ? 0 : 1; R.yv += 3; haptic('tap'); wake(); } });
     if (scroller) on(scroller === document.scrollingElement ? window : scroller, 'scroll', () => {
       const t = performance.now() / 1000, top = scroller.scrollTop;
       if (t > scr.lt) scr.v = clamp((top - scr.top) / innerHeight / Math.max(0.008, t - scr.lt), -6, 6);

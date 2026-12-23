@@ -1,7 +1,7 @@
 // Magic UI Dock, ported: macOS magnification driven by pointer distance (Motion springs). Main navigation.
 // Desktop: icon tiles with shadcn tooltips; tiles near the pointer grow upward. Touch / reduced motion: no magnification,
-// icons with short labels so a 360px phone fits all seven at 44px+. Contact is gold (Von Restorff).
-import { html, useRef, useMemo, motion, useMotionValue, useSpring, useTransform, go, RM, COARSE } from '../core.js';
+// icons with short labels so a 360px phone fits all six at 44px+. Taps give a light haptic tick. Contact is gold (Von Restorff).
+import { html, useRef, useMemo, motion, useMotionValue, useSpring, useTransform, go, RM, COARSE, haptic } from '../core.js';
 import { Icon } from './icons.js';
 import { Tip } from './tooltip.js';
 
@@ -11,7 +11,6 @@ export const DOCK_ITEMS = [
   { id: 'film', label: 'The film', short: 'Film', icon: 'film', href: 'film/' },
   { id: 'about', label: 'About', short: 'About', icon: 'about', hash: 'about' },
   { id: 'notes', label: 'Notes', short: 'Notes', icon: 'notes', hash: 'notes' },
-  { id: 'refs', label: 'References', short: 'Refs', icon: 'refs', hash: 'refs' },
   { id: 'contact', label: 'Contact', short: 'Contact', icon: 'contact', hash: 'contact', gold: true },
 ];
 
@@ -28,11 +27,13 @@ function DockItem({ item, mouseX, current, onIntent }) {
 
   const href = item.href || (item.hash === 'home' ? '#' : '#' + item.hash);
   const onClick = e => {
-    if (item.href || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (!current) haptic('tap');
+    if (item.href) return;
     e.preventDefault(); go(item.hash, e.currentTarget);
   };
   const style = magnify ? { width: size, height: size } : undefined;
-  const link = html`<${motion.a} ref=${ref} href=${href} className="dk" data-id=${item.id} data-gold=${item.gold || undefined}
+  const link = html`<${motion.a} ref=${ref} href=${href} className="dk sq" data-id=${item.id} data-gold=${item.gold || undefined}
       aria-current=${current ? 'page' : undefined} aria-label=${magnify ? item.label : undefined}
       style=${style} onClick=${onClick} onPointerEnter=${() => onIntent(item)} onFocus=${() => onIntent(item)}>
     <${motion.span} className="dk-ico" style=${magnify ? { width: iconSize, height: iconSize } : undefined}><${Icon} name=${item.icon} size="100%" /><//>
@@ -49,7 +50,7 @@ export function Dock({ base, onIntent = () => {} }) {
     onPointerLeave: () => mouseX.set(Infinity),
   } : {}, []);
   return html`<nav className="dock" aria-label="Main" data-mag=${magnify || undefined}>
-    <div className="dock-in" ...${handlers}>
+    <div className="dock-in mat mat-regular sq" ...${handlers}>
       ${DOCK_ITEMS.map(it => html`<${DockItem} key=${it.id} item=${it} mouseX=${mouseX} current=${it.hash === base} onIntent=${onIntent} />`)}
     </div>
   </nav>`;

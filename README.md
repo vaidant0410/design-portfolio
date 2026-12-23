@@ -24,7 +24,7 @@ To put it online for free, use GitHub Pages: in the repo go to **Settings**, the
 
 ## Layout
 
-- `site/`: the current version. A home screen of moving particles and gradients leads into Work (all eight projects), the film (`site/film/`), About (the 3D ID card), Contact, Notes (how it's made, the gradients and the ten rules) and References. To add a Spline scene or a Rive mark, put the file at `site/spline/scene.splinecode` or `site/rive/mark.riv` and list its path in `site/assets.json`. `site/tools/vendor/` says how the libraries were bundled.
+- `site/`: the current version. A home screen of moving particles and gradients leads into Work (all eight projects), the film (`site/film/`), About (the 3D ID card), Contact and Notes (the gradients, colour, type, the ten rules and a blueprint view of the page). To add a Spline scene or a Rive mark, put the file at `site/spline/scene.splinecode` or `site/rive/mark.riv` and list its path in `site/assets.json`. `site/tools/vendor/` says how the libraries were bundled.
 - `index.html`, `film.js`, `shaders.js`, `i/`, `vendor/`: the film portfolio. Scrolling moves one camera through every project.
 - `tools/build.py` and `tools/template.html`: build `index.html` from the project copy in `tools/data/`. Run `python3 tools/build.py`.
 - `home-screen/`: the home-screen version. An interactive 3D field of every project leads into Work, About (the ID card), Contact, Notes (how the page is made) and References.

@@ -1,5 +1,5 @@
-// Shared pieces for Notes and References: riso headings, links that know the router, the copy button
-// with a blurred icon swap (rule 7), an on-screen hook and the Magic UI marquee.
+// Shared pieces for Notes: riso headings, links that know the router, the copy button
+// with a blurred icon swap (rule 7) and an on-screen hook.
 import { html, useState, useEffect, useRef, useCallback, motion, AnimatePresence, go, APP, RM, useRoute, useRouteCtx } from '../../core.js';
 import { PLACE } from './data.js';
 
@@ -73,6 +73,9 @@ export function Place({ target, label, className = 'nt-go', onSpecial }) {
 export const ICONS = {
   copy: html`<path d="M9 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M4 15V5a2 2 0 0 1 2-2h10"/>`,
   tick: html`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,
+  grid: html`<path d="M4 4h16v16H4zM9.3 4v16M14.7 4v16"/>`,
+  draft: html`<path d="M4.5 19.5v-15l15 15z"/><path d="M8.5 15.5v-4.6l4.6 4.6z"/><path d="M4.5 8.5h2M4.5 12h1.4M4.5 15.5h2"/>`,
+  close: html`<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`,
 };
 export const strokeFor = weight => +(0.9 + (weight - 100) / 800 * 1.9).toFixed(2);
 export function Icon({ name, weight = 550, size = 18, className = '' }) {
@@ -128,17 +131,3 @@ export function useNear(ref, margin = '400px') {
   return near;
 }
 
-/**
- * Magic UI Marquee: the children run twice in a row, translated by half. Edges fade (rule 6).
- * Pauses on hover, on focus inside, off-screen, and stops for reduced motion (then it scrolls by hand).
- */
-export function Marquee({ children, duration = 60, reverse = false, label }) {
-  const ref = useRef(null), on = useOnScreen(ref, '0px');
-  const cls = 'nt-mq' + (RM ? ' is-still' : '') + (on ? '' : ' is-off') + (reverse ? ' is-rev' : '');
-  return html`<div ref=${ref} className=${cls} style=${{ '--mq-d': duration + 's' }} role="region" aria-label=${label}>
-    <div className="nt-mq-track">
-      <div className="nt-mq-set">${children}</div>
-      ${RM ? null : html`<div className="nt-mq-set" aria-hidden="true" inert="">${children}</div>`}
-    </div>
-  </div>`;
-}

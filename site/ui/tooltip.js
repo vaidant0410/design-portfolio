@@ -12,7 +12,7 @@ export const TooltipContent = forwardRef(function TooltipContent({ className, si
   // A tooltip still closes on Escape, but marks the event so the shell's Escape (walk back toward home) still runs.
   return html`<${Tooltip.Portal}><${Tooltip.Content} ref=${ref} data-slot="tooltip-content" sideOffset=${sideOffset}
     onEscapeKeyDown=${e => { e.__tooltip = true; }}
-    className=${cn('z-[90] w-fit select-none rounded-[8px] border border-line2 bg-s3 px-2.5 py-1.5 text-[12px] font-[550] leading-none text-foreground',
+    className=${cn('mat mat-thick sq [--sq-r:8px] z-[90] w-fit select-none px-2.5 py-1.5 text-[0.75rem] font-[550] leading-none',
       'origin-[var(--radix-tooltip-content-transform-origin)] data-[state=closed]:animate-[ui-tip-out_120ms_ease-in] data-[state=delayed-open]:animate-[ui-tip-in_160ms_cubic-bezier(.2,.8,.2,1)] data-[state=instant-open]:animate-[ui-tip-in_120ms_cubic-bezier(.2,.8,.2,1)]', className)}
     ...${props}>${children}<//><//>`;
 });

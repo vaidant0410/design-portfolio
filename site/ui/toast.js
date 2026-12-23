@@ -1,7 +1,8 @@
 // Toasts: APP.toast(text, { tone: 'ok' | 'info', ms }) and APP.copy(text, label).
 // They stack and fold away behind each other (newest in front); hovering or focusing the stack opens it out.
 // Each leaves after a few seconds, paused while the stack is open. The tick is a Lottie (lib/lottie-tick.js).
-import { html, useState, useSyncExternalStore, useEffect, motion, AnimatePresence, RM, APP } from '../core.js';
+// A thick material; a successful copy gives a 'success' haptic.
+import { html, useState, useSyncExternalStore, useEffect, motion, AnimatePresence, RM, APP, haptic } from '../core.js';
 import { Tick } from '../lib/lottie-tick.js';
 
 let list = [], seq = 0, hovered = false;
@@ -29,6 +30,7 @@ export async function copy(text, label = 'Copied') {
       const back = document.activeElement; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); back?.focus?.({ preventScroll: true });
     } catch { ok = false; }
   }
+  if (ok) haptic('success');
   toast(ok ? label : 'Copying didn’t work here, so select the text and copy it yourself.', { tone: ok ? 'ok' : 'info', ms: ok ? 2400 : 4200 });
   return ok;
 }
@@ -47,7 +49,7 @@ export function Toaster() {
       onFocus=${() => setOpen(true)} onBlur=${e => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
     <ol aria-live="polite" aria-relevant="additions">
       <${AnimatePresence} initial=${false}>
-        ${items.map((t, i) => html`<${motion.li} key=${t.id} className="toast" data-tone=${t.tone}
+        ${items.map((t, i) => html`<${motion.li} key=${t.id} className="toast mat mat-thick sq" data-tone=${t.tone}
             style=${{ zIndex: 10 - i }}
             initial=${RM ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
             animate=${RM ? { opacity: i > 2 ? 0 : 1 } : { opacity: i > 2 ? 0 : 1, y: open ? -i * ROW : -i * 8, scale: open ? 1 : 1 - i * 0.05, filter: 'blur(0px)' }}

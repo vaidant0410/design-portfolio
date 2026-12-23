@@ -1,12 +1,13 @@
 // One case study (#work-<id>): a bold gradient header with the project's own world, the title set in
 // with SplitText, the cover that grew out of its index card (GSAP Flip), Figma-like Layers and
 // Colour styles panels, the pieces, and the neighbouring projects on their own gradients.
-import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, go, APP, RM, ensureCss } from '../../core.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, go, APP, RM, ensureCss, haptic } from '../../core.js';
+import { RollNum, loadSheet } from './feel.js';
 import {
   WORKS, byId, neighbours, Img, Field, paletteStyle, hexToOklch, useAnnounce, useRouteScroll, jumpTo, Swap,
 } from './util.js';
 import { bus, capture, flipInto, splitIn } from './anim.js';
-import { C2CWorld, ZodWorld, AcmWorld, DspWorld, Tangram } from './worlds.js';
+import { C2CWorld, ZodWorld, AcmWorld, OcsWorld, DspWorld, Tangram } from './worlds.js';
 import { Compare } from './compare.js';
 import { SeaFloor } from './sea.js';
 import { DashedPath } from './path.js';
@@ -19,13 +20,13 @@ const HINT = {
   screen: 'Drag the line, or point at the frame, to compare the two reels.',
   c2c: 'Point at the night sky, or tap it, for a gust of petals. Brush past a lantern to swing it.',
   zod: 'Tap the water to scatter the fish. Drag a post across the sea floor to reorder them.',
-  ocs: 'Point at a corner of the board to tilt it toward that corner, or roll the die.',
+  ocs: 'Point at a corner of the board to tilt it toward that corner, or tap the board to roll the die.',
   ocsd: 'Point at the pieces, or tap them, and they fit together into one square.',
-  acm: 'Move across the engraving, or drag on it, to move the light.',
+  acm: 'Move across the print, or drag on it, to move the light.',
   dsp: 'Move across the mesh, or drag on it, to raise the ground.',
   logs: 'Turn the page to read what the series is about.',
 };
-const WORLD = { c2c: C2CWorld, zod: ZodWorld, acm: AcmWorld, dsp: DspWorld };
+const WORLD = { c2c: C2CWorld, zod: ZodWorld, acm: AcmWorld, ocs: OcsWorld, dsp: DspWorld };
 const HERO_KEYS = { screen: ['reel1-a', 'reel2-a'] };
 
 const FrameIcon = () => html`<svg className="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2v12M10.5 2v12M2 5.5h12M2 10.5h12"/></svg>`;
@@ -40,7 +41,9 @@ function OcsBoard({ k, openAt }) {
   const [t, setT] = useState([0, 0]); const [rot, setRot] = useState([0, 0]); const [n, setN] = useState(null);
   const tilt = (qx, qy) => setT([qy ? (qy < 0 ? 7 : -7) : 0, qx ? (qx < 0 ? -7 : 7) : 0]);
   const roll = () => {
+    haptic('tap');
     const v = 1 + Math.floor(Math.random() * 6), [fx, fy] = FACE[v];
+    dispatchEvent(new CustomEvent('wk-ocs-roll', { detail: v })); // the cardboard die in the header lands on the same face
     setRot(([rx, ry]) => [Math.ceil(rx / 360) * 360 + 720 + fx, Math.ceil(ry / 360) * 360 + 360 + fy]);
     setTimeout(() => { tilt(...QUAD[(v - 1) % 4]); setN(v); }, RM ? 0 : 520);
   };
@@ -50,7 +53,7 @@ function OcsBoard({ k, openAt }) {
       onPointerMove=${e => { if (e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); tilt(e.clientX < r.left + r.width / 2 ? -1 : 1, e.clientY < r.top + r.height / 2 ? -1 : 1); }}
       onPointerLeave=${e => { if (e.pointerType === 'mouse') tilt(0, 0); }}
       onClick=${e => openAt(k, e.currentTarget)}>
-      <${Img} k=${k} /><${Sel} name=${w.t} />
+      <${Img} k=${k} sq=${12} /><${Sel} name=${w.t} />
     </button>
     <figcaption><span className="wk-ft">${w.t}</span><span className="wk-fm">${w.m}</span></figcaption>
     <div className="wk-tool">
@@ -60,7 +63,7 @@ function OcsBoard({ k, openAt }) {
         </span>
         <span>Roll the die</span>
       </button>
-      <span className="wk-rolled" aria-live="polite">${n ? `You rolled a ${n}.` : ''}</span>
+      <span className="wk-rolled" aria-live="polite">${n ? html`You rolled a <${RollNum} value=${n} />.` : ''}</span>
     </div>
   </figure>`;
 }
@@ -69,7 +72,7 @@ function Piece({ k, openAt }) {
   const w = WORKS[k];
   return html`<figure className="wk-piece" data-k=${k} style=${{ '--ar': (w.w / w.h2).toFixed(4) }}>
     <button type="button" className="wk-open" aria-label=${`Open ${w.t} full size`} onClick=${e => openAt(k, e.currentTarget)}>
-      <${Img} k=${k} /><${Sel} name=${w.t} />
+      <${Img} k=${k} sq=${12} /><${Sel} name=${w.t} />
     </button>
     <figcaption><span className="wk-ft">${w.t}</span><span className="wk-fm">${w.m}</span></figcaption>
   </figure>`;
@@ -82,7 +85,7 @@ function Hero({ s, heroRef, openAt }) {
   if (s.id === 'logs') return html`<${LogsLeaf} s=${s} heroRef=${heroRef} openAt=${openAt} />`;
   return html`<figure className="wk-hero" style=${{ '--ar': (w.w / w.h2).toFixed(4) }}>
     <button type="button" className="wk-open wk-hero-f" ref=${heroRef} data-flip-id=${'wk-' + s.id} aria-label=${`Open ${w.t} full size`} onClick=${e => openAt(k, e.currentTarget)}>
-      <${Img} k=${k} eager /><${Sel} name=${w.t} />
+      <${Img} k=${k} eager sq=${16} /><${Sel} name=${w.t} />
     </button>
     <figcaption><span className="wk-ft">${w.t}</span><span className="wk-fm">${w.m}</span></figcaption>
   </figure>`;
@@ -94,7 +97,7 @@ function LogsLeaf({ s, heroRef, openAt }) {
     <div className=${'wk-leaf' + (on ? ' is-flip' : '')} ref=${heroRef} data-flip-id=${'wk-' + s.id}>
       <div className="wk-pg back" aria-hidden=${!on}><p className="wk-eh">LOGS</p><p>${s.credit}</p><p>${s.text[0]}</p></div>
       <button type="button" className="wk-open wk-pg front" inert=${on ? '' : undefined} aria-label=${`Open ${w.t} full size`} onClick=${e => openAt(k, e.currentTarget)}>
-        <${Img} k=${k} eager /><${Sel} name=${w.t} />
+        <${Img} k=${k} eager sq=${12} /><${Sel} name=${w.t} />
       </button>
     </div>
     <figcaption><span className="wk-ft">${w.t}</span><span className="wk-fm">${w.m}</span></figcaption>
@@ -105,15 +108,27 @@ function LogsLeaf({ s, heroRef, openAt }) {
 /* ---------------------------------------------------------------- panels */
 function Swatch({ hex }) {
   const [done, setDone] = useState(false); const t = useRef(0);
-  const H = hex.toUpperCase();
+  const H = hex.toUpperCase(), c = hexToOklch(hex), light = parseFloat(c.slice(6)) > 0.66;
   const click = async () => {
     const ok = await APP.copy(H);
-    if (ok !== false) { setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 1400); }
+    if (ok !== false) { haptic('success'); setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 1400); }
   };
   useEffect(() => () => clearTimeout(t.current), []);
+  // symbol replace: the chip's colour gives way to a tick (outgoing blurs and shrinks), the hex to "Copied"
   return html`<li><button type="button" className="wk-sw" onClick=${click} aria-label=${`Copy ${H}`}>
-    <i style=${{ background: hexToOklch(hex) }}></i><${Swap} on=${done} a=${H} b="Copied" />
+    <i style=${{ background: c, color: light ? 'oklch(0.2 0.01 285)' : 'oklch(0.99 0 0)' }}><span className="xsym is-ic"><b data-out=${done ? '' : undefined}></b><svg viewBox="0 0 16 16" aria-hidden="true" data-out=${done ? undefined : ''}><path d="M3.6 8.4l2.9 2.9 5.9-6.4" /></svg></span></i>
+    <${Swap} on=${done} a=${H} b="Copied" />
   </button></li>`;
+}
+
+/** Phones (or any coarse pointer): the Layers and Colour styles panels open in the shared half sheet. */
+const SHEET_Q = '(max-width: 759px), (pointer: coarse)';
+function useSheetPanels() {
+  const [phone, setPhone] = useState(() => matchMedia(SHEET_Q).matches);
+  const [Sheet, setSheet] = useState(null);
+  useEffect(() => { const m = matchMedia(SHEET_Q), f = () => setPhone(m.matches); m.addEventListener?.('change', f); return () => m.removeEventListener?.('change', f); }, []);
+  useEffect(() => { if (phone && !Sheet) loadSheet().then(S => { if (S) setSheet(() => S); }); }, [phone]);
+  return phone && Sheet ? Sheet : null;
 }
 
 /** OCS Design: the 3D tangram figure stands beside the pieces (above them on narrower screens). */
@@ -131,6 +146,9 @@ export function WorkCase({ id }) {
   const { scroller, lenis } = useRouteScroll(root);
   const { prev, next } = neighbours(id);
   const World = WORLD[id];
+  const Sheet = useSheetPanels();
+  const [sheet, setSheetOpen] = useState(null), lastSheet = useRef('layers');
+  if (sheet) lastSheet.current = sheet;
 
   useLayoutEffect(() => {
     jumpTo(root.current, 0, lenis);
@@ -147,15 +165,23 @@ export function WorkCase({ id }) {
     go('work');
   };
   const toCase = (e, nid) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go('work-' + nid); };
+  // a layer picked in the sheet: the sheet goes down, then the picture opens from its place on the page
+  const openFromSheet = k => {
+    setSheetOpen(null);
+    const el = k === s.key ? hero.current : root.current?.querySelector(`.wk-piece[data-k="${k}"] .wk-open`);
+    setTimeout(() => openAt(k, el || null), RM ? 0 : 160);
+  };
   const onOrder = (o, k, quiet) => { setOrder(o); say(`Moved ${WORKS[k].t} to place ${o.indexOf(k) + 1} of ${o.length}`); };
 
   const rest = order.filter(k => !heroKeys.includes(k));
+  const colourList = html`<ul>${s.sw.map(h => html`<${Swatch} key=${h} hex=${h} />`)}</ul>`;
+  const layerList = pick => html`<ol>${order.map(k => html`<li key=${k}><button type="button" className="wk-ly" onClick=${e => pick(k, e.currentTarget)}><${FrameIcon} /><span>${WORKS[k].t}</span></button></li>`)}</ol>`;
   const special = id === 'zod' ? html`<section className="wk-seawrap" aria-label="The posts on the sea floor">
       <p className="wk-hint">Pick up a post and drag it to another place (on a phone, press and hold it first). A tap opens it full size.</p>
       <${SeaFloor} keys=${order} onOrder=${onOrder} openAt=${openAt} />
     </section>` : null;
 
-  return html`<article className="r-work wk-case" data-id=${id} ref=${root} style=${paletteStyle(s)}>
+  return html`<article className="r-work wk-case tone-dark" data-id=${id} ref=${root} style=${paletteStyle(s)}>
     <header className=${'wk-head wk-head-' + id} ref=${head}>
       <div className="wk-hbg"><${Field} preset=${id} interactive=${false} /></div>
       ${World && html`<div className="wk-fx"><${World} s=${s} hostRef=${head} /></div>`}
@@ -175,12 +201,14 @@ export function WorkCase({ id }) {
           <dl className="wk-specs">${s.specs.map(([a, b]) => html`<div key=${a}><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>
           <a className="wk-btn wk-film-case" href=${'film/#' + id}>Watch this project in the film</a>
         </div>
-        <div className="wk-panel">
-          ${s.sw.length > 0 && html`<section className="wk-colours" aria-label="Colour styles"><h2>Colour styles</h2><ul>${s.sw.map(h => html`<${Swatch} key=${h} hex=${h} />`)}</ul></section>`}
-          <nav className="wk-layers" aria-label="Layers"><h2>Layers</h2><ol>
-            ${order.map(k => html`<li key=${k}><button type="button" className="wk-ly" onClick=${e => openAt(k, e.currentTarget)}><${FrameIcon} /><span>${WORKS[k].t}</span></button></li>`)}
-          </ol></nav>
-        </div>
+        ${Sheet ? html`<div className="wk-sheetbar">
+            <button type="button" className="wk-btn" aria-haspopup="dialog" onClick=${() => setSheetOpen('layers')}>Layers <span className="wk-n"><${RollNum} value=${order.length} /></span></button>
+            ${s.sw.length > 0 && html`<button type="button" className="wk-btn" aria-haspopup="dialog" onClick=${() => setSheetOpen('colours')}>Colour styles <span className="wk-n"><${RollNum} value=${s.sw.length} /></span></button>`}
+          </div>`
+        : html`<div className="wk-panel">
+          ${s.sw.length > 0 && html`<section className="wk-colours" aria-label="Colour styles"><h2>Colour styles</h2>${colourList}</section>`}
+          <nav className="wk-layers" aria-label="Layers"><h2>Layers</h2>${layerList(openAt)}</nav>
+        </div>`}
       </aside>
       ${(rest.length > 0 || id === 'zod') && html`<div className="wk-main">
         ${special}
@@ -198,5 +226,11 @@ export function WorkCase({ id }) {
     </nav>
     <p className="vh" aria-live="polite" ref=${liveRef}></p>
     <${XrayLens} rootRef=${root} />
+    ${Sheet && html`<${Sheet} open=${!!sheet} onOpenChange=${v => { if (!v) setSheetOpen(null); }}
+      title=${lastSheet.current === 'colours' ? 'Colour styles' : 'Layers'} className="wk-sheet" bodyClassName="wk-sheet-b">
+      ${lastSheet.current === 'colours'
+        ? html`<section className="wk-colours" aria-label="Colour styles">${colourList}</section>`
+        : html`<nav className="wk-layers" aria-label="Layers">${layerList(k => openFromSheet(k))}</nav>`}
+    <//>`}
   </article>`;
 }

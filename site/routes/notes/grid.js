@@ -1,10 +1,11 @@
-// The 12-column grid overlay on Notes. G toggles it (not while typing), Escape hides it,
-// and the new state spreads as a circle from the button that was pressed (view transition, 300ms).
+// The blueprint toggle on Notes. G toggles it (not while typing), Escape hides it, and the new state
+// spreads as a circle from the button that was pressed (view transition, 300ms). The drawing is blueprint.js.
 import { html, ReactDOM, useState, useEffect, useCallback, useRef, RM } from '../../core.js';
 
 export function useGrid() {
   const [on, setOn] = useState(false);
-  const btn = useRef(null);
+  const btn = useRef(null), live = useRef(false);
+  live.current = on;
   const toggle = useCallback((from, force) => {
     const next = s => (force == null ? !s : force);
     if (RM || typeof document.startViewTransition !== 'function') { setOn(next); return; }
@@ -23,7 +24,8 @@ export function useGrid() {
       const t = e.target;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.getAttribute?.('role') === 'slider')) return;
       if (document.querySelector('[role="dialog"][data-state="open"], dialog[open]')) return;
-      if (e.key === 'Escape') { setOn(false); return; }
+      // Escape closes the blueprint and stops there (the shell's Escape would walk back home)
+      if (e.key === 'Escape') { if (live.current) { e.preventDefault(); setOn(false); } return; }
       if (e.key === 'g' || e.key === 'G') toggle(btn.current?.offsetParent ? btn.current : null);
     };
     document.addEventListener('keydown', key);
@@ -32,10 +34,4 @@ export function useGrid() {
   return { on, toggle, btn };
 }
 
-export function GridOverlay({ on }) {
-  if (!on) return null;
-  return ReactDOM.createPortal(html`<div className="nt-grid" aria-hidden="true">
-    ${Array.from({ length: 12 }, (_, i) => html`<i key=${i}></i>`)}
-    <b>12 columns with gutters to match. Press G or Escape to hide them.</b>
-  </div>`, document.body);
-}
+export { Blueprint } from './blueprint.js';

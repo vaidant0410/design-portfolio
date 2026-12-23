@@ -1,14 +1,16 @@
 // Home widgets: a die that rolls to a random project (Anime.js), the colours of the project in focus
 // (tap to copy), the light on the sand, and an optional Spline object (only if spline/scene.splinecode exists).
-import { html, useState, useEffect, useRef, motion, AnimatePresence, DATA, RM, APP, go, fileExists } from '../../core.js';
+import { html, useState, useEffect, useRef, motion, AnimatePresence, DATA, RM, APP, go, fileExists, haptic } from '../../core.js';
 import { LIGHTS, lightCSS } from './util.js';
 
+// symbol replace (his rule 7): the outgoing label or symbol blurs, shrinks and fades; the new one grows in sharp
 const swap = {
-  initial: { opacity: 0, filter: 'blur(4px)' },
-  animate: { opacity: 1, filter: 'blur(0px)' },
-  exit: { opacity: 0, filter: 'blur(4px)' },
+  initial: { opacity: 0, filter: 'blur(4px)', scale: RM ? 1 : 0.9 },
+  animate: { opacity: 1, filter: 'blur(0px)', scale: 1 },
+  exit: { opacity: 0, filter: 'blur(4px)', scale: RM ? 1 : 0.9 },
   transition: { duration: RM ? 0 : 0.2, ease: [0.2, 0.8, 0.2, 1] },
 };
+const swapIc = { ...swap, initial: { ...swap.initial, scale: RM ? 1 : 0.5 }, exit: { ...swap.exit, scale: RM ? 1 : 0.5 } };
 
 /* ---------- die: a 3D CSS cube that Anime.js rolls onto a face, then opens that project ---------- */
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -23,6 +25,7 @@ export function Die({ bus, compact }) {
   useEffect(() => { if (cube.current) cube.current.style.transform = `rotateX(${st.current.rx}deg) rotateY(${st.current.ry}deg)`; }, []);
   async function roll() {
     const s = st.current; if (s.busy) return;
+    haptic('tap');
     const scenes = DATA.scenes, idx = (Math.random() * scenes.length) | 0, sc = scenes[idx], face = (idx % 6) + 1;
     const [fx, fy] = FACE_ROT[face];
     const turn = (cur, base, spins) => { const t = base + 360 * Math.ceil((cur - base) / 360) + 360 * spins; return t; };
@@ -62,6 +65,7 @@ export function Colours({ id, pulse }) {
   useEffect(() => { if (pulse) { setHit(pulse.hex + pulse.n); } }, [pulse]);
   async function copy(hex, e) {
     const ok = await APP.copy(hex);
+    if (ok) haptic('success');
     APP.toast(ok ? `Copied ${hex}` : `${hex} (copy blocked here)`);
     setHit(hex + Date.now());
   }
@@ -95,7 +99,7 @@ export function Light({ value, onChange }) {
     </div>
     <button type="button" className="rh-lt-cy" aria-label=${`Light: ${l.n}. Change to ${nx.n}`} onClick=${() => onChange((value + 1) % LIGHTS.length)}>
       <${AnimatePresence} initial=${false}>
-        <${motion.span} key=${l.n} className="rh-lt-d" style=${{ '--c': lightCSS(l) }} ...${swap}><//>
+        <${motion.span} key=${l.n} className="rh-lt-d" style=${{ '--c': lightCSS(l) }} ...${swapIc}><//>
       <//>
     </button>
   </div>`;
