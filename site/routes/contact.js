@@ -107,7 +107,7 @@ function fitRows(list) {
   });
 }
 
-// The finale: a sphere of pixels with my project pictures inside (routes/about/storm.js, three.js).
+// The finale: a sphere of pixels with my project pictures inside (routes/about/storm.js).
 // Its code loads only once the section comes near the screen; the engine is disposed on unmount.
 function Storm() {
   const sec = useRef(null), host = useRef(null), eng = useRef(null);

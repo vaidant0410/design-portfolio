@@ -1,0 +1,26 @@
+/* OCS Design: cut paper in the domain's maroon, the frames, and the folded figure beside them. */
+.r-work .ocsd-bd .wk-bd-s{background:oklch(0.235 0.065 22)}
+.ocsd-paper{position:absolute;inset:0;width:100%;height:100%}
+.ocsd-paper polygon.l1{fill:oklch(0.285 0.08 22)}
+.ocsd-paper polygon.l2{fill:oklch(0.32 0.09 18)}
+.ocsd-paper polygon.l3{fill:oklch(0.36 0.1 30)}
+.r-work .pg-ocsd{padding-bottom:var(--sp-6)}
+.r-work .ocsd-body{display:grid;gap:var(--sp-6);min-width:0}
+.r-work .ocsd-body>*{min-width:0}
+.r-work .ocsd-top,.r-work .ocsd-mid,.r-work .ocsd-frames{display:grid;gap:var(--sp-4);align-items:start}
+.r-work .ocsd-words{display:grid;gap:var(--sp-3);align-content:start;font-size:1.1875rem;line-height:1.55}
+.r-work .ocsd-words p{margin:0;max-width:52ch;text-wrap:pretty}
+.r-work .ocsd-words .ocsd-lead{font-size:1.625rem;line-height:1.35;font-weight:650;font-variation-settings:"wdth" 86}
+.r-work .ocsd-words .wk-specs{font-size:1rem}
+.r-work .ocsd-body .wk-piece{max-width:none;flex:none}
+.r-work .ocsd-mid .wk-f3{order:-1;min-width:0}
+.r-work .ocsd-mid .wk-f3-stage{margin-inline:auto;max-width:560px;height:clamp(280px,84vw,420px)}
+@media (min-width:1000px){
+  .r-work .ocsd-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .r-work .ocsd-mid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+  .r-work .ocsd-frames{gap:var(--sp-6)}
+  .r-work .ocsd-mid .wk-f3{order:0}
+  .r-work .ocsd-mid .wk-f3-stage{position:sticky;top:calc(var(--bar-h) + env(safe-area-inset-top) + 24px);height:min(72dvh,620px);max-width:none}
+}
+.r-work .wk-f3-stage>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:1}
+.r-work .wk-f3-stage.is-live .wk-f3-flat{display:none}

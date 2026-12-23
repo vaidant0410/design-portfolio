@@ -1,0 +1,39 @@
+/* OCS: felt laid on the kraft table of the header, a stitched line round it, the screens dealt on top. */
+.r-work .ocs-felt .wk-bd-s{background-color:oklch(0.27 0.045 62);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .75 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.r-work .pg-ocs{padding-bottom:var(--sp-6)}
+.r-work .ocs-body{position:relative;display:grid;gap:var(--sp-6);min-width:0;padding:var(--sp-4) var(--sp-3);
+  border:2px dashed oklch(0.82 0.07 80 / .45);border-radius:calc(24px * var(--sq-k));background:oklch(0.2 0.022 60 / .82)}
+.r-work .ocs-body>*{min-width:0}
+.r-work .ocs-top,.r-work .ocs-pair{display:grid;gap:var(--sp-4);align-items:start}
+.r-work .ocs-body .wk-piece{max-width:none;flex:none}
+.r-work .ocs-words{display:grid;gap:var(--sp-3);align-content:start;font-size:1.1875rem;line-height:1.55}
+.r-work .ocs-words p{margin:0;max-width:52ch;text-wrap:pretty}
+.r-work .ocs-words .ocs-lead{font-size:1.625rem;line-height:1.35;font-weight:650;font-variation-settings:"wdth" 86}
+.r-work .ocs-words .wk-specs{font-size:1rem}
+.r-work .ocs-board{display:grid;gap:var(--sp-2);perspective:1600px}
+.r-work .ocs-board .wk-open{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform 280ms var(--ease),scale var(--t-ui) var(--ease)}
+.r-work .ocs-die{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
+.r-work .ocs-roll{--ink:oklch(0.82 0.14 85);gap:16px;min-height:60px;perspective:260px}
+.ocs-cube{position:relative;width:40px;height:40px;margin:0 6px;transform-style:preserve-3d;transform:rotateX(var(--x)) rotateY(var(--y));transition:transform 290ms var(--ease)}
+.ocs-face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;border-radius:calc(7px * var(--sq-k));
+  background:oklch(0.72 0.075 70);border:1px solid oklch(0.3 0.04 60 / .4)}
+.ocs-face i{width:6px;height:6px;margin:auto;border-radius:50%;background:oklch(0.24 0.03 55)}
+.ocs-face.f1{transform:translateZ(20px)}.ocs-face.f6{transform:rotateY(180deg) translateZ(20px)}
+.ocs-face.f2{transform:rotateY(90deg) translateZ(20px)}.ocs-face.f5{transform:rotateY(-90deg) translateZ(20px)}
+.ocs-face.f3{transform:rotateX(90deg) translateZ(20px)}.ocs-face.f4{transform:rotateX(-90deg) translateZ(20px)}
+.ocs-rolled{font-weight:650;font-size:1.0625rem}
+@media (min-width:900px){
+  .r-work .ocs-body{padding:var(--sp-5)}
+  .r-work .ocs-pair{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1100px){.r-work .ocs-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+@media (prefers-reduced-motion:reduce){.ocs-cube,.r-work .ocs-board .wk-open{transition:none}}
+
+/* the header's diorama, and its still for machines without WebGL2 */
+.wk-diorama{position:absolute;inset:0}
+.wk-diorama>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wk-diorama-still{position:absolute;inset:0;overflow:hidden;background:linear-gradient(in oklch 160deg,oklch(0.47 0.075 62),oklch(0.24 0.045 55));perspective:1400px}
+.wk-diorama-still img{position:absolute;right:1%;top:20%;width:min(42%,680px);transform:rotateX(34deg) rotateZ(-7deg);
+  border:12px solid oklch(0.67 0.075 68);border-bottom-width:20px;border-bottom-color:oklch(0.48 0.07 62);border-radius:8px}
+@media (max-width:759px){.wk-diorama-still img{right:5%;top:12%;width:90%}}

@@ -5,7 +5,6 @@ import htm from 'htm';
 export { React, ReactDOM, createRoot };
 export const html = htm.bind(React.createElement);
 export const { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useContext, createContext, Fragment, forwardRef, memo, Suspense, lazy, useId, useSyncExternalStore, startTransition, Children, cloneElement, isValidElement } = React;
-export { Canvas, useFrame, useThree, extend, createPortal as fiberPortal, invalidate } from '@react-three/fiber';
 export { motion, AnimatePresence, LayoutGroup, MotionConfig, useMotionValue, useSpring, useTransform, useScroll, useInView, useReducedMotion, animate as motionAnimate, useAnimate, useMotionValueEvent, useVelocity } from 'motion/react';
 export * as Dialog from '@radix-ui/react-dialog';
 export * as Slider from '@radix-ui/react-slider';

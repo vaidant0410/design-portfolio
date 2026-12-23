@@ -8,6 +8,7 @@
 // the gouges widen, the figures turn their shading toward it and the tone block is cut away.
 // One fragment shader (WebGL2) draws it at full resolution; it redraws only when the light moves.
 import { html, useEffect, useRef, RM, img } from '../../core.js';
+import { quality, onQuality } from '../../lib/quality.js';
 import { clamp, visibility, hexRgb } from './util.js';
 import { makeCanvas, loadImage, scheduler, fitSize, markStyled, textBox } from './style-kit.js';
 
@@ -73,6 +74,10 @@ function processFigure(im, f) {
   g.putImageData(o, 0, 0);
   return { c, w: cw, h: ch };
 }
+const figCache = {};
+/** A figure from his screens, processed once and shared by the header and the page. */
+export const figure = name => figCache[name] ||= loadImage(img(FIGS[name].k)).then(im => processFigure(im, FIGS[name]));
+
 function dilate(a, o, W, H, r) {
   const t = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) { let last = -1e9; for (let x = 0; x < W; x++) { if (a[y * W + x]) last = x; t[y * W + x] = x - last <= r ? 1 : 0; } last = 1e9; for (let x = W - 1; x >= 0; x--) { if (a[y * W + x]) last = x; if (last - x <= r) t[y * W + x] = 1; } }
@@ -237,7 +242,7 @@ export default function WoodcutWorld({ s, hostRef }) {
 
     /* layout: the picture panel sits to the right of the title (above it on phones) */
     function layout() {
-      const f = fitSize(canvas, 2); if (!f.w) return false;
+      const f = fitSize(canvas, quality.tier === 0 ? 1 : quality.dpr); if (!f.w) return false;
       canvas.width = f.W; canvas.height = f.H; st.w = f.w; st.h = f.h; st.d = f.d;
       const { w, h } = st, tall = w < 760, bar = 56;
       const tb = textBox(host), textTop = tb.top ?? h * 0.5;
@@ -293,7 +298,7 @@ export default function WoodcutWorld({ s, hostRef }) {
     }
     const kick = scheduler(draw);
 
-    Promise.all(Object.entries(FIGS).map(([n, f]) => loadImage(img(f.k)).then(im => [n, processFigure(im, f)]).catch(() => [n, null])))
+    Promise.all(Object.keys(FIGS).map(n => figure(n).then(fg => [n, fg]).catch(() => [n, null])))
       .then(list => {
         if (dead) return; figs = Object.fromEntries(list);
         if (layout()) { compose(); ready = true; draw(); markStyled(host); }
@@ -301,6 +306,7 @@ export default function WoodcutWorld({ s, hostRef }) {
 
     /* the light follows the pointer (a finger drags it) */
     const onMove = e => {
+      if (quality.tier === 0) return; // the shader is too slow to re-run in software: a still print
       if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !(e.buttons & 1)) return;
       if (e.type === 'pointerdown' && e.target.closest('a,button')) return;
       const r = host.getBoundingClientRect(), [x0, y0, x1, y1] = st.panel;

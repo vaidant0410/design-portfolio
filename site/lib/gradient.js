@@ -15,13 +15,17 @@
 // budget per kind, and a pixel cap per gradient). Grain is a crisp CSS overlay at device pixels, so
 // it stays sharp while the colour field renders small. Only gradients near the viewport render
 // (IntersectionObserver); ambient motion runs at 30fps (it moves slowly), pointer bending at 60.
-// Nothing renders while the tab is hidden. Reduced motion renders one still frame.
+// Nothing renders while the tab is hidden. Reduced motion renders one still frame. lib/quality.js scales all of it.
 // Colours: every stop is parsed (oklch/oklab/hex/rgb/any CSS colour) into OKLab, mapped into the
 // output gamut by lowering chroma, and the ramp mixes in OKLab. Output is Display P3 where the screen
 // and browser support it, sRGB otherwise. No WebGL2: the CSS fallback gradientCss() (in oklch) shows.
 
 import { html, useRef, useEffect, useMemo, useLayoutEffect } from '../core.js';
 import { PRESETS } from './gradients.js';
+import { quality, onQuality } from './quality.js';
+
+// the site's quality tier scales the render size and the ambient frame rate; tier 0 keeps the CSS gradient
+const RES = [0, 0.6, 0.85, 1], AMBIENT = [0, 15, 30, 30];
 
 // ---------------------------------------------------------------- colour maths (OKLab, by Björn Ottosson)
 const lin = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -291,12 +295,13 @@ const VERT = `#version 300 es
 void main(){ vec2 p = vec2(gl_VertexID==1 ? 3. : -1., gl_VertexID==2 ? 3. : -1.); gl_Position = vec4(p,0.,1.); }`;
 
 // ---------------------------------------------------------------- the shared engine
-const E = { ok: null, gl: null, cv: null, vao: null, progs: {}, insts: new Set(), raf: 0, last: 0, lost: false, p3: false, io: null, ro: null, ptr: { x: -1e4, y: -1e4, on: false }, rmq: null, warned: new Set(), frames: 0, draws: 0, cpu: 0, gap: 16.7, slowFor: 0, qs: 1 };
+const E = { ok: null, gl: null, cv: null, vao: null, progs: {}, insts: new Set(), raf: 0, last: 0, lost: false, p3: false, io: null, ro: null, ptr: { x: -1e4, y: -1e4, on: false }, rmq: null, warned: new Set(), frames: 0, draws: 0, cpu: 0, fresh: true };
 const UNI = ['uRes', 'uTime', 'uSeed', 'uN', 'uA', 'uB', 'uG', 'uD', 'uPtr', 'uP3'];
 
 function initEngine() {
   if (E.ok !== null) return E.ok;
   E.ok = false;
+  if (!quality.gl) return false;
   try {
     E.rmq = matchMedia('(prefers-reduced-motion: reduce)');
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
@@ -315,6 +320,10 @@ function initEngine() {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { E.last = 0; kick(); } });
     E.rmq.addEventListener?.('change', () => { E.insts.forEach(i => (i.dirty = true)); kick(); });
     E.ok = true;
+    onQuality(q => {
+      if (q.tier === 0) { cancelAnimationFrame(E.raf); E.raf = 0; E.insts.forEach(i => { i.cv.style.opacity = 0; i.shown = false; }); return; }
+      E.insts.forEach(i => { i.measure(); i.dirty = true; }); kick();
+    });
   } catch { E.ok = false; }
   return E.ok;
 }
@@ -333,12 +342,13 @@ function compile(kind) {
   return (E.progs[kind] = { pr, u });
 }
 
-function kick() { if (!E.raf && E.ok && !E.lost && !document.hidden) E.raf = requestAnimationFrame(frame); }
+function kick() { if (!E.raf && E.ok && !E.lost && !document.hidden && quality.tier) { E.fresh = true; E.raf = requestAnimationFrame(frame); } }
 
 const BUDGET_MS = 8; // CPU time per frame spent issuing gradient draws; the rest wait for the next frame (oldest first)
 function frame(now) {
   E.raf = 0; if (E.lost || document.hidden) return;
   const gap = E.last ? now - E.last : 16.7; const dt = Math.min(gap / 1000, 0.1); E.last = now; E.frames++;
+  const fresh = E.fresh; E.fresh = false;
   const rm = E.rmq.matches; let again = false, animating = false; E.hasInteractive = false;
   const due = [];
   for (const i of E.insts) {
@@ -358,7 +368,7 @@ function frame(now) {
       i.pa = pa < 0.001 && !inside ? 0 : pa;
     }
     if (animated || ptrMoving) again = true;
-    const every = ptrMoving ? 0 : 1000 / 30 - 4; // ambient drift at 30fps, pointer bending every frame
+    const every = ptrMoving ? (quality.tier < 2 ? 29 : 0) : 1000 / AMBIENT[quality.tier] - 4; // ambient drift slow, pointer bending faster
     if (i.dirty || ((animated || ptrMoving) && now - i.drawn >= every)) due.push(i);
   }
   due.sort((a, b) => (b.dirty - a.dirty) || (a.drawn - b.drawn));
@@ -368,14 +378,8 @@ function frame(now) {
     due[k].draw(now);
   }
   E.cpu = E.cpu * 0.9 + (performance.now() - t0) * 0.1;
-  // Adaptive quality: if frames stay slow while gradients animate, render them smaller (never below half).
-  if (animating && !rm) {
-    E.gap = E.gap * 0.95 + Math.min(gap, 100) * 0.05;
-    if (E.gap > 28) { if ((E.slowFor += gap) > 1500 && E.qs > 0.5) { E.qs = Math.max(0.5, E.qs * 0.85); E.slowFor = 0; E.insts.forEach(i => i.measure()); } }
-    else if (E.gap < 18 && E.qs < 1) { if ((E.slowFor -= gap) < -4000) { E.qs = Math.min(1, E.qs / 0.85); E.slowFor = 0; E.insts.forEach(i => i.measure()); } }
-    else E.slowFor = 0;
-  }
-  if (again) kick();
+  if (animating && !fresh) quality.report(gap, performance.now() - t0);
+  if (again) { E.raf = requestAnimationFrame(frame); }
 }
 
 // ---------------------------------------------------------------- resolving a preset into uniforms
@@ -427,11 +431,11 @@ class Inst {
     const r = this.el.getBoundingClientRect(); const w = r.width, h = r.height;
     if (w < 1 || h < 1) { this.iw = 0; return false; }
     const small = matchMedia('(pointer: coarse)').matches || innerWidth <= 900;
-    const dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
+    const dpr = Math.min(quality.dpr || 1, small ? 1.5 : 2);
     let iw, ih;
     if (this.cell) { iw = Math.ceil(w / this.cell); ih = Math.ceil(h / this.cell); }
     else {
-      const q = (this.cfg.params.quality || KINDS[this.cfg.kind].q) * E.qs;
+      const q = (this.cfg.params.quality || KINDS[this.cfg.kind].q) * RES[quality.tier];
       iw = w * dpr * q; ih = h * dpr * q;
       const s = Math.min(1, Math.sqrt(MAX_PX / (iw * ih))); iw = Math.max(2, Math.round(iw * s)); ih = Math.max(2, Math.round(ih * s));
     }
@@ -442,7 +446,7 @@ class Inst {
     return true;
   }
   draw(now = performance.now()) {
-    if (!this.iw || E.lost || !this.visible) return;
+    if (!this.iw || E.lost || !this.visible || !quality.tier) return;
     const gl = E.gl, prog = compile(this.cfg.kind);
     if (!prog) { this.cv.style.opacity = 0; this.dirty = false; return; }
     if (E.cv.width < this.iw || E.cv.height < this.ih) { // grow the shared buffer (in steps, rarely)
@@ -507,7 +511,7 @@ export function gradientCss(preset, opts = {}) {
 // True when the WebGL2 engine is available (after the first <Gradient> mounted). Before that, null.
 export const gradientSupported = () => E.ok;
 // Debug numbers for test pages: one context, how many instances, how many visible, frames and draws so far.
-export const gradientStats = () => ({ contexts: E.ok ? 1 : 0, p3: E.p3, instances: E.insts.size, visible: [...E.insts].filter(i => i.visible).length, frames: E.frames, draws: E.draws, lost: E.lost, quality: +E.qs.toFixed(2), cpuMsPerFrame: +E.cpu.toFixed(2) });
+export const gradientStats = () => ({ contexts: E.ok ? 1 : 0, p3: E.p3, instances: E.insts.size, visible: [...E.insts].filter(i => i.visible).length, frames: E.frames, draws: E.draws, lost: E.lost, quality: quality.tier, cpuMsPerFrame: +E.cpu.toFixed(2) });
 // For tests: lose and restore the shared context.
 export function _loseContext(ms = 400) { const x = E.gl?.getExtension('WEBGL_lose_context'); if (!x) return false; x.loseContext(); setTimeout(() => x.restoreContext(), ms); return true; }
 
@@ -533,7 +537,7 @@ export function Gradient({ preset, colors, kind, speed, grain, className, style,
   return html`<div ref=${el} aria-hidden="true" data-gradient=${cfg.name || cfg.kind} className=${className}
     style=${{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 'inherit', pointerEvents: 'none', isolation: 'isolate', contain: 'strict', background: css, ...style }} ...${rest}>
     <canvas ref=${cv} style=${{ position: 'absolute', inset: 0, display: 'block', width: '100%', height: '100%', opacity: 0, transition: 'opacity 240ms cubic-bezier(.2,.8,.2,1)' }} />
-    <div ref=${gr} style=${{ position: 'absolute', inset: 0, display: gn > 0 ? 'block' : 'none', backgroundImage: gn > 0 ? `url(${grainTile()})` : 'none', backgroundSize: '64px 64px', mixBlendMode: 'overlay', opacity: Math.min(0.8, gn * 1.7) }} />
+    <div ref=${gr} style=${{ position: 'absolute', inset: 0, display: gn > 0 ? 'block' : 'none', backgroundImage: gn > 0 ? `url(${grainTile()})` : 'none', backgroundSize: '64px 64px', mixBlendMode: quality.tier > 1 ? 'overlay' : 'normal', opacity: quality.tier > 1 ? Math.min(0.8, gn * 1.7) : 0 }} />
   <//>`;
 }
 export default Gradient;

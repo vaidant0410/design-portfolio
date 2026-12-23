@@ -43,7 +43,7 @@ export function Rolodex({ registry, cur, setCur, open, apiRef }) {
     function measure() {
       const W = stage.clientWidth; if (!W) return;
       const phone = W < 700;
-      const ch = phone ? Math.min(W * 0.44, 230) : clamp(W * 0.25, 250, 370);
+      const ch = phone ? Math.min(W * 0.44, 230) : Math.min(clamp(W * 0.25, 250, 370), Math.max(190, innerHeight * 0.3));
       const maxW = Math.min(W * (phone ? 0.66 : 0.6), ch * 2.05);
       const ws = AR.map(a => Math.min(ch * a, maxW));
       cw = ws.reduce((a, b) => a + b, 0) / N;

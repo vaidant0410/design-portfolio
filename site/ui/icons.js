@@ -5,9 +5,8 @@ import { html } from '../core.js';
 const P = {
   home: html`<path d="M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>`,
   work: html`<rect x="3.5" y="7" width="13" height="13" rx="2.5"/><path d="M7.5 3.5h10.5a2.5 2.5 0 0 1 2.5 2.5v10.5"/>`,
-  film: html`<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 4.5v15M16 4.5v15M3.5 9.5H8M3.5 14.5H8M16 9.5h4.5M16 14.5h4.5"/>`,
+  ruler: html`<path d="M4 20V4l16 16z"/><path d="M8.5 15.5v-3l3 3zM4 8.5h2M4 12.5h2M4 16.5h2"/>`,
   about: html`<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="10.6" r="2"/><path d="M6.3 15.5c.6-1.2 1.5-1.8 2.7-1.8s2.1.6 2.7 1.8M14.3 10h3.4M14.3 13.5h3.4"/>`,
-  notes: html`<path d="M14.6 5.2l4.2 4.2L9 19.2l-5 .8.8-5z"/><path d="M12.4 7.4l4.2 4.2"/>`,
   contact: html`<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.6 7.5-5.6"/>`,
   search: html`<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.5 4.5"/>`,
   close: html`<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`,

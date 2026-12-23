@@ -1,0 +1,20 @@
+/* Shared type for links and buttons, in the voice of the home labels: Archivo condensed and heavy, no box, no dot.
+   Set --ink (the project's ink) on any ancestor; --on-ink is the text on a solid fill (default: near black).
+   .lnk      a text link or button with an underline in the ink
+   .btn-ink  a solid button filled with the ink
+   Toggles: aria-pressed="true", aria-current or data-state="on" mark the chosen one.
+   Selectors are wrapped in :where() so a page can restyle either class with one class of its own. */
+:where(.lnk,.btn-ink){display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:44px;margin:0;border:0;cursor:pointer;
+  font-family:Archivo,system-ui,sans-serif;font-size:1.0625rem;line-height:1.15;font-weight:750;font-variation-settings:"wdth" 80;
+  text-align:center;-webkit-tap-highlight-color:transparent}
+:where(.lnk){min-width:44px;padding:0;background:transparent;color:inherit;
+  text-decoration:underline;text-decoration-color:var(--ink,currentColor);text-decoration-thickness:2px;text-underline-offset:.32em;
+  transition:font-variation-settings 180ms var(--ease),text-decoration-thickness 180ms var(--ease),text-underline-offset 180ms var(--ease),opacity 180ms var(--ease)}
+:where(.lnk):hover,:where(.lnk)[aria-pressed="true"],:where(.lnk)[aria-current],:where(.lnk)[data-state="on"]{text-decoration-thickness:4px;text-underline-offset:.28em}
+:where(.btn-ink){min-height:48px;padding:0 22px;border-radius:calc(6px * var(--sq-k,1));background:var(--ink,var(--fg));color:var(--on-ink,oklch(0.16 0.01 285));
+  text-decoration:none;transition:font-variation-settings 180ms var(--ease),filter 180ms var(--ease),scale 180ms var(--ease)}
+:where(.btn-ink):hover{filter:brightness(1.08);font-variation-settings:"wdth" 92}
+:where(.lnk,.btn-ink):active{scale:.96}
+:where(.lnk,.btn-ink):disabled{opacity:.45;cursor:default}
+:where(.lnk,.btn-ink):focus-visible{outline:2px solid var(--ring);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){:where(.lnk,.btn-ink){transition:none}}

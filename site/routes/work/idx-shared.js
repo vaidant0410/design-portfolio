@@ -1,4 +1,4 @@
-// Small pieces the Work index layouts share: the riso print hooks (riso.js, OGL) and pointer tests.
+// Small pieces the Work index layouts share: the riso print hooks (riso.js) and pointer tests.
 import { useEffect } from '../../core.js';
 import { risoCard } from './riso.js';
 

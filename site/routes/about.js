@@ -1,11 +1,12 @@
-// About (#about): his ID card on a lanyard, in Babylon.js, hanging in front of a getgradients-style fluted glass field;
-// the text about him beside it; the plinth footer as the finale. Babylon loads only here, only once this route mounts,
-// and the engine is disposed on unmount.
+// About (#about): his ID card on a lanyard, hanging in front of a getgradients-style fluted glass field;
+// the text about him beside it; the plinth footer as the finale. The card (about/badge.js, on lib/stage.js) loads only once
+// this route mounts and is disposed on unmount.
 import { html, useRef, useEffect, useState, useMemo, go, ensureCss, RM, useRouteCtx } from '../core.js';
 import { Button } from '../ui/button.js';
 import { Field, useScroller } from './about/kit.js';
 import { Footer } from './about/footer.js';
 import { Elastic } from './about/elastic.js';
+import { More } from './about/more.js';
 import { useSquircle } from './work/feel.js';
 
 ensureCss('about.css');
@@ -65,6 +66,7 @@ export default function About() {
         </div>
       </div>
     </section>
+    <${More} />
     <${Footer} grad=${{ colors: VIOLET, kind: 'silk', params: { folds: 1.5, foldAngle: 26, sheen: 0.3 }, fallback: VIOLET_CSS }} />
   </div>`;
 }

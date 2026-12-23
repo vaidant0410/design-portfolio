@@ -1,0 +1,32 @@
+.r-work .c2c{--ink:oklch(0.76 0.12 358);--on-ink:oklch(0.18 0.04 345)}
+.r-work .c2c-night .wk-bd-s{background:radial-gradient(1.4px 1.4px at 22% 31%,oklch(0.97 0.03 80 / .7),transparent),radial-gradient(1.2px 1.2px at 71% 18%,oklch(0.97 0.03 80 / .6),transparent),
+  radial-gradient(1.6px 1.6px at 88% 52%,oklch(0.97 0.03 80 / .5),transparent),radial-gradient(1.2px 1.2px at 9% 62%,oklch(0.97 0.03 80 / .55),transparent),
+  radial-gradient(1px 1px at 47% 9%,oklch(0.97 0.03 80 / .7),transparent),linear-gradient(in oklch 180deg,oklch(0.14 0.03 340),oklch(0.19 0.055 345) 55%,oklch(0.32 0.095 355))}
+.r-work .c2c-hills{position:absolute;left:0;bottom:0;width:100%;height:min(30vh,320px);display:block}
+.r-work .c2c figure{margin:0;width:100%}
+.r-work .c2c img{display:block;width:100%;height:auto}
+.r-work .c2c-body{display:flex;flex-direction:column;gap:var(--sp-6,96px);min-width:0}
+.r-work .c2c-site{width:100%;max-width:1320px;margin-inline:auto}
+/* column widths follow the pieces' own proportions (635x1200, 864x1080), so both stand at one height */
+.r-work .c2c-row{display:grid;grid-template-columns:minmax(0,400px) minmax(0,.529fr) minmax(0,.8fr);gap:clamp(24px,3.2vw,48px);align-items:start;width:100%;max-width:1320px;margin-inline:auto}
+.r-work .c2c-words{display:flex;flex-direction:column;justify-content:center;align-self:stretch;gap:var(--sp-4,40px);font-size:clamp(1.125rem,1.3vw,1.25rem);line-height:1.55;color:var(--fg);padding-bottom:48px}
+.r-work .c2c-words p{margin:0 0 var(--sp-3,24px);max-width:48ch;text-wrap:pretty}
+.r-work .c2c-sky{position:relative;height:clamp(440px,86vh,760px)}
+.r-work .c2c-sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:pan-y;
+  -webkit-mask-image:linear-gradient(transparent,black 14%,black 86%,transparent);mask-image:linear-gradient(transparent,black 14%,black 86%,transparent)}
+.r-work .c2c-sky p{position:absolute;inset:auto 0 24px;display:flex;justify-content:center;margin:0;pointer-events:none}
+.r-work .c2c-sky button{pointer-events:auto}
+@media (max-width:1199px){
+  .r-work .c2c-row{grid-template-columns:minmax(0,.529fr) minmax(0,.8fr)}
+  .r-work .c2c-words{grid-column:1/-1;padding-bottom:0}
+}
+@media (max-width:599px){
+  .r-work .c2c-row{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .r-work .c2c-row>figure:nth-of-type(1){width:min(100%,300px)}
+}
+.r-work .c2c .wk-nav li{flex:none}
+@media (min-width:760px) and (max-width:1199px){
+  .r-work .c2c-words{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start;gap:var(--sp-4,40px)}
+}
+/* software rendering: a mask over a full-window layer costs a frame on every scroll */
+html[data-q="0"] .r-work .wk-case[data-id="c2c"] .wk-bd{-webkit-mask-image:none;mask-image:none}

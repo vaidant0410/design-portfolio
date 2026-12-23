@@ -1,51 +1,53 @@
 // ACM Connect: the app links its engravings with a dashed line, so the screens here are linked the same way.
-// Anime.js (tool 20) draws the line (an SVG line draw through a mask, so the dashes stay dashes)
-// as far as you have read down the page; nothing is hidden while it draws.
+// The line is revealed (through a mask, so the dashes stay dashes) as far as you have read down the page.
 import { html, useEffect, useRef, RM } from '../../core.js';
+import { quality } from '../../lib/quality.js';
 import { clamp } from './util.js';
 
-export function DashedPath({ boxRef, scroller }) {
+export function DashedPath({ boxRef, scroller, selector = ':scope > .wk-piece' }) {
   const svgRef = useRef(null);
   useEffect(() => {
     const box = boxRef.current, svg = svgRef.current; if (!box || !svg) return;
-    let A = null, anim = null, raf = 0, dead = false, len = 1;
-    const progress = () => { const b = box.getBoundingClientRect(); return RM ? 1 : clamp((innerHeight * 0.82 - b.top) / Math.max(1, b.height * 0.92), 0, 1); };
-    const seek = () => { raf = 0; if (anim) anim.seek(progress() * anim.duration); };
+    let raf = 0, masks = [], lens = [], total = 1;
+    const seek = () => {
+      raf = 0;
+      const b = box.getBoundingClientRect();
+      const p = RM || quality.tier === 0 ? 1 : clamp((innerHeight * 0.82 - b.top) / Math.max(1, b.height * 0.92), 0, 1);
+      let run = p * total;
+      masks.forEach((m, i) => { m.style.strokeDashoffset = 1 - clamp(run / lens[i], 0, 1); run -= lens[i]; });
+    };
     function draw() {
       const b = box.getBoundingClientRect(); if (!b.width) return;
-      const R = [...box.querySelectorAll(':scope > .wk-piece')].map(f => {
-        const i = f.querySelector('.wk-open').getBoundingClientRect(), r = f.getBoundingClientRect();
-        return { l: i.left - b.left, r: i.right - b.left, t: i.top - b.top, mid: (i.top + i.bottom) / 2 - b.top, b: r.bottom - b.top };
+      // offsets, not client rects: a transform on an ancestor mid-transition must not skew the line
+      const R = [...box.querySelectorAll(selector)].map(f => {
+        let l = 0, t = 0; for (let e = f; e && e !== box; e = e.offsetParent) { l += e.offsetLeft; t += e.offsetTop; }
+        return { l, r: l + f.offsetWidth, t, b: t + f.offsetHeight, x: l + f.offsetWidth / 2 };
       });
-      let d = ''; const nodes = [];
+      const segs = [], nodes = [];
       for (let i = 0; i < R.length - 1; i++) {
         const a = R[i], c = R[i + 1];
-        if (Math.abs(a.t - c.t) < 4) { d += `M${a.r + 4} ${a.mid}H${c.l - 4}`; nodes.push([a.r + 4, a.mid], [c.l - 4, c.mid]); }
-        else {
-          const x1 = (a.l + a.r) / 2, y1 = a.b + 6, x2 = (c.l + c.r) / 2, y2 = c.t - 6, my = (y1 + y2) / 2;
-          d += `M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}`; nodes.push([x1, y1], [x2, y2]);
+        if (c.l > a.r) { // side by side: leave one screen low and arrive high (then the other way round)
+          const h = a.b - a.t, y1 = a.t + h * (i % 2 ? 0.3 : 0.68), y2 = c.t + (c.b - c.t) * (i % 2 ? 0.68 : 0.3), x1 = a.r + 8, x2 = c.l - 8, k = (x2 - x1) * 0.75;
+          segs.push(`M${x1} ${y1}C${x1 + k} ${y1} ${x2 - k} ${y2} ${x2} ${y2}`); nodes.push([x1, y1], [x2, y2]);
+        } else {
+          const x1 = a.x, y1 = a.b + 10, x2 = c.x, y2 = c.t - 10, k = Math.max(24, (y2 - y1) * 0.9);
+          segs.push(`M${x1} ${y1}C${x1} ${y1 + k} ${x2} ${y2 - k} ${x2} ${y2}`); nodes.push([x1, y1], [x2, y2]);
         }
       }
-      const W = b.width.toFixed(1), H = b.height.toFixed(1);
-      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      svg.innerHTML = `<defs><mask id="wk-pm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><path class="m" d="${d}"/></mask></defs>`
-        + `<path class="d" d="${d}" mask="url(#wk-pm)"/>${nodes.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/>`).join('')}`;
-      if (!A) return;
-      anim?.revert?.();
-      const m = svg.querySelector('path.m');
-      try {
-        const dr = A.svg.createDrawable(m);
-        anim = A.animate(dr, { draw: ['0 0', '0 1'], duration: 1000, ease: 'linear', autoplay: false });
-      } catch { anim = null; }
-      seek();
+      const W = b.width.toFixed(1), H = box.offsetHeight;
+      svg.setAttribute('viewBox', `0 0 ${box.offsetWidth} ${H}`);
+      svg.innerHTML = `<defs><mask id="wk-pm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${segs.map(d => `<path class="m" pathLength="1" d="${d}"/>`).join('')}</mask></defs>`
+        + `<path class="d" d="${segs.join('')}" mask="url(#wk-pm)"/>${nodes.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`).join('')}`;
+      // one mask per stretch, so the line is drawn end to end rather than all stretches at once
+      masks = [...svg.querySelectorAll('path.m')]; lens = masks.map(m => m.getTotalLength() || 1); total = lens.reduce((a, b) => a + b, 0) || 1; seek();
     }
-    import('../../vendor/anime.js').then(m => { if (dead) return; A = m; draw(); }).catch(() => {});
     const ro = new ResizeObserver(() => requestAnimationFrame(draw)); ro.observe(box);
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(seek); };
+    const onScroll = () => { if (!raf && quality.tier > 0) raf = requestAnimationFrame(seek); };
     const sc = scroller || window;
     sc.addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
     draw();
-    return () => { dead = true; ro.disconnect(); cancelAnimationFrame(raf); sc.removeEventListener('scroll', onScroll); try { anim?.revert?.(); } catch { /* ok */ } };
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); sc.removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); };
   }, [scroller]);
   return html`<svg className="wk-path" ref=${svgRef} aria-hidden="true"></svg>`;
 }

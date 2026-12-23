@@ -19,6 +19,7 @@ import { TooltipProvider } from './ui/tooltip.js';
 import { buttonVariants } from './ui/button.js';
 import { toggleVariants } from './ui/toggle-group.js';
 import { useLenis } from './lib/lenis.js';
+import { BlueprintHost, useBlueprintOn } from './ui/page-tools.js';
 import * as uiDialog from './ui/dialog.js';
 import * as uiCommand from './ui/command.js';
 import * as uiTooltip from './ui/tooltip.js';
@@ -33,14 +34,13 @@ const LOAD = {
   work: () => import('./routes/work.js'),
   about: () => import('./routes/about.js'),
   contact: () => import('./routes/contact.js'),
-  notes: () => import('./routes/notes.js'),
 };
 const LAZY = Object.fromEntries(Object.entries(LOAD).map(([k, f]) => [k, lazy(f)]));
 const prefetched = new Set();
 const prefetch = base => { if (!LOAD[base] || prefetched.has(base)) return; prefetched.add(base); LOAD[base]().catch(() => prefetched.delete(base)); };
 
 const norm = r => (LOAD[r.base] ? r : { base: 'home', param: null, hash: '' });
-const LABEL = { home: '', work: 'Work', about: 'About', contact: 'Contact', notes: 'Notes' };
+const LABEL = { home: '', work: 'Work', about: 'About', contact: 'Contact' };
 // Pages that are dark worlds in either appearance (tokens.css pins their layers); the status bar takes their tone,
 // the way an iOS status bar takes the style of the content under it. The dock and menus follow the appearance.
 const DARK_WORLD = new Set(['home', 'work', 'contact']);
@@ -185,6 +185,7 @@ function App() {
   const [layers, setLayers] = useState(() => route.base === 'home' ? []
     : [{ key: route.base + ':1', base: route.base, param: route.param, seq: 1, phase: 'in', first: true, entered: true, origin: null, opener: null }]);
   const [tw] = useState(twClasses);
+  const blueprint = useBlueprintOn();   // the status bar takes its light ink over the blue
   const prev = useRef(route);
 
   useLayoutEffect(() => {
@@ -258,12 +259,13 @@ function App() {
   return html`<${MotionConfig} reducedMotion="user">
     <${TooltipProvider}>
       <a className="skip sq" href="#work" onClick=${e => { e.preventDefault(); go('work', e.currentTarget); }}>Skip to the work</a>
-      <${StatusBar} place=${place} over=${route.base !== 'home'} tone=${DARK_WORLD.has(route.base) ? 'dark' : undefined} />
+      <${StatusBar} place=${place} over=${route.base !== 'home'} tone=${blueprint || DARK_WORLD.has(route.base) ? 'dark' : undefined} />
       <div className="stage">
         ${homeOn && html`<${HomeLayer} active=${route.base === 'home'} covered=${covered && route.base !== 'home'} />`}
         ${layers.map(l => html`<${Layer} key=${l.key} l=${l} top=${l.key === topKey} onEntered=${onEntered} onGone=${onGone} />`)}
       </div>
-      <${Dock} base=${route.base} onIntent=${it => it.hash && prefetch(it.hash)} />
+      <${Dock} base=${route.base} onIntent=${it => prefetch(it.hash)} />
+      <${BlueprintHost} routeKey=${route.base + '-' + (route.param || '')} name=${place.split(' / ').at(-1)} />
       <${CommandMenu} />
       <${Lightbox} />
       <${Toaster} />

@@ -1,6 +1,6 @@
 // Magic UI Dock, ported: macOS magnification driven by pointer distance (Motion springs). Main navigation.
 // Desktop: icon tiles with shadcn tooltips; tiles near the pointer grow upward. Touch / reduced motion: no magnification,
-// icons with short labels so a 360px phone fits all six at 44px+. Taps give a light haptic tick. Contact is gold (Von Restorff).
+// icons with short labels so a 360px phone fits them all at 44px+. Taps give a light haptic tick. Contact is gold (Von Restorff).
 import { html, useRef, useMemo, motion, useMotionValue, useSpring, useTransform, go, RM, COARSE, haptic } from '../core.js';
 import { Icon } from './icons.js';
 import { Tip } from './tooltip.js';
@@ -8,9 +8,7 @@ import { Tip } from './tooltip.js';
 export const DOCK_ITEMS = [
   { id: 'home', label: 'Home', short: 'Home', icon: 'home', hash: 'home' },
   { id: 'work', label: 'Work', short: 'Work', icon: 'work', hash: 'work' },
-  { id: 'film', label: 'The film', short: 'Film', icon: 'film', href: 'film/' },
   { id: 'about', label: 'About', short: 'About', icon: 'about', hash: 'about' },
-  { id: 'notes', label: 'Notes', short: 'Notes', icon: 'notes', hash: 'notes' },
   { id: 'contact', label: 'Contact', short: 'Contact', icon: 'contact', hash: 'contact', gold: true },
 ];
 
@@ -25,11 +23,10 @@ function DockItem({ item, mouseX, current, onIntent }) {
   const size = useSpring(target, { mass: 0.1, stiffness: 170, damping: 13 });
   const iconSize = useTransform(size, s => s * 0.46);
 
-  const href = item.href || (item.hash === 'home' ? '#' : '#' + item.hash);
+  const href = item.hash === 'home' ? '#' : '#' + item.hash;
   const onClick = e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     if (!current) haptic('tap');
-    if (item.href) return;
     e.preventDefault(); go(item.hash, e.currentTarget);
   };
   const style = magnify ? { width: size, height: size } : undefined;

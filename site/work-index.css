@@ -3,8 +3,7 @@
    outgoing images blur out, depth from lighter surfaces, 100dvh. Everything is scoped under .r-work. */
 
 /* layering: the field at the back, then the falling cards, then everything you read */
-.r-work.wk-index>.wk-ihead,.r-work.wk-index>.wk-stage,.r-work.wk-index>.wk-film-top{position:relative;z-index:1}
-.r-work.wk-index>.wk-finale{z-index:1}
+.r-work.wk-index>.wk-ihead,.r-work.wk-index>.wk-stage,.r-work.wk-index>.wk-end{position:relative;z-index:1}
 .r-work .wk-trail{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 
 /* ------------------------------------------------ 1. the title as windows onto his work */
@@ -90,3 +89,31 @@
 @supports (corner-shape:squircle){
   .wk-ix-th,.wk-ix-pi,.wk-ro-card,.wk-ro-face,.wk-ro-face::after,.r-work .wk-tc i{corner-shape:squircle}
 }
+
+/* ------------------------------------------------ 6. header spacing: the title on its own line, a clear gap under it */
+.r-work.wk-index .wk-ihead{align-items:center;row-gap:0;padding-top:clamp(12px,3dvh,48px)}
+.r-work.wk-index .wk-ihead>.wk-hm{font-size:clamp(3.375rem,min(10.4vw,17dvh),9.875rem)}
+.r-work.wk-index .wk-ihead>.wk-hm{flex:0 0 100%;margin:0 0 max(.34em,24px)}
+.r-work.wk-index .wk-ihead>.wk-sub{margin:0}
+.r-work.wk-index .wk-ihead>.wk-mode{margin:0 0 0 auto}
+
+/* ------------------------------------------------ 7. the layout switch and buttons, in the voice of the home names */
+.r-work.wk-index .wk-mode{display:flex;gap:clamp(20px,2.4vw,34px);padding:0;border:0;border-radius:0;background:none}
+.r-work.wk-index .wk-seg,.r-work.wk-index .wk-btn{min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:none;color:var(--fg);cursor:pointer;
+  font:800 1.375rem/1 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 66;
+  text-decoration-line:underline;text-decoration-color:transparent;text-decoration-thickness:4px;text-underline-offset:.3em;
+  transition:font-variation-settings 180ms var(--ease),text-decoration-color 180ms var(--ease),color 180ms var(--ease),scale 180ms var(--ease)}
+.r-work.wk-index .wk-seg{color:var(--fg2)}
+.r-work.wk-index .wk-seg:hover,.r-work.wk-index .wk-btn:hover{color:var(--fg);background:none;font-variation-settings:"wdth" 90;text-decoration-color:var(--line2)}
+.r-work.wk-index .wk-seg[data-state="on"]{color:var(--fg);background:none;font-variation-settings:"wdth" 90;text-decoration-color:var(--ink)}
+@media (max-width:759px){.r-work.wk-index .wk-mode{margin:12px 0 0;width:100%;justify-content:flex-start}.r-work.wk-index .wk-seg{flex:none}}
+
+/* ------------------------------------------------ 8. the print over each cover, and the end of the page */
+@property --rr{syntax:'<length>';inherits:false;initial-value:-24px}
+.r-work .wk-riso{--rr:-24px;--rx:50%;--ry:50%;transition:--rr 300ms var(--ease);
+  -webkit-mask-image:radial-gradient(circle at var(--rx) var(--ry),transparent var(--rr),black calc(var(--rr) + 24px));
+  mask-image:radial-gradient(circle at var(--rx) var(--ry),transparent var(--rr),black calc(var(--rr) + 24px))}
+.r-work .wk-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 32px;max-width:1280px;margin:clamp(40px,8dvh,88px) auto 0;
+  padding:0 var(--gut) 16px}
+.r-work .wk-end p{margin:0 auto 0 0;font-size:1.125rem;color:var(--fg)}
+.r-work .wk-end .lnk{--ink:var(--pink);font-size:1.375rem}

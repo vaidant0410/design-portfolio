@@ -22,14 +22,24 @@ export const EDGE = '#501E20'; // the dark of his Design-domain palette, on ever
  * tilt turns the whole figure in its plane (degrees).
  */
 export const FIGURES = [
-  { name: 'Runner', tilt: -14, v: [
-    [[3, 5], [5, 7], [1, 7]],            // body
-    [[5, 3], [7, 5], [3, 5]],            // front thigh
-    [[5, 3], [5, 1], [3, 3]],            // front shin
-    [[6, 7], [5, 6], [5, 8]],            // arm
-    [[4, 7], [5, 8], [4, 9], [3, 8]],    // head
-    [[0, 4], [1, 5], [-1, 5]],           // back foot
-    [[3, 5], [1, 5], [0, 4], [2, 4]],    // back leg
+  // the video camera from his "Areas of interest" frame, piece for piece (R = root 2)
+  { name: 'Video camera', tilt: 0, v: [
+    [[2 * R2, 0], [2 * R2, 2 * R2], [0, 0]],                             // body, lower right
+    [[0, 2 * R2], [0, 0], [2 * R2, 2 * R2]],                             // body, upper left
+    [[2 * R2, 2 * R2 - 1.05], [3 * R2, 3 * R2 - 1.05], [3 * R2, R2 - 1.05]],   // lens
+    [[R2 / 2, 3 * R2], [R2 / 2, 2 * R2], [3 * R2 / 2, 3 * R2]],          // reel
+    [[-R2, R2 / 2], [0, R2 / 2], [0, 3 * R2 / 2], [-R2, 3 * R2 / 2]],    // viewfinder
+    [[3 * R2 / 2, 2 * R2], [3 * R2 / 2, 3 * R2], [R2 / 2, 2 * R2]],      // reel
+    [[2 * R2, 2 * R2 - 1.05], [3 * R2, R2 - 1.05], [3 * R2, -1.05], [2 * R2, R2 - 1.05]],  // lens hood
+  ] },
+  { name: 'Sailboat', tilt: 0, v: [
+    [[5 * R2 / 2, R2], [9 * R2 / 2, R2], [5 * R2 / 2, 3 * R2]],          // sail
+    [[5 * R2 / 2, 3 * R2 / 2], [5 * R2 / 2, 7 * R2 / 2], [R2 / 2, 3 * R2 / 2]],      // sail
+    [[3 * R2, 0], [4 * R2, R2], [2 * R2, R2]],                            // hull
+    [[R2, R2], [0, R2], [R2, 0]],
+    [[R2, 0], [2 * R2, 0], [2 * R2, R2], [R2, R2]],
+    [[2 * R2, 0], [3 * R2, 0], [2 * R2, R2]],
+    [[5 * R2, R2], [4 * R2, 0], [3 * R2, 0], [4 * R2, R2]],
   ] },
   { name: 'Cat', tilt: 0, v: [
     [[2, 2], [0, 4], [0, 0]],            // chest
@@ -39,15 +49,6 @@ export const FIGURES = [
     [[0, 4], [1, 3], [2, 4], [1, 5]],    // head
     [[1, 5], [2, 4], [2, 6]],            // ear
     [[4, 0], [4 + R2, R2], [4 + R2, 2 * R2], [4, R2]], // tail
-  ] },
-  { name: 'Bird', tilt: 0, v: [
-    [[3, 2], [1, 0], [5, 0]],            // body
-    [[3, 2], [5, 0], [5, 4]],            // wing
-    [[5, 0], [7, 0], [5, 2]],            // tail
-    [[0, 3], [-1, 2], [1, 2]],           // beak
-    [[1, 2], [2, 3], [1, 4], [0, 3]],    // head
-    [[6, 3], [5, 4], [5, 2]],            // feather
-    [[1, 0], [1, 2], [2, 3], [2, 1]],    // neck
   ] },
   { name: 'Square', tilt: 0, v: [
     [[2, 2], [4, 4], [0, 4]],
@@ -101,7 +102,7 @@ export function solve(fig) {
    facets always meet (no cracks), whatever the angle. Like real origami pieces, the coloured side
    is outside and the white side of the paper only shows inside a fold.
    ------------------------------------------------------------------------------------------------ */
-export const FOLD_REST = 0.42;   // radians: the crease angle a piece keeps when it has landed
+export const FOLD_REST = 0.13;   // radians: the crease angle a piece keeps when it has landed
 export const FOLD_MAX = 3.06;    // radians: how far it closes up in flight (nearly shut on itself)
 const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const onSeg = (p, a, b) => {

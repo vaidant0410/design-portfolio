@@ -1,27 +1,25 @@
-// "3D scroll character" (reel effect 2) for the OCS Design case, made as origami: the seven tangram
-// pieces of his Design domain are folded sheets of paper in three.js (tool 1). Each sheet carries a
-// crease pattern (case-poses.js) and is folded along it for real: the facets catch a soft key light,
-// the paper has a grain, light shows through it from behind, and the sheets drop soft shadows on the
-// page and on each other. Scrolling re-forms them: a runner, a cat, a bird, then the square. Between
-// figures every sheet closes up along its main crease as it travels and opens out as it lands; the
-// crease angle is driven by the same scroll that moves it, so nothing plays by itself.
-// Desktop: sticky beside the pieces. Phones: in the flow, smaller, driven by its pass through the view.
-// Reduced motion: it changes figure by step, flat-folded, with no in-between motion.
-// three.js loads only when the figure nears the screen; everything is disposed on unmount.
-// Until then (or without WebGL) an SVG of the same folded paper stands in.
+// The OCS Design figure: the seven tangram pieces of his Design domain as folded sheets of paper in
+// three.js (lib/stage.js): a paper grain, light through the sheet from behind, soft shadows. Each sheet carries a crease pattern (case-poses.js) and is
+// folded along it: it closes up along its main crease as it travels to its next place and opens out,
+// almost flat, as it lands, so each figure keeps a clean outline. Scrolling re-forms them: the video
+// camera from his "Areas of interest" page, a sailboat, a cat, then the square.
+// Desktop: sticky beside the pieces. Phones: in the flow, driven by its pass through the view.
+// Reduced motion: it changes figure by step. Without WebGL2 an SVG of the same folded paper stands in.
 import { html, useEffect, useRef, useState, RM } from '../../core.js';
-import { DPR, clamp, onVisible, visibility, rng, coarse } from './util.js';
+import * as THREE from 'three';
+import { createStage, quality } from '../../lib/stage.js';
+import { clamp, onVisible, rng } from './util.js';
 import { PIECES, FIGURES, solve, centreOf, creasePattern, foldPattern, FOLD_REST, FOLD_MAX } from './case-poses.js';
 import { hexToOklch, oklchLinear, mixLinear } from './case-color.js';
 
 const SOLVED = FIGURES.map(solve);
 const N = SOLVED.length;
 const HOLD = 0.2;              // share of each step the figure rests in its pose
-const GAP = 0.05;              // paper is cut a hair inside each outline, so the pieces read apart
+const GAP = 0.016;             // paper is cut a hair inside each outline: the pieces touch, and still read apart
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const KEY = [-0.42, 0.58, 0.7];              // the key light, upper left and in front (also shades the SVG)
-const PAPER_BACK = 'oklch(0.955 0.014 82)'; // the white side of the kami
+const PAPER_BACK = 'oklch(0.955 0.014 82)'; // the white side of the kami, seen inside a fold
 const INK_DARK = 'oklch(0.2 0.05 20)';      // the case's dark, for shaded facets in the SVG
 
 /** Inset a convex counter-clockwise polygon by d. */
@@ -41,7 +39,7 @@ function inset(pts, d) {
 const PAT = PIECES.map((P, i) => { const lc = centreOf(i); return creasePattern(i, inset(P.v.map(([x, y]) => [x - lc[0], y - lc[1]]), GAP)); });
 const SIDE = [1, -1, 1, -1, 1, -1, 1];
 const area = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
-const RISE = PIECES.map(P => 0.075 * Math.sqrt(area(P.v)));
+const RISE = PIECES.map(P => 0.05 * Math.sqrt(area(P.v)));
 // the parallelogram can be turned over between figures, so it shuts all the way (see foldPattern)
 const foldAt = (i, f) => FOLD_REST + (FOLD_MAX - FOLD_REST) * (f ** 0.8) * (i === 6 ? 1 : 0.8 + 0.07 * (i % 3));
 // the coloured side faces out: the fold goes away from the viewer, K comes towards them
@@ -100,7 +98,7 @@ function Flat({ n }) {
 }
 
 /** A small tiling paper texture: soft cloudy formation, then fibres laid in every direction. */
-function paperTexture(T) {
+function paperCanvas() {
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d'), r = rng(20241), id = g.createImageData(S, S);
   // formation: a few octaves of tiling value noise, the cloudiness you see holding paper to the light
@@ -131,17 +129,15 @@ function paperTexture(T) {
       g.stroke();
     }
   }
-  const t = new T.CanvasTexture(c);
-  t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-  return t;
+  return c;
 }
 
 /** Paper: matte, two-sided (coloured front, white back), crease and cut-edge hairlines, light through it from behind. */
-function paperMaterial(T, front, back, grain, shared) {
-  const m = new T.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: T.DoubleSide, map: grain, bumpMap: grain, bumpScale: 1.6 });
-  m.shadowSide = T.DoubleSide;
-  m.color.setRGB(...front, T.LinearSRGBColorSpace);
-  const u = { uBack: { value: new T.Color().setRGB(...back, T.LinearSRGBColorSpace) }, uFlip: { value: 0 } };
+function paperMaterial(front, back, grain, shared) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, map: grain, bumpMap: grain, bumpScale: 1.6 });
+  m.shadowSide = THREE.DoubleSide;
+  m.color.setRGB(...front, THREE.LinearSRGBColorSpace);
+  const u = { uBack: { value: new THREE.Color().setRGB(...back, THREE.LinearSRGBColorSpace) }, uFlip: { value: 0 } };
   m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u, shared);
@@ -168,14 +164,38 @@ function paperMaterial(T, front, back, grain, shared) {
   return m;
 }
 
+/** One sheet: its facets as one geometry with crease and cut-edge data for the hairlines. */
+function makeSheet(stage, grain, i, shared) {
+  const P = PIECES[i], cp = PAT[i], F = cp.facets.length, g = stage.keep(new THREE.BufferGeometry()), uv = [], bary = [], kind = [], ox = (i * 0.37) % 1, oy = (i * 0.61) % 1;
+  cp.facets.forEach((f, j) => f.forEach((k, v) => { uv.push(cp.p[k][0] * 0.42 + ox, cp.p[k][1] * 0.42 + oy); bary.push(+(v === 0), +(v === 1), +(v === 2)); kind.push(...cp.kinds[j]); }));
+  for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(F * 9), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aBary', new THREE.Float32BufferAttribute(bary, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 3));
+  const face = hexToOklch(P.c), mat = paperMaterial(oklchLinear(face), mixLinear(face, PAPER_BACK, 0.74), grain, shared), node = new THREE.Mesh(g, mat);
+  node.castShadow = node.receiveShadow = true; return { node, g, cp, mat, key: '' };
+}
+
+/** Fold one sheet to a crease angle: rebuild its facet positions; normals follow, flat per facet. */
+function fold(sh, i, theta, out, kz) {
+  const key = theta.toFixed(4) + out + kz.toFixed(4); if (key === sh.key) return; sh.key = key;
+  const P = foldPattern(sh.cp, theta, out, kz, SIDE[i]), pos = sh.g.attributes.position; let o = 0;
+  for (const f of sh.cp.facets) for (const k of f) { pos.array.set(P[k], o); o += 3; }
+  pos.needsUpdate = true; sh.g.computeVertexNormals(); sh.g.computeBoundingSphere();
+}
+
+// per-piece orientation in every figure, and a wobble axis for the change
+const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), qw = new THREE.Quaternion();
+const QUATS = SOLVED.map(s => s.poses.map(p => new THREE.Quaternion().setFromAxisAngle(Z, p.a).multiply(qw.setFromAxisAngle(Y, p.f ? Math.PI : 0))));
+const AXES = PIECES.map((_, i) => new THREE.Vector3(Math.cos(i * 2.4), Math.sin(i * 2.4), 0.3).normalize());
+const FIT = SOLVED.map(s => 8.2 / Math.max(s.w, s.h * 1.05, 5.4));
+
 export function TangramFigure({ scroller }) {
-  const box = useRef(null), stage = useRef(null), cv = useRef(null);
+  const box = useRef(null), stage = useRef(null);
   const [n, setN] = useState(0);
   const [live, setLive] = useState(false);
   useEffect(() => {
-    const el = box.current, st = stage.current, canvas = cv.current; if (!el || !st || !canvas) return;
-    let dead = false, raf = 0, on = true, three = null, lastT = 0;
-    const S = { p: 0, q: 0, enter: 0, qe: 0, w: 0, h: 0, near: 0 };
+    const el = box.current, st = stage.current; if (!el || !st) return;
+    let dead = false, view = null, sheets = [], group = null;
+    const S = { p: 0, q: 0, enter: 0, qe: 0, near: 0 };
     const sc = () => scroller || el.closest('.route') || document.scrollingElement;
 
     // where the scroll is: sticky travel on desktop, the figure's own pass through the view on phones
@@ -189,154 +209,81 @@ export function TangramFigure({ scroller }) {
         const stickTop = parseFloat(getComputedStyle(st).top) || 0, from = Math.max(stickTop, vh * 0.55);
         // starts while the figure is still coming up the screen, ends as it unsticks
         S.p = clamp((from - (tr.top - top0)) / Math.max(1, tr.height - r.height + from - stickTop), 0, 1);
-        S.enter = clamp((vh - y) / Math.max(1, vh - stickTop), 0, 1);
+        S.enter = clamp(1.8 * (vh - y) / Math.max(1, vh - stickTop), 0, 1);
       } else {
         S.p = clamp((vh * 0.92 - (y + r.height)) / Math.max(1, vh * 0.92 - r.height - vh * 0.1), 0, 1);
-        S.enter = clamp((vh - y) / Math.max(1, r.height), 0, 1);
+        S.enter = clamp(1.5 * (vh - y) / Math.max(1, r.height), 0, 1);
       }
       const near = phase(S.p).near; if (near !== S.near) { S.near = near; setN(near); }
     }
 
-    async function boot() {
-      try {
-        const T = await import('../../vendor/three.module.min.js'); if (dead) return;
-        const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
-        renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = T.SRGBColorSpace;
-        renderer.toneMapping = T.NeutralToneMapping || T.NoToneMapping;
-        renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.VSMShadowMap;
-        const scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 100);
-        cam.position.set(0, 0.6, 22); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
-        const lin = (o, s) => o.setRGB(...s, T.LinearSRGBColorSpace);
-        // soft daylight on paper: a warm sky fill, one soft key from the upper left, a pink rim from behind
-        const hemi = new T.HemisphereLight(0xffffff, 0x000000, 1.5);
-        lin(hemi.color, oklchLinear('oklch(0.97 0.02 75)')); lin(hemi.groundColor, oklchLinear('oklch(0.34 0.06 25)'));
-        const key = new T.DirectionalLight(0xffffff, 2.5); key.position.set(KEY[0] * 14, KEY[1] * 14, KEY[2] * 14); lin(key.color, oklchLinear('oklch(0.985 0.018 82)'));
-        key.castShadow = true;
-        const small = coarse();
-        key.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024);
-        Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 34 });
-        key.shadow.radius = small ? 6 : 10; key.shadow.blurSamples = small ? 8 : 14; key.shadow.bias = -0.0004;
-        const rim = new T.DirectionalLight(0xffffff, 1.1); rim.position.set(6, -1.5, -7); lin(rim.color, oklchLinear('oklch(0.82 0.11 350)'));
-        scene.add(hemi, key, rim);
-        // the page behind the paper only shows the shadows that fall on it
-        const backMat = new T.ShadowMaterial({ opacity: 0.42, depthWrite: false }); lin(backMat.color, oklchLinear('oklch(0.08 0.03 20)'));
-        const backGeo = new T.PlaneGeometry(60, 60), back = new T.Mesh(backGeo, backMat);
-        back.position.z = -1.5; back.receiveShadow = true; back.renderOrder = -1; scene.add(back);
-
-        const grain = paperTexture(T);
-        // light through the paper comes from the rim; its direction is fixed in view space (the camera never moves)
-        const thruDir = new T.Vector3().copy(rim.position).normalize().transformDirection(cam.matrixWorldInverse);
-        const shared = { uThruDir: { value: thruDir }, uThruCol: { value: new T.Color().setRGB(...oklchLinear('oklch(0.9 0.07 20)'), T.LinearSRGBColorSpace).multiplyScalar(0.75) } };
-        const group = new T.Group(); scene.add(group);
-        const geos = [backGeo], mats = [backMat];
-        const sheets = PIECES.map((P, i) => {
-          const cp = PAT[i], F = cp.facets.length, g = new T.BufferGeometry();
-          const uv = [], bary = [], kind = [], ox = (i * 0.37) % 1, oy = (i * 0.61) % 1;
-          cp.facets.forEach((f, j) => f.forEach((k, v) => {
-            uv.push(cp.p[k][0] * 0.42 + ox, cp.p[k][1] * 0.42 + oy);
-            bary.push(v === 0 ? 1 : 0, v === 1 ? 1 : 0, v === 2 ? 1 : 0);
-            kind.push(...cp.kinds[j]);
-          }));
-          g.setAttribute('position', new T.BufferAttribute(new Float32Array(F * 9), 3).setUsage(T.DynamicDrawUsage));
-          g.setAttribute('normal', new T.BufferAttribute(new Float32Array(F * 9), 3).setUsage(T.DynamicDrawUsage));
-          g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-          g.setAttribute('aBary', new T.Float32BufferAttribute(bary, 3));
-          g.setAttribute('aKind', new T.Float32BufferAttribute(kind, 3));
-          const face = hexToOklch(P.c);
-          const mat = paperMaterial(T, oklchLinear(face), mixLinear(face, PAPER_BACK, 0.74), grain, shared);
-          geos.push(g); mats.push(mat);
-          const m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; group.add(m);
-          return { m, g, cp, mat, key: '' };
-        });
-        // per-piece quaternions for every figure, and a wobble axis for the change
-        const Z = new T.Vector3(0, 0, 1), Y = new T.Vector3(0, 1, 0);
-        const quats = SOLVED.map(s => s.poses.map(p => new T.Quaternion().setFromAxisAngle(Z, p.a).multiply(new T.Quaternion().setFromAxisAngle(Y, p.f ? Math.PI : 0))));
-        const axes = PIECES.map((_, i) => new T.Vector3(Math.cos(i * 2.4), Math.sin(i * 2.4), 0.3).normalize());
-        const fit = SOLVED.map(s => 7.6 / Math.max(s.w, s.h * 1.05, 5.4));
-        const qa = new T.Quaternion(), qw = new T.Quaternion();
-        three = { T, renderer, scene, cam, group, sheets, geos, mats, grain, key, quats, axes, fit, qa, qw };
-        size(); setLive(true); kick();
-      } catch { three = null; } // the paper SVG stays
-    }
-
-    /** Fold one sheet to a crease angle: rebuild its facet positions; normals follow (flat per facet). */
-    function fold(sh, i, theta, out, kz) {
-      const key = theta.toFixed(4) + out + kz.toFixed(4);
-      if (key === sh.key) return;
-      sh.key = key;
-      const P = foldPattern(sh.cp, theta, out, kz, SIDE[i]), pos = sh.g.attributes.position.array;
-      let o = 0;
-      for (const f of sh.cp.facets) for (const k of f) { pos[o++] = P[k][0]; pos[o++] = P[k][1]; pos[o++] = P[k][2]; }
-      sh.g.attributes.position.needsUpdate = true;
-      sh.g.computeVertexNormals();
-      sh.g.computeBoundingSphere();
-    }
-
-    function size() {
-      if (!three) return; const r = st.getBoundingClientRect(); if (!r.width) return;
-      S.w = r.width; S.h = r.height;
-      three.renderer.setPixelRatio(DPR()); three.renderer.setSize(r.width, r.height, false);
-      three.cam.aspect = r.width / r.height;
-      three.cam.fov = r.width / r.height < 0.8 ? 34 : 26; three.cam.updateProjectionMatrix();
-    }
-
-    function draw() {
-      const { sheets, quats, axes, fit, qa, qw, group, renderer, scene, cam } = three;
+    function pose() {
       const { k, t } = phase(S.q), A = SOLVED[k].poses, B = SOLVED[k + 1].poses;
       sheets.forEach((sh, i) => {
         const d = (sheets.length - 1) * 0.055, ti = RM ? t : ease(clamp((t - i * 0.055) / (1 - d), 0, 1));
         const lift = Math.sin(Math.PI * ti);
         // in flight the sheet closes up along its main crease, and opens out as it lands
-        const o = outward(ti < 0.5 ? A[i].f : B[i].f);
+        const f = ti < 0.5 ? A[i].f : B[i].f, o = outward(f);
         fold(sh, i, foldAt(i, lift), o, -o * RISE[i] * (1 - lift));
         sh.mat.userData.u.uFlip.value = o > 0 ? 1 : 0;
-        sh.m.position.set(A[i].x + (B[i].x - A[i].x) * ti, A[i].y + (B[i].y - A[i].y) * ti, lift * (1.4 + (i % 3) * 0.55));
-        qa.slerpQuaternions(quats[k][i], quats[k + 1][i], ti);
-        qw.setFromAxisAngle(axes[i], lift * (i % 2 ? 0.7 : -0.7));
-        sh.m.quaternion.copy(qa).multiply(qw);
+        sh.node.position.set(A[i].x + (B[i].x - A[i].x) * ti, A[i].y + (B[i].y - A[i].y) * ti, lift * (1.4 + (i % 3) * 0.55));
+        sh.node.quaternion.slerpQuaternions(QUATS[k][i], QUATS[k + 1][i], ti).multiply(qw.setFromAxisAngle(AXES[i], lift * (i % 2 ? 0.7 : -0.7)));
       });
-      const s = fit[k] + (fit[k + 1] - fit[k]) * (RM ? t : ease(t));
-      group.scale.setScalar(s);
-      // the turn: a full revolution through each change, and a lean as it comes into view
-      const spin = RM ? 0 : ease(t) * Math.PI * 2;
-      group.rotation.set(RM ? -0.12 : -0.12 - (1 - S.qe) * 0.25, spin + (RM ? 0.32 : 0.32 + (1 - S.qe) * 0.9), 0);
-      renderer.render(scene, cam);
+      group.scale.setScalar(FIT[k] + (FIT[k + 1] - FIT[k]) * (RM ? t : ease(t)));
+      // a full turn through each change; at rest the figure faces the reader, so its outline is true
+      const spin = RM ? 0 : ease(t) * Math.PI * 2, away = RM ? 0 : 1 - S.qe;
+      group.rotation.set(-0.07 - away * 0.3, spin + 0.14 + away * 0.9, 0);
     }
 
-    function frame(now) {
-      raf = 0; if (!three || !on) return;
-      const dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
-      const k = RM ? 1 : 1 - Math.exp(-dt * 9);
+    function frame(dt) {
+      const k = RM ? 1 : 1 - Math.exp(-Math.min(0.05, dt || 0.016) * 9);
       S.q += (S.p - S.q) * k; S.qe += (S.enter - S.qe) * k;
       if (Math.abs(S.p - S.q) < 1e-4) S.q = S.p; if (Math.abs(S.enter - S.qe) < 1e-4) S.qe = S.enter;
-      draw();
-      if (S.q !== S.p || S.qe !== S.enter) raf = requestAnimationFrame(frame); else lastT = 0;
+      pose();
+      return S.q !== S.p || S.qe !== S.enter;
     }
-    const kick = () => { if (!raf && on && three) raf = requestAnimationFrame(frame); };
-    const onScroll = () => { measure(); kick(); };
 
-    measure(); S.q = S.p; S.qe = S.enter;
+    async function boot() {
+      const v = createStage(st, { fov: 26, near: 1, far: 60, shadows: true, hold: true }); if (!v) return; // the paper SVG stays
+      view = v; const { scene, camera, renderer } = v, small = v.width < 420 || quality.tier < 2;
+      renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.type = THREE.VSMShadowMap;
+      camera.position.set(0, 0.6, 22); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+      const lin = (o, c) => o.setRGB(...oklchLinear(c), THREE.LinearSRGBColorSpace);
+      // soft daylight on paper: a warm sky fill, one soft key from the upper left, a pink rim from behind
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1.5); lin(hemi.color, 'oklch(0.97 0.02 75)'); lin(hemi.groundColor, 'oklch(0.34 0.06 25)');
+      const key = new THREE.DirectionalLight(0xffffff, 2.5); key.position.set(KEY[0] * 14, KEY[1] * 14, KEY[2] * 14); lin(key.color, 'oklch(0.985 0.018 82)');
+      key.castShadow = true; key.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 34 });
+      key.shadow.radius = small ? 6 : 10; key.shadow.blurSamples = small ? 8 : 14; key.shadow.bias = -0.0004;
+      const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(6, -1.5, -7); lin(rim.color, 'oklch(0.82 0.11 350)');
+      scene.add(hemi, key, rim);
+      // the page behind the paper only shows the shadows that fall on it
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false })); lin(back.material.color, 'oklch(0.08 0.03 20)');
+      back.position.z = -1.5; back.receiveShadow = true; back.renderOrder = -1; scene.add(back);
+      const grain = v.texture(paperCanvas(), { repeat: true });
+      // light through the paper comes from the rim; its direction is fixed in view space (the camera never moves)
+      const shared = { uThruDir: { value: rim.position.clone().normalize().transformDirection(camera.matrixWorldInverse) }, uThruCol: { value: lin(new THREE.Color(), 'oklch(0.9 0.07 20)').multiplyScalar(0.75) } };
+      group = new THREE.Group(); scene.add(group);
+      sheets = PIECES.map((_, i) => { const sh = makeSheet(v, grain, i, shared); group.add(sh.node); return sh; });
+      v.onFrame(frame);
+      v.onResize((w, h) => { camera.fov = w / h < 0.8 ? 34 : 26; camera.updateProjectionMatrix(); measure(); S.q = S.p; S.qe = S.enter; pose(); });
+      v.onTier(q => { if (q.tier === 0) { v.canvas.style.display = 'none'; setLive(false); } });
+      if (await v.ready() && quality.tier > 0) setLive(true);
+    }
+
+    const onScroll = () => { measure(); view?.wake(); };
+    measure();
     const s = sc(), tgt = s === document.scrollingElement ? window : s;
     tgt.addEventListener('scroll', onScroll, { passive: true });
-    const ro = new ResizeObserver(() => { measure(); size(); if (three) { S.q = S.p; S.qe = S.enter; draw(); } });
-    ro.observe(st);
-    const unvis = visibility(st, v => { on = v; if (v) { measure(); kick(); } });
-    const unboot = onVisible(el, boot, '600px');
+    const unboot = onVisible(el, () => boot().catch(e => console.warn('tangram figure', e)), '600px');
     return () => {
-      dead = true; cancelAnimationFrame(raf); unboot(); unvis(); ro.disconnect();
-      tgt.removeEventListener('scroll', onScroll);
-      if (three) {
-        three.geos.forEach(g => g.dispose()); three.mats.forEach(m => m.dispose()); three.grain.dispose();
-        three.key.shadow.dispose?.();
-        three.renderer.dispose(); three.renderer.forceContextLoss?.(); three = null;
-      }
+      dead = true; unboot(); tgt.removeEventListener('scroll', onScroll);
+      view?.dispose(); view = null;
     };
   }, [scroller]);
 
   return html`<div className="wk-f3" ref=${box}>
     <figure className=${'wk-f3-stage' + (live ? ' is-live' : '')} ref=${stage} data-n=${n}
-      role="img" aria-label="The seven tangram pieces folded from paper. Scrolling folds them into a runner, a cat, a bird and then the square.">
-      <canvas ref=${cv} aria-hidden="true"></canvas>
+      role="img" aria-label="The seven tangram pieces folded from paper. Scrolling folds them into a video camera, a sailboat, a cat and then the square.">
       ${!live && html`<${Flat} n=${n} />`}
       <figcaption className="wk-f3-cap" aria-hidden="true">
         <span className="wk-f3-tag">${SOLVED.map((s, i) => html`<span key=${s.name} data-on=${i === n ? '1' : '0'}>${s.name}</span>`)}</span>

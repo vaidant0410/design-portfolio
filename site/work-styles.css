@@ -11,5 +11,3 @@
 .r-work .wk-head-ocs.is-styled .wk-fx{-webkit-mask-image:linear-gradient(180deg,black 76%,transparent);mask-image:linear-gradient(180deg,black 76%,transparent)}
 .r-work .wk-head-ocs.is-styled{background:var(--bot)}
 /* the die beside the OCS board is folded from the same kraft card as the one on the diorama */
-.r-work .wk-case[data-id="ocs"] .wk-face{background:linear-gradient(in oklch 135deg,oklch(0.74 0.07 72),oklch(0.66 0.075 66));border-color:oklch(0.3 0.04 60 / .35)}
-.r-work .wk-case[data-id="ocs"] .wk-face i{background:oklch(0.24 0.03 55)}

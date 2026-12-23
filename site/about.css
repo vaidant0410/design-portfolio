@@ -38,15 +38,17 @@
 .r-about .ab-stage.is-on .ab-gl{opacity:1}
 .r-about .ab-stage.is-hover{cursor:grab}
 .r-about .ab-stage.is-grab{cursor:grabbing}
-/* no WebGL: the card's print on its own, tilted in CSS */
-.r-about .ab-flat{position:absolute;inset:28px;display:grid;place-items:center;perspective:900px}
-.r-about .ab-flat canvas{height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:3.2%;border:1px solid var(--line2);transform:rotateY(-10deg) rotateX(3deg)}
+/* tier 0: the two prints as a card that turns over in CSS */
+.r-about .ab-flat{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;perspective:1100px;container-type:size}
+.r-about .ab-flat-strap{width:min(30px,7cqw);flex:1;min-height:24px;margin-bottom:-4cqh;position:relative;z-index:1;background-size:auto 100%;border-radius:0 0 5px 5px}
+.r-about .ab-card3d{position:relative;flex:none;height:min(76cqh,calc(86cqw * 1.585));aspect-ratio:1000 / 1585;margin-bottom:6cqh;transform-style:preserve-3d;transition:transform 280ms var(--ease);cursor:pointer}
+.r-about .ab-card3d canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4.5% / 2.8%;backface-visibility:hidden}
+.r-about .ab-card3d canvas.b{transform:rotateY(180deg)}
 .r-about .ab-hint{margin:0;padding:0 4px;font-size:0.8125rem;line-height:1.4;color:var(--fg3);text-align:center}
-.r-about .ab-stage.is-flat ~ .ab-hint,.r-about .ab-left:has(.is-flat) .ab-hint{display:none}
 @media (prefers-reduced-motion:reduce){.r-about .ab-hint .ab-hf,.r-about .ab-hint .ab-ht{display:none}}
 
 .r-about .ab-text{max-width:37rem;padding-bottom:8px}
-.r-about .ab-text h1{font-size:clamp(2.25rem,4.8vw,4.125rem);line-height:1;font-weight:820;font-variation-settings:"wdth" 74;letter-spacing:-.012em;margin:0 0 26px}
+.r-about .ab-text h1{font-size:clamp(2.25rem,4.8vw,4.125rem);line-height:1;font-weight:820;font-variation-settings:"wdth" 74;letter-spacing:-.012em;margin:0 0 max(28px,.44em)}
 .r-about .ab-text p{font-size:1.0625rem;line-height:1.58;color:var(--fg2);margin:0 0 14px;text-wrap:pretty}
 .r-about .ab-text p a{position:relative;white-space:nowrap;color:var(--fg);text-decoration:underline;text-decoration-color:color-mix(in oklch,currentColor 35%,transparent);text-underline-offset:.18em;text-decoration-thickness:1px;
   transition:color var(--t-ui) var(--ease),text-decoration-color var(--t-ui) var(--ease)}
@@ -61,6 +63,26 @@
   .r-about .ab-panel{height:calc(100dvh - var(--top) - var(--dock-h) - 72px - env(safe-area-inset-bottom));min-height:540px;max-height:880px}
 }
 
+/* ---------- after the hero (about/more.js): portrait beside the typeface ---------- */
+.r-about .ab-own{max-width:1320px;margin:clamp(88px,11vw,160px) auto 0;padding:0 var(--side)}
+.r-about .ab-own{display:grid;gap:clamp(40px,6vw,96px);align-items:center}
+.r-about .ab-ht-fig{margin:0;display:grid;gap:18px;justify-items:start}
+.r-about .ab-ht-cv{width:100%;max-width:420px;height:auto;aspect-ratio:511 / 747;border-radius:10px;background:oklch(0.88 0.04 72) url(i/x-face-a.webp) center / cover;background-blend-mode:multiply;touch-action:pan-y}
+.r-about .ab-ht-cv[data-ready]{background-image:none}
+.r-about .ab-ht-fig figcaption{width:100%;max-width:420px;display:grid;gap:4px}
+.r-about .ab-own p{font-size:1.0625rem;line-height:1.55;color:var(--fg2);margin:0;max-width:46ch;text-wrap:pretty}
+.r-about .ab-spec{display:grid;gap:28px;min-width:0;container-type:inline-size}
+.r-about .ab-own .ab-spec-name{display:grid;margin:0;max-width:none;color:var(--fg);font-size:14.5cqi;line-height:.9;letter-spacing:-.01em;text-transform:uppercase;white-space:nowrap;
+  font-weight:var(--g);font-variation-settings:"wdth" var(--w);font-stretch:calc(var(--w) * 1%)}
+.r-about .ab-spec-ctl{display:grid;gap:4px 32px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.r-about .ab-sl{display:grid;gap:0;font-size:0.875rem;color:var(--fg2)}
+.r-about .ab-sl > span{display:flex;justify-content:space-between;gap:12px}
+.r-about .ab-sl output{color:var(--fg);font-variant-numeric:tabular-nums}
+.r-about .ab-sl input{width:100%;height:36px;margin:0;accent-color:var(--pink);cursor:pointer}
+@media (min-width:901px){
+  .r-about .ab-own{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+}
+
 /* ======================================================== CONTACT
    Midnight navy with a gold accent, the strongest accent on the site, so this page stands out.
    The page re-declares the shared tokens, so the buttons and the footer inside follow it. Depth comes from lighter navy. */
@@ -72,9 +94,9 @@
 .r-contact :focus-visible{outline-color:var(--acc)}
 .r-contact .ct-band{position:relative;height:clamp(190px,34dvh,380px);isolation:isolate}
 .r-contact .ct{max-width:1120px;margin:0 auto;padding:clamp(28px,5vw,56px) var(--side) 0;container-type:inline-size}
-.r-contact .ct-h{font-size:clamp(2.75rem,10cqi,6rem);line-height:.97;font-weight:860;font-variation-settings:"wdth" 70;letter-spacing:-.012em;max-width:15ch;margin:0;color:var(--acc)}
+.r-contact .ct-h{font-size:clamp(2.75rem,10cqi,6rem);line-height:.97;font-weight:860;font-variation-settings:"wdth" 70;letter-spacing:-.012em;max-width:15ch;margin:0 0 max(28px,.38em);color:var(--acc)}
 .r-contact .ct-h::after{color:var(--pink);translate:.03em .025em}
-.r-contact .ct-sub{margin:22px 0 30px;font-size:1.0625rem;line-height:1.5;color:var(--fg2);max-width:46ch}
+.r-contact .ct-sub{margin:0 0 30px;font-size:1.0625rem;line-height:1.5;color:var(--fg2);max-width:46ch}
 .r-contact .ct-tip{color:var(--fg3)}
 .r-contact .ct-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .r-contact .ct-row{--r-out:22px;--pad:8px;--r-in:calc(var(--r-out) - var(--pad));--aw:max(232px,14.5rem);--w0:66;
@@ -141,7 +163,10 @@
   -webkit-mask-image:linear-gradient(90deg,transparent 30%,black 54%),linear-gradient(transparent,black 10% 90%,transparent);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(90deg,transparent 30%,black 54%),linear-gradient(transparent,black 10% 90%,transparent);mask-composite:intersect}
 .r-contact .ct-orb-gl{position:absolute;inset:0;display:block;opacity:0;transition:opacity var(--t-ui2) var(--ease)}
-.r-contact .ct-orb.is-ready .ct-orb-gl{opacity:1}
+.r-contact .ct-orb.is-ready .ct-orb-gl,.r-contact .ct-orb[data-flat] .ct-orb-gl{opacity:1}
+/* tier 0: the sphere is a still, so the text does not ask for a press */
+.r-contact .ct-storm:has(.ct-orb[data-flat]) .ct-storm-p{display:none}
+.r-contact .ct-orb[data-flat]{cursor:default;pointer-events:none}
 .r-contact .ct-orb:focus-visible{outline:2px solid var(--acc);outline-offset:-10px;border-radius:calc(28px * var(--sq-k))}
 @media (max-width:700px){
   .r-contact .ct-storm{height:auto;display:grid;grid-template-rows:auto clamp(360px,62dvh,520px)}

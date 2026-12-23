@@ -1,197 +1,188 @@
-// HOME: his design desk, alive. A full-bleed gradient field (lib/gradient.js), a React Three Fiber world of
-// eight project clusters with the sand cloud that is his name (routes/home/field.js), his name in type that
-// leans toward the pointer (React Bits Variable Proximity, routes/home/name.js), widgets, and links to everything.
-import {
-  html, useState, useEffect, useLayoutEffect, useRef, useMemo, Canvas, RM, DATA, go, ensureCss, useRouteActive,
-} from '../core.js';
-import { FieldScene, NAME_TEXT, NAME_FROM, NAME_TO, isPhone, nameSpecFor } from './home/field.js';
+// HOME: his name in the middle, the eight projects around it. Focusing one moves the others out and
+// forms its picture in the middle. Positions come from home/layout.js; the DOM here carries the names,
+// links, hit areas and a still version of every picture, and home/gl.js (the three.js field) draws over it
+// when the machine can.
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, RM, DATA, img, go, ensureCss, useRouteActive } from '../core.js';
+import { layoutHome, NAME_TEXT, NAME_FROM, NAME_TO } from './home/layout.js';
 import { VariableProximity } from './home/name.js';
-import { Die, Colours, Light, SplineSlot } from './home/widgets.js';
-import { LIGHTS } from './home/util.js';
 
+ensureCss('type.css');
 ensureCss('home.css');
 
-const PAGES = [
-  { hash: 'work', t: 'Work' },
-  { href: 'film/', t: 'Film' },
-  { hash: 'about', t: 'About' },
-  { hash: 'notes', t: 'Notes' },
-  { hash: 'contact', t: 'Contact', gold: true },
-];
+const PAGES = [['work', 'Work'], ['about', 'About'], ['contact', 'Contact']];
 const SCENES = DATA.scenes;
+const FALLBACK = 'radial-gradient(120% 90% at 70% 20% in oklch, oklch(0.42 0.16 292), oklch(0.2 0.08 285) 45%, oklch(0.1 0.02 285))';
 
-function readLight() { try { const v = +localStorage.getItem('vt-light'); return v >= 0 && v < LIGHTS.length ? v | 0 : 0; } catch { return 0; } }
-
-/* The gradient engine is written in parallel (lib/gradient.js). Load it lazily; until it is there, a CSS gradient in oklch. */
+/* The gradient engine (lib/gradient.js), loaded lazily; until it is there, a CSS gradient in oklch. */
 function useGradientLib() {
   const [lib, setLib] = useState(null);
   useEffect(() => {
     let live = true;
     Promise.all([import('../lib/gradient.js'), import('../lib/gradients.js').catch(() => ({}))])
-      .then(([g, p]) => { if (live && g.Gradient) setLib({ Gradient: g.Gradient, gradientCss: g.gradientCss, PRESETS: p.PRESETS || null }); })
+      .then(([g, p]) => { if (live && g.Gradient) setLib({ Gradient: g.Gradient, PRESETS: p.PRESETS || null }); })
       .catch(() => { });
     return () => { live = false; };
   }, []);
   return lib;
 }
-const FALLBACK = 'radial-gradient(120% 90% at 70% 20% in oklch, oklch(0.42 0.16 292), oklch(0.2 0.08 285) 45%, oklch(0.1 0.02 285))';
 
 function GradientField({ lib, focus }) {
   const has = p => !lib?.PRESETS || !!lib.PRESETS[p];
-  const base = has('home') ? 'home' : undefined;
   const [proj, setProj] = useState(null);
   useEffect(() => { if (focus) setProj(focus); }, [focus]);
   if (!lib) return html`<div className="rh-grad" aria-hidden="true"><div className="rh-grad-l" style=${{ background: FALLBACK }}></div></div>`;
   const G = lib.Gradient;
   return html`<div className="rh-grad" aria-hidden="true">
-    <div className="rh-grad-l"><${G} preset=${base} interactive=${true} /></div>
+    <div className="rh-grad-l"><${G} preset=${has('home') ? 'home' : undefined} interactive=${true} /></div>
     ${proj && has(proj) ? html`<div className=${'rh-grad-l rh-grad-p' + (focus ? ' on' : '')}><${G} preset=${proj} interactive=${true} /></div>` : null}
   </div>`;
 }
 
-export default function Route() {
-  const root = useRef(null), stage = useRef(null), fx = useRef(null), sub = useRef(null);
-  const [subH, setSubH] = useState(20); // the line under the name wraps when the reader's text is large (Dynamic Type)
-  const bus = useMemo(() => ({ labels: {}, pos: {}, light: readLight(), focusLabel: null }), []);
-  const phone = useMemo(isPhone, []);
-  const [ready, setReady] = useState(false);
-  const [size, setSize] = useState({ w: innerWidth, h: innerHeight, f: 0 });
-  const [focus, setFocus] = useState(null);
-  const [colId, setColId] = useState('c2c');
-  const [pulse, setPulse] = useState(null);
-  const [light, setLight] = useState(bus.light);
-  const [hidden, setHidden] = useState(document.hidden);
-  const lib = useGradientLib();
+const box = r => ({ transform: `translate3d(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px,0)`, width: r.w.toFixed(1) + 'px', height: r.h.toFixed(1) + 'px' });
+function union(...rs) {
+  const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
+  return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y };
+}
+const measure = () => ({ w: innerWidth, h: innerHeight, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, f: 0 });
 
-  // what the engine tells us
-  bus.onFocus = id => { setFocus(id); if (id) setColId(id); };
-  bus.onEyedrop = (id, hex) => { setColId(id); setPulse({ hex, n: Date.now() }); };
-  bus.onName = () => { };
-  bus.light = light;
-  bus.nameLetters = () => [...(root.current?.querySelectorAll('.rh-name .vp-l') || [])];
+export default function Route() {
+  const root = useRef(null), host = useRef(null), gl = useRef(null), labels = useRef({}), pic = useRef(null);
+  const [size, setSize] = useState(measure);
+  const [focus, setFocus] = useState(null);
+  const [shown, setShown] = useState(null); // the last focused project, kept while its picture fades out
+  const [live, setLive] = useState(false);  // the three.js field is drawing
+  const lib = useGradientLib();
   const active = useRouteActive();
-  const activeRef = useRef(active); activeRef.current = active;
-  bus.active = active;
+  const L = useMemo(() => layoutHome(size.w, size.h, size.rem), [size.w, size.h, size.rem, size.f]);
+  const ref = useRef({}); ref.current = { L, focus, active };
+  const timer = useRef(0), ptype = useRef('mouse'), down = useRef(null);
+
+  const hold = id => { clearTimeout(timer.current); if (id !== undefined) setFocus(id); };
+  const release = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { if (!document.activeElement?.matches?.('.rh-lab:focus-visible')) setFocus(null); }, 280);
+  };
+  useEffect(() => { if (focus) setShown(focus); gl.current?.set(ref.current); }, [focus, active, L]);
+  useEffect(() => { if (!active) hold(null); }, [active]);
 
   useLayoutEffect(() => {
-    bus.root = root.current; bus.stage = stage.current; bus.fx = fx.current;
-    root.current.__bus = bus; // for tests and debugging in devtools
-    setReady(true);
-    const ro = new ResizeObserver(() => { const r = root.current; if (r) setSize(s => ({ w: r.clientWidth, h: r.clientHeight, f: s.f })); if (sub.current) setSubH(sub.current.offsetHeight); });
-    ro.observe(root.current); if (sub.current) ro.observe(sub.current);
+    const el = root.current;
+    const ro = new ResizeObserver(() => setSize(s => {
+      const n = { ...measure(), w: el.clientWidth, h: el.clientHeight, f: s.f };
+      return n.w && n.h && (n.w !== s.w || n.h !== s.h || n.rem !== s.rem) ? n : s;
+    }));
+    ro.observe(el);
     document.fonts?.load?.(`${NAME_FROM.wght} 100px Archivo`).then(() => setSize(s => ({ ...s, f: s.f + 1 })), () => { });
-    const vis = () => setHidden(document.hidden);
-    document.addEventListener('visibilitychange', vis);
-    return () => { ro.disconnect(); document.removeEventListener('visibilitychange', vis); };
+    return () => { ro.disconnect(); clearTimeout(timer.current); };
   }, []);
-  const spec = useMemo(() => nameSpecFor(size.w || innerWidth, size.h || innerHeight, phone), [size.w, size.h, size.f]);
 
-  function changeLight(i) { setLight(i); bus.light = i; bus.eng?.wake(); try { localStorage.setItem('vt-light', String(i)); } catch { } }
-
-  // keyboard: Space goes to the next project; arrows move between projects by where they are on screen
+  // the three.js field; without it (no engine yet, tier 0, no WebGL2) the still version below stays
   useEffect(() => {
-    const labels = () => SCENES.map(s => bus.labels[s.id]).filter(Boolean);
+    let dead = false;
+    import('./home/gl.js').then(m => m.mountField(host.current, { root: root.current, onLive: v => !dead && setLive(v) }))
+      .then(f => { if (dead) f?.dispose(); else if (f) { gl.current = f; f.set(ref.current); } })
+      .catch(e => console.warn('home field:', e?.message || e));
+    return () => { dead = true; gl.current?.dispose(); gl.current = null; };
+  }, []);
+
+  // keyboard: Space goes to the next project, arrows move by position, Escape puts the picture away
+  useEffect(() => {
     const onKey = e => {
-      if (!activeRef.current) return;
+      const { L, active, focus } = ref.current;
       const t = e.target;
-      const typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.closest?.('[role="dialog"],dialog'));
-      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === ' ' || e.code === 'Space') {
-        if (e.repeat || /^(BUTTON|SUMMARY)$/.test(t?.tagName || '') || t?.closest?.('[role="button"]')) return;
-        e.preventDefault();
-        const cur = bus.focusLabel || focusRef.current;
-        const i = SCENES.findIndex(s => s.id === cur);
-        labels()[(i + 1) % SCENES.length]?.focus({ preventScroll: true });
-        return;
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.closest?.('[role="dialog"],dialog'))) return;
+      const go1 = i => labels.current[SCENES[i].id]?.focus({ preventScroll: true, focusVisible: true });
+      const cur = document.activeElement?.closest?.('.rh-lab')?.dataset.id;
+      const i = SCENES.findIndex(s => s.id === (cur || focus));
+      if (e.key === 'Escape' && focus) { document.activeElement?.blur?.(); hold(null); return; }
+      if (e.key === ' ') {
+        if (e.repeat || /^(BUTTON|SUMMARY)$/.test(t?.tagName || '')) return;
+        e.preventDefault(); go1((i + 1) % SCENES.length); return;
       }
       if (!/^Arrow/.test(e.key)) return;
-      const curA = document.activeElement?.closest?.('.rh-lab');
-      if (!curA) { if (document.activeElement === document.body) { e.preventDefault(); labels()[0]?.focus({ preventScroll: true }); } return; }
+      if (!cur) { if (document.activeElement === document.body) { e.preventDefault(); go1(0); } return; }
       e.preventDefault();
-      const from = curA.dataset.id, p0 = bus.pos[from]; if (!p0) return;
-      const dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
-      let best = null, bs = Infinity;
-      for (const s of SCENES) {
-        if (s.id === from || !bus.pos[s.id]) continue;
-        const dx = bus.pos[s.id].x - p0.x, dy = bus.pos[s.id].y - p0.y, along = dx * dir[0] + dy * dir[1];
-        if (along <= 4) continue;
+      const at = j => { const r = L.items[j].rest.label; return [r.x + r.w / 2, r.y]; };
+      const p0 = at(i), dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+      let best = -1, bs = Infinity;
+      SCENES.forEach((s, j) => {
+        if (j === i) return;
+        const [x, y] = at(j), dx = x - p0[0], dy = y - p0[1], along = dx * dir[0] + dy * dir[1];
+        if (along <= 4) return;
         const score = along + Math.abs(dx * dir[1] - dy * dir[0]) * 2.2;
-        if (score < bs) { bs = score; best = s.id; }
-      }
-      if (!best) { const i = SCENES.findIndex(s => s.id === from), n = SCENES.length; best = SCENES[(i + (dir[0] + dir[1] > 0 ? 1 : n - 1)) % n].id; }
-      bus.labels[best]?.focus({ preventScroll: true });
+        if (score < bs) { bs = score; best = j; }
+      });
+      go1(best >= 0 ? best : (i + (dir[0] + dir[1] > 0 ? 1 : SCENES.length - 1)) % SCENES.length);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-  const focusRef = useRef(null); focusRef.current = focus;
-  useEffect(() => { if (active) bus.eng?.wake(); else { bus.focusLabel = null; bus.eng?.sleep(); } }, [active]);
 
   const nav = (e, hash) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault(); go(hash, e.currentTarget);
   };
-  const labelOn = id => () => { bus.focusLabel = id; bus.eng?.wake(); };
-  const labelOff = id => e => { if (bus.focusLabel === id && document.activeElement !== e.currentTarget) bus.focusLabel = null; };
-  const labelBlur = id => () => { if (bus.focusLabel === id) bus.focusLabel = null; };
+  // hover focuses with a mouse on wide screens; on narrow ones the names move when focused, so it waits for a tap
+  const enter = id => e => { if (e.pointerType === 'mouse' && L.mode === 'columns') hold(id); };
+  const leave = e => { if (e.pointerType === 'mouse' && L.mode === 'columns') release(); };
+  const dragged = e => down.current && Math.hypot(e.clientX - down.current[0], e.clientY - down.current[1]) > 8;
+  const onHit = id => e => {
+    if (dragged(e)) return;
+    if (ptype.current !== 'mouse' && ref.current.focus !== id) { hold(id); return; }
+    go('work-' + id, e.currentTarget);
+  };
+  const onDown = e => {
+    ptype.current = e.pointerType || 'mouse'; down.current = [e.clientX, e.clientY];
+    if (focus && !e.target.closest?.('.rh-hit,.rh-pic,a')) hold(null);
+  };
 
-  const dprCap = phone ? 1.5 : 2;
-  const nameStyle = { left: spec.cx + 'px', top: spec.cy + 'px', fontSize: spec.fs.toFixed(1) + 'px' };
-  const subTop = spec.cy + spec.fs * 0.5 + (phone ? 8 : 12);
+  const at = i => focus ? L.items[i].focus : L.items[i].rest;
+  const nm = L.name, subTop = nm.cy + nm.fs * 0.5 + (L.mode === 'stack' ? 4 : 12);
+  const shownScene = SCENES.find(s => s.id === shown);
+  const picKey = shownScene?.key, picW = picKey && DATA.works[picKey];
+  const picBox = picW && (() => { const ar = picW.w / picW.h2, w = Math.min(L.pic.w, L.pic.h * ar), h = w / ar; return { x: L.pic.x + (L.pic.w - w) / 2, y: L.pic.y + (L.pic.h - h) / 2, w, h }; })();
 
-  return html`<section ref=${root} className=${'r-home tone-dark' + (phone ? ' is-phone' : '') + (spec.compact ? ' is-compact' : '')} aria-labelledby="rh-name">
+  return html`<section ref=${root} className=${'r-home tone-dark is-' + L.mode + (focus ? ' has-focus' : '') + (live ? ' is-live' : focus ? ' is-pic' : '')}
+      aria-labelledby="rh-name" onPointerDown=${onDown} style=${{ '--lab': L.labelPx.toFixed(1) + 'px' }}>
     ${active ? html`<${GradientField} lib=${lib} focus=${focus} />` : null}
-    <div className="rh-stage" ref=${stage}>
-      ${ready ? html`<${Canvas} className="rh-canvas" flat=${true} dpr=${[1, dprCap]}
-          frameloop=${hidden || !active ? 'never' : RM ? 'demand' : 'always'}
-          gl=${{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-          camera=${{ fov: 42, near: 0.1, far: 200, position: [0, 0, 30] }}
-          onCreated=${({ gl }) => { gl.setClearColor(0x000000, 0); gl.domElement.setAttribute('aria-hidden', 'true'); }}>
-        <${FieldScene} bus=${bus} />
-      <//>` : null}
-    </div>
-    <canvas className="rh-fx" ref=${fx} aria-hidden="true"></canvas>
+    <div className="rh-stage" ref=${host} aria-hidden="true"></div>
 
-    <h1 className="rh-name" style=${nameStyle}>
-      <${VariableProximity} id="rh-name" text=${NAME_TEXT} from=${NAME_FROM} to=${NAME_TO} radius=${phone ? 110 : 170} falloff="gaussian" />
+    ${!live && html`<div className="rh-still" aria-hidden="true">
+      ${SCENES.map((s, i) => { const a = at(i).art; return html`<div key=${s.id} className=${'rh-art' + (focus === s.id ? ' is-on' : '')} style=${a.h ? box(a) : { ...box(L.items[i].rest.art), opacity: 0 }}>
+        ${s.order.slice(0, 3).map((k, j, all) => html`<img key=${k} src=${img(k)} alt="" decoding="async" draggable="false" style=${{ '--n': j - (all.length - 1) / 2 }} />`)}
+      </div>`; })}
+    </div>`}
+
+    <h1 className="rh-name" style=${{ left: nm.cx + 'px', top: nm.cy + 'px', fontSize: nm.fs.toFixed(1) + 'px' }}>
+      <${VariableProximity} id="rh-name" text=${NAME_TEXT} from=${NAME_FROM} to=${NAME_TO} radius=${L.mode === 'stack' ? 110 : 170} falloff="gaussian" />
     </h1>
-    <p className="rh-sub" ref=${sub} style=${{ left: spec.cx + 'px', top: subTop + 'px' }}>I design sites, apps and posts for ACM‑VIT at VIT Vellore.</p>
+    <p className="rh-sub" style=${{ left: nm.cx + 'px', top: subTop + 'px', maxWidth: Math.min(nm.max, 640) + 'px' }}>I design sites, apps and posts for ACM‑VIT at VIT Vellore.</p>
 
-    <div className="rh-sel" ref=${el => { bus.sel = el; }} aria-hidden="true">
-      <span className="rh-sel-n" ref=${el => { bus.selN = el; }}></span><span className="rh-sel-d" ref=${el => { bus.selD = el; }}></span><i></i><i></i><i></i><i></i>
+    <div className="rh-hits" aria-hidden="true">
+      ${SCENES.map((s, i) => { const it = L.items[i], r = L.mode === 'columns' ? union(it.rest.art, it.rest.label, it.focus.art, it.focus.label) : union(it.rest.art, it.rest.label);
+        return html`<div key=${s.id} className="rh-hit" data-id=${s.id} style=${box(r)} onPointerEnter=${enter(s.id)} onPointerLeave=${leave} onClick=${onHit(s.id)}></div>`; })}
     </div>
+    ${picBox && html`<div ref=${pic} className=${'rh-pic' + (focus ? ' on' : '')} style=${box(picBox)} aria-hidden="true"
+        onPointerEnter=${e => { if (e.pointerType === 'mouse') hold(); }} onPointerLeave=${leave}
+        onClick=${e => { if (focus && !dragged(e)) go('work-' + focus, e.currentTarget); }}>
+      <img key=${picKey} src=${img(picKey)} alt="" decoding="async" draggable="false" />
+    </div>`}
 
     <nav className="rh-nav" aria-label="Home">
-      <ul className="rh-pages" style=${spec.compact ? { top: (subTop + subH + 10) + 'px' } : null}>
-        ${PAGES.map(p => html`<li key=${p.t}>${p.href
-          ? html`<a className="rh-pg" href=${p.href}>${p.t}</a>`
-          : html`<a className=${'rh-pg' + (p.gold ? ' is-gold' : '')} href=${'#' + p.hash} onClick=${e => nav(e, p.hash)}>${p.t}</a>`}</li>`)}
+      <ul className="rh-pages" style=${box(L.nav)}>
+        ${PAGES.map(([hash, t]) => html`<li key=${hash}><a className=${'rh-pg' + (hash === 'contact' ? ' is-gold' : '')} href=${'#' + hash} onClick=${e => nav(e, hash)}>${t}</a></li>`)}
       </ul>
       <ul className="rh-projects" aria-label="Projects">
-        ${SCENES.map(s => html`<li key=${s.id}><a className="rh-lab" data-id=${s.id} href=${'#work-' + s.id}
-            ref=${el => { bus.labels[s.id] = el; }} style=${{ '--c': s.pal[2] }}
-            onClick=${e => nav(e, 'work-' + s.id)} onPointerEnter=${labelOn(s.id)} onPointerLeave=${labelOff(s.id)}
-            onFocus=${labelOn(s.id)} onBlur=${labelBlur(s.id)}>
-          <span className="rh-lab-sw" aria-hidden="true"></span><span>${s.nav}</span>
-        </a></li>`)}
+        ${SCENES.map((s, i) => { const r = at(i).label;
+          return html`<li key=${s.id}><a className=${'rh-lab' + (focus === s.id ? ' is-on' : focus ? ' is-dim' : '')} data-id=${s.id} href=${'#work-' + s.id}
+              ref=${el => { labels.current[s.id] = el; }} style=${{ '--c': s.pal[2], transform: `translate3d(${(r.x + r.w / 2).toFixed(1)}px,${r.y.toFixed(1)}px,0) translateX(-50%)`, height: r.h + 'px' }}
+              onClick=${e => nav(e, 'work-' + s.id)} onPointerEnter=${enter(s.id)} onPointerLeave=${leave}
+              onFocus=${e => { if (e.currentTarget.matches(':focus-visible')) hold(s.id); }} onBlur=${release}>
+            <span>${s.nav}</span>
+          </a></li>`; })}
       </ul>
     </nav>
-
-    <div className="rh-wid" role="group" aria-label="Widgets">
-      <${Die} bus=${bus} compact=${spec.compact} />
-      <div className="rh-wid-row">
-        <${Colours} id=${colId} pulse=${pulse} />
-        <${Light} value=${light} onChange=${changeLight} />
-      </div>
-      <${SplineSlot} />
-    </div>
-    ${!phone ? html`<p className="rh-hint">Space goes to the next project. Drag the field to tilt it.</p>` : null}
-
-    <div className="rh-cur" ref=${el => { bus.cur = el; }} aria-hidden="true">
-      <svg className="rh-cur-a" viewBox="0 0 20 22"><path d="M2 1.5l15 8.2-6.6 1.6-3.2 6.2z" /></svg>
-      <svg className="rh-cur-e" viewBox="0 0 24 24"><path d="M15.5 3.5a2.8 2.8 0 014 4l-2 2 1 1-1.6 1.6-1-1-7.2 7.2-3.4.9.9-3.4 7.2-7.2-1-1 1.6-1.6 1 1z" /></svg>
-      <span className="rh-cur-n">Vaidant</span>
-    </div>
-    <div className="rh-chip" ref=${el => { bus.chip = el; }} aria-hidden="true"><i></i><span></span></div>
+    ${L.hint ? html`<p className="rh-hint" style=${box(L.hint)}>Space goes to the next project.${live && !RM ? ' Drag to tilt.' : ''}</p>` : null}
   </section>`;
 }

@@ -1,11 +1,12 @@
 // The command menu (cmdk in a shadcn Dialog). Cmd/Ctrl+K anywhere, or the Jump to button in the status bar.
-// Lists every page, every project (DATA.scenes), the film, and contact actions. Keyboard first: type, arrows, Enter.
+// Lists every page, every project (DATA.scenes), contact actions, and two tools for the page you are on. Keyboard first: type, arrows, Enter.
 // openCommand() / APP.openCommand() open it from anywhere. On phones it is a half sheet (ui/sheet.js) that opens at
 // half height without popping the keyboard, and goes to full height when you tap the search field.
 import { html, Fragment, useState, useEffect, useSyncExternalStore, go, DATA, CONTACT, APP, haptic } from '../core.js';
 import { Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator } from './command.js';
 import { Icon } from './icons.js';
 import { Sheet } from './sheet.js';
+import { toggleBlueprint, canBlueprint, pageGradient } from './page-tools.js';
 
 const narrowMQ = matchMedia('(max-width: 600px)');
 const useNarrow = () => useSyncExternalStore(f => (narrowMQ.addEventListener('change', f), () => narrowMQ.removeEventListener('change', f)), () => narrowMQ.matches);
@@ -22,7 +23,6 @@ const PAGES = [
   { hash: 'home', label: 'Home', icon: 'home', words: 'start particles' },
   { hash: 'work', label: 'Work', icon: 'work', words: 'projects case studies acm' },
   { hash: 'about', label: 'About', icon: 'about', words: 'me id card bio' },
-  { hash: 'notes', label: 'Notes', icon: 'notes', words: 'gradients colour type rules halftone' },
   { hash: 'contact', label: 'Contact', icon: 'contact', words: 'email phone linkedin hire' },
 ];
 
@@ -70,9 +70,6 @@ export function CommandMenu() {
         ${PAGES.map(p => html`<${CommandItem} key=${p.hash} value=${'page ' + p.label} keywords=${p.words.split(' ')} onSelect=${page(p.hash)}>
           <${Icon} name=${p.icon} size=${18} /><span>${p.label}</span>
         <//>`)}
-        <${CommandItem} value="page the film" keywords=${['film', 'scroll', 'movie', 'reel']} onSelect=${run(() => follow('film/'))}>
-          <${Icon} name="film" size=${18} /><span>The film</span><${CommandShortcut}>A scroll film of the work<//>
-        <//>
       <//>
       <${CommandSeparator} />
       <${CommandGroup} heading="Projects">
@@ -80,6 +77,15 @@ export function CommandMenu() {
           <${Icon} name="work" size=${18} /><span className="truncate">${s.title}</span><${CommandShortcut}>${s.specs?.[0]?.[1] || ''}<//>
         <//>`)}
       <//>
+      ${canBlueprint() && html`<${CommandSeparator} />
+      <${CommandGroup} heading="This page">
+        <${CommandItem} value="act show the blueprint of this page" keywords=${['grid', 'layout', 'measure', 'columns']} onSelect=${run(() => toggleBlueprint())}>
+          <${Icon} name="ruler" size=${18} /><span>Show this page as a blueprint</span><${CommandShortcut}>G<//>
+        <//>
+        ${pageGradient() && html`<${CommandItem} value="act copy this gradient as css" keywords=${['gradient', 'css', 'colour']} onSelect=${run(async () => { const m = await import('../lib/gradient.js'); APP.copy(m.gradientCss(pageGradient()), 'Gradient copied as CSS'); })}>
+          <${Icon} name="copy" size=${18} /><span>Copy this page’s gradient as CSS</span>
+        <//>`}
+      <//>`}
       <${CommandSeparator} />
       <${CommandGroup} heading="Reach me">
         <${CommandItem} value="act copy email address" keywords=${['mail', CONTACT.email]} onSelect=${run(() => APP.copy(CONTACT.email, 'Email address copied'))}>

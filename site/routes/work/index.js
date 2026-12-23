@@ -1,13 +1,13 @@
 // The Work index (#work): eight projects in one of three layouts (a snapping Rail, a 3D Rolodex
 // wheel, or a big-type hover Index), a bold gradient field that follows the project in front,
-// riso cards that resolve on hover, the "Vaidant" pointer, and a finale that opens the film.
+// riso cards that resolve on hover and the "Vaidant" pointer.
 // From the "10 website effects" reel: the title is a video text mask (idx-mask.js), the covers
 // stack and fly out on the first visit (idx-intro.js), the Index and Rolodex layouts (idx-list.js,
 // idx-rolodex.js), and a trail of tumbling 3D cards over the open parts of the page (idx-trail.js).
 import { html, useState, useEffect, useLayoutEffect, useRef, useCallback, go, RM, ToggleGroup, motion, AnimatePresence, ensureCss, haptic } from '../../core.js';
 import { useSquircle } from './feel.js';
 import { SCENES, WORKS, Img, Field, firstSentence, clamp, paletteStyle, useAnnounce, useRouteScroll, jumpTo } from './util.js';
-import { risoDispose } from './riso.js';
+import { quality } from '../../lib/quality.js';
 import { FollowingPointer } from './pointer.js';
 import { bus, capture, flipInto } from './anim.js';
 import { useRisoFrame, risoHandlers, touchish, finePointer } from './idx-shared.js';
@@ -16,6 +16,7 @@ import { introWanted, playStackIntro } from './idx-intro.js';
 import { HoverIndex } from './idx-list.js';
 import { Rolodex } from './idx-rolodex.js';
 
+ensureCss('type.css');
 ensureCss('work-index.css');
 
 const N = SCENES.length;
@@ -194,7 +195,7 @@ export function WorkIndex() {
   }, []);
   // the 3D card trail: fine pointers only, loaded on the first mouse move
   useEffect(() => {
-    if (!fine || RM) return;
+    if (!fine || RM || quality.tier < 2) return;
     const el = root.current; let stop = null, dead = false;
     const first = e => {
       if (e.pointerType !== 'mouse') return;
@@ -204,7 +205,6 @@ export function WorkIndex() {
     el.addEventListener('pointermove', first);
     return () => { dead = true; el.removeEventListener('pointermove', first); stop?.(); };
   }, [fine]);
-  useEffect(() => () => { setTimeout(risoDispose, 0); }, []);
 
   const open = useCallback((id, frame) => {
     capture(frame, id);
@@ -223,10 +223,9 @@ export function WorkIndex() {
       <//>
     </div>
     <div className="wk-trail" ref=${trailRef} aria-hidden="true"></div>
-    <a className="wk-btn wk-film-top" href="film/">Watch them all as a film</a>
     <header className="wk-ihead">
       <${TitleMask} text="Work" delay=${back ? 0.05 : 0} titleRef=${title} />
-      <p className="wk-sub">Sites, apps, posts and reels I designed for ACM‑VIT. You can also <a className="wk-film" href="film/">watch them all as a film</a>.</p>
+      <p className="wk-sub">Sites, apps, posts and reels I designed for ACM‑VIT.</p>
       <${ToggleGroup.Root} type="single" className="wk-mode" aria-label="Layout" value=${mode} onValueChange=${pick}>
         ${MODES.map(([v, l]) => html`<${ToggleGroup.Item} key=${v} className="wk-seg" value=${v}>${l}<//>`)}
       <//>
@@ -236,10 +235,10 @@ export function WorkIndex() {
         : mode === 'index' ? html`<${HoverIndex} key="index" open=${open} apiRef=${apiRef} setCur=${setCur} fine=${fine} />`
         : html`<${Rail} key="rail" ...${props} />`}
     <//>
-    <a className="wk-finale" href="film/">
-      <${Field} preset="moltenGlass" className="wk-finale-f" />
-      <span className="wk-finale-t">Watch them all as a film</span>
-      <span className="wk-finale-n">${SCENES.map(x => html`<span key=${x.id}>${x.nav}</span>`)}</span>
-    <//>
+    <footer className="wk-end">
+      <p>Want to talk about any of these?</p>
+      <a className="lnk" href="#contact" onClick=${e => { e.preventDefault(); go('contact', e.currentTarget); }}>Contact me</a>
+      <a className="lnk" href="#about" onClick=${e => { e.preventDefault(); go('about', e.currentTarget); }}>About me</a>
+    </footer>
   </div>`;
 }

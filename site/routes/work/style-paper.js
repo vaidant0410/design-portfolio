@@ -7,6 +7,7 @@
 // Pointer near a lantern swings it; pointing at the sky or tapping sends a gust of petals.
 // Reduced motion: one still picture. Phones: fewer sheets and flowers, no pointer parallax.
 import { html, useEffect, useRef, RM } from '../../core.js';
+import { quality, onQuality } from '../../lib/quality.js';
 import { rng, hash, clamp, visibility } from './util.js';
 import { noise2, makeCanvas, fibreTile, headerScroll, scheduler, fitSize, markStyled } from './style-kit.js';
 
@@ -32,7 +33,7 @@ export default function PaperWorld({ s, hostRef }) {
     const N = noise2(hash('c2c-paper')), grain = fibreTile(256, 11, { light: 0.06, dark: 0.065, fibres: 120 });
     // a ragged mask for torn edges: short streaks cut out of the pale band so it reads as fibres
     const rag = makeCanvas(64, 64); { const y = rag.getContext('2d'), R = rng(7); for (let i = 0; i < 220; i++) { y.fillStyle = `rgba(0,0,0,${0.4 + R() * 0.6})`; y.fillRect(R() * 64, R() * 64, 0.6 + R() * 2.2, 1 + R() * 3.5); } }
-    let S = null, sheets = [], tree = null, lanterns = [], sprites = null;
+    let S = null, flat = null, sheets = [], tree = null, lanterns = [], sprites = null;
     const petals = [];
     const par = { x: 0, y: 0, tx: 0, ty: 0 }; let sy = 0, on = true, last = 0, lastGust = 0, px = -1, pvx = 0, pt = 0, drawn = false;
 
@@ -300,24 +301,31 @@ export default function PaperWorld({ s, hostRef }) {
       lanterns = picks.map(([x, y], i) => ({ ax: x, ay: y, len: (40 + RL() * 120) * sc, r: (20 + RL() * 10) * sc * (i % 2 ? 0.85 : 1.1), a: lanterns[i]?.a || 0, v: lanterns[i]?.v || 0 }));
       lanterns.forEach(l => { l.sp = lanternSprite(l.r); });
       sprites = petalSprites();
+      flat = null;
+      if (quality.tier === 0) {
+        flat = [makeCanvas(canvas.width, canvas.height), makeCanvas(canvas.width, canvas.height)];
+        for (const sh of sheets) flat[sh.depth < 1 ? 0 : 1].getContext('2d').drawImage(sh.c, Math.round(sh.bx * S.d), Math.round(sh.by * S.d));
+      }
       return true;
     }
 
     /* ---------------------------------------------- per frame */
-    const off = dep => [-par.x * dep * (S.w < 760 ? 8 : 18), -par.y * dep * 10 + sy * 0.3 * (1 - dep)];
+    const off = dep => flat ? [0, 0] : [-par.x * dep * (S.w < 760 ? 8 : 18), -par.y * dep * 10 + sy * 0.3 * (1 - dep)];
     function lanternPos(l) {
       const [ox, oy] = off(0.66), x = l.ax + ox, y = l.ay + oy;
       return { x, y, bx: x + Math.sin(l.a) * (l.len + l.r * 1.2), by: y + Math.cos(l.a) * (l.len + l.r * 1.2) };
     }
     function frame(now) {
       if (!S) return;
+      if (flat && drawn && now - last < 30) { kick(); return; }
       const dt = drawn && !RM ? Math.min(0.05, (now - (last || now)) / 1000) : 0; last = now;
       let moving = false;
       // parallax eases toward the pointer
       if (!RM) { par.x += (par.tx - par.x) * Math.min(1, dt * 7 || 1); par.y += (par.ty - par.y) * Math.min(1, dt * 7 || 1); if (Math.abs(par.tx - par.x) + Math.abs(par.ty - par.y) > 0.002) moving = true; }
       const { w, h, d } = S;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
-      for (const sh of sheets) {
+      if (flat) { g.drawImage(flat[0], 0, 0); drawLanterns(dt); g.drawImage(flat[1], 0, 0); }
+      else for (const sh of sheets) {
         if (sh.depth === 1) drawLanterns(dt);
         const [ox, oy] = off(sh.depth);
         g.drawImage(sh.c, Math.round((sh.bx + ox) * d), Math.round((sh.by + oy) * d));
@@ -376,10 +384,10 @@ export default function PaperWorld({ s, hostRef }) {
     }
     const pos = e => { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const onMove = e => {
-      if (!S) return;
+      if (!S || flat) return; // weak machines: taps only
       const [x, y] = pos(e);
       if (px >= 0) pvx = (x - px) / Math.max(1, e.timeStamp - pt) * 1000; pt = e.timeStamp; px = x;
-      if (e.pointerType === 'mouse') { par.tx = clamp(x / S.w * 2 - 1, -1, 1); par.ty = clamp(y / S.h * 2 - 1, -1, 1); }
+      if (e.pointerType === 'mouse' && !flat) { par.tx = clamp(x / S.w * 2 - 1, -1, 1); par.ty = clamp(y / S.h * 2 - 1, -1, 1); }
       if (e.pointerType === 'mouse' || e.buttons & 1) brush(x, y, pvx);
       kick();
     };
@@ -388,15 +396,16 @@ export default function PaperWorld({ s, hostRef }) {
     const onLeave = () => { px = -1; par.tx = 0; par.ty = 0; kick(); };
     host.addEventListener('pointermove', onMove); host.addEventListener('pointerenter', onEnter);
     host.addEventListener('pointerdown', onDown); host.addEventListener('pointerleave', onLeave);
-    const scr = headerScroll(host, y => { const ny = Math.min(y, S?.h || 0); if (RM || ny === sy) return; sy = ny; kick(); });
+    const scr = headerScroll(host, y => { const ny = Math.min(y, S?.h || 0); if (RM || flat || ny === sy) return; sy = ny; kick(); });
     sy = RM ? 0 : scr.read();
 
     let rebuild = 0;
     const ro = new ResizeObserver(() => { cancelAnimationFrame(rebuild); rebuild = requestAnimationFrame(() => { if (build()) { drawn = false; frame(performance.now()); markStyled(host); } }); });
     ro.observe(canvas);
     const unvis = visibility(canvas, v => { on = v; if (v) kick(); });
+    const unq = onQuality(() => { if (build()) { drawn = false; kick(); } });
     return () => {
-      kick.stop(); cancelAnimationFrame(rebuild); ro.disconnect(); unvis(); scr.stop(); markStyled(host, false);
+      unq(); kick.stop(); cancelAnimationFrame(rebuild); ro.disconnect(); unvis(); scr.stop(); markStyled(host, false);
       host.removeEventListener('pointermove', onMove); host.removeEventListener('pointerenter', onEnter);
       host.removeEventListener('pointerdown', onDown); host.removeEventListener('pointerleave', onLeave);
       sheets = []; lanterns = []; sprites = null;

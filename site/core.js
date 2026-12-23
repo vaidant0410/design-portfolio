@@ -5,8 +5,8 @@ export { DATA, CONTACT, REELS, img } from './data.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Routes are plain hash names: #home (or empty), #work, #work-<id>, #about, #notes, #contact. The film lives at film/.
-const parse = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'home'; const [base, ...rest] = h.split('-'); return { base: base || 'home', param: rest.join('-') || null, hash: h }; };
+// Routes are plain hash names: #home (or empty), #work, #work-<id>, #about, #contact. Old #notes links open About.
+const parse = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'home'; const [base, ...rest] = h.split('-'); return { base: base === 'notes' ? 'about' : base || 'home', param: rest.join('-') || null, hash: h }; };
 let cur = parse(), origin = null; const subs = new Set();
 addEventListener('hashchange', () => { cur = parse(); subs.forEach(f => f()); });
 export const useRoute = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => cur);

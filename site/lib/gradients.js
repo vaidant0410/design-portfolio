@@ -160,17 +160,4 @@ export const PRESETS = {
     stops: [0, 0.22, 0.5, 0.68, 0.86, 1],
     params: { folds: 1.25, foldAngle: -24, stretch: 1.9, sheen: 0.55, lightFrom: -70 },
   },
-  notes: {
-    name: 'Notes', kind: 'bezier', grain: 0.07,
-    colors: ['oklch(0.92 0.09 200)', 'oklch(0.66 0.15 240)', 'oklch(0.4 0.17 265)', 'oklch(0.2 0.08 270)', 'oklch(0.11 0.03 270)'],
-    params: { spread: 1.8, symmetric: 1, curve: 0.9, angle: -18 },
-  },
 };
-
-const GROUP = { violetSheets: 'getgradients.com', moltenGlass: 'getgradients.com', auroraSilk: 'getgradients.com', indigoHero: 'getgradients.com', ditherEmber: 'getgradients.com', screen: 'Project', c2c: 'Project', zod: 'Project', ocs: 'Project', ocsd: 'Project', acm: 'Project', dsp: 'Project', logs: 'Project', home: 'Route', about: 'Route', contact: 'Route', notes: 'Route' };
-const KIND_NAME = { silk: 'Silk', warp: 'Domain warping', mesh: 'Mesh grid', bezier: 'Soft bezier', columns: 'Fluted columns', aurora: 'Aurora', dither: 'Ordered dither', nebula: 'Nebula' };
-
-// For the Notes gallery: [{ id, name, kind, generator, group, colors }]
-export const GRADIENT_LIST = Object.entries(PRESETS).map(([id, p]) => ({
-  id, name: p.name, kind: p.kind, generator: KIND_NAME[p.kind] + (p.params?.dither ? ' + dither' : ''), group: GROUP[id] || 'Original', colors: p.colors,
-}));

@@ -70,8 +70,8 @@
   --scrim:oklch(0.2 0.02 285 / 0.28)}
 
 /* A dark world keeps the dark tokens in either appearance. Home, Work (index and cases) and Contact are dark worlds
-   (particles, project colours, night scenes), so their route layers are pinned here; About follows the appearance and
-   Notes keeps its sand page. To let a page body follow light, take its route out of this list (or put .tone-light on
+   (particles, project colours, night scenes), so their route layers are pinned here; About follows the appearance.
+   To let a page body follow light, take its route out of this list (or put .tone-light on
    a part of it). */
 .tone-dark,[data-tone="dark"],.route[data-route="home"],.route[data-route="work"],.route[data-route="contact"]{color-scheme:dark;
   --bg:oklch(0.145 0.006 285);--s1:oklch(0.185 0.007 285);--s2:oklch(0.225 0.008 285);--s3:oklch(0.27 0.009 285);

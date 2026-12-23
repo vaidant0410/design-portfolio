@@ -8,7 +8,7 @@ const SHELF = [                       // which print stands for each project, an
   ['screen', 'reel1-a', 11, 'b'], ['zod', 'z-post7', 23, 'f'], ['c2c', 'c2c-landing', 36, 'b'], ['acm', 'acm-splash', 44, 'f'],
   ['ocs', 'ocs-l-design', 62, 'b'], ['dsp', 'dsp-story', 59, 'f'], ['ocsd', 'ocs-design-welcome', 88, 'b'], ['logs', 'logs-jiya', 78, 'f']
 ];
-const PAGES = [['work', 'Work'], ['film', 'Film'], ['about', 'About'], ['notes', 'Notes'], ['contact', 'Contact']];
+const PAGES = [['work', 'Work'], ['about', 'About'], ['contact', 'Contact']];
 const nav = h => e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return; e.preventDefault(); go(h, e.currentTarget); };
 
 /** grad: { preset, colors, kind, params, fallback } for the backdrop behind the shelf. */
@@ -42,8 +42,7 @@ export function Footer({ grad }) {
     </div>
     <div className="ab-foot-slab">
       <nav className="ab-foot-cols" aria-label="Footer">
-        <div><h2 className="ab-foot-h">Pages</h2><ul>${PAGES.map(([h, t]) => html`<li key=${h}>${h === 'film'
-          ? html`<a href="film/">${t}</a>` : html`<a href=${'#' + h} onClick=${nav(h)}>${t}</a>`}</li>`)}</ul></div>
+        <div><h2 className="ab-foot-h">Pages</h2><ul>${PAGES.map(([h, t]) => html`<li key=${h}><a href=${'#' + h} onClick=${nav(h)}>${t}</a></li>`)}</ul></div>
         <div><h2 className="ab-foot-h">Projects</h2><ul>${DATA.scenes.map(s => html`<li key=${s.id}><a href=${'#work-' + s.id} onClick=${nav('work-' + s.id)}>${s.nav}</a></li>`)}</ul></div>
         <div><h2 className="ab-foot-h">Contact</h2><ul>
           <li><a href=${'mailto:' + CONTACT.email}>Email</a></li>

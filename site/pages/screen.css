@@ -1,0 +1,30 @@
+/* Instagram page (routes/work/pages/screen.js) */
+.sc .sc-main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-6)}
+.sc h2{margin:0;font:800 clamp(2rem,3.6vw,3.25rem)/1 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 70;text-wrap:balance}
+.sc-intro{display:grid;gap:var(--sp-4);align-items:start}
+.sc-reel{display:grid;gap:var(--sp-3);align-items:center;scroll-margin-top:96px}
+.sc-stage{perspective:1100px}
+.r-work .sc-still{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform 140ms var(--ease),scale var(--t-ui) var(--ease)}
+.r-work .sc-still img{aspect-ratio:1106/586;object-fit:cover}
+.sc-say{display:grid;gap:var(--sp-2);justify-items:start;align-content:center}
+.sc-say p{margin:0;font-size:1.125rem;line-height:1.5;max-width:28ch;color:var(--fg2)}
+@media (min-width:760px){
+  .sc-intro{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--gut)}
+  .sc-reel{grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:var(--sp-4)}
+  .sc-reel.is-flip{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}
+  .sc-reel.is-flip .sc-stage{order:2}
+  .sc-reel.is-flip .sc-say{justify-items:end;text-align:right}
+}
+.sc-feed{display:grid;gap:var(--sp-3)}
+.sc-feed-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--sp-2) var(--sp-4)}
+.sc-feed-head p{flex-basis:100%;margin:0;font-size:1.125rem;color:var(--fg2)}
+.sc-acts,.sc-sets{display:flex;flex-wrap:wrap;gap:0 var(--sp-3);margin:0}
+.sc-table{position:relative;height:720px;border-radius:calc(20px * var(--sq-k));overflow:hidden;
+  background:radial-gradient(oklch(1 0 0 / .07) 1px,transparent 1.6px) 0 0/22px 22px,oklch(0.25 0.035 320 / .82)}
+.r-work .sc-print{position:absolute;left:0;top:0;margin:0;padding:0;border:0;border-radius:calc(8px * var(--sq-k));background-size:300% 100%;background-color:var(--s2);
+  outline:1px solid oklch(1 0 0 / .2);outline-offset:-1px;cursor:grab;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+  transition:scale 140ms var(--ease),outline-color var(--t-ui)}
+.r-work .sc-print:hover{outline-color:var(--ink)}
+.r-work .sc-print.is-held{cursor:grabbing;scale:1.04;outline:2px solid var(--ink)}
+.r-work .sc-print:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.r-work .sc-still,.r-work .sc-print{transition:none}}

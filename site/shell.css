@@ -192,6 +192,10 @@
 @keyframes ui-tip-in{from{opacity:0;scale:.94}}
 @keyframes ui-tip-out{to{opacity:0;scale:.96}}
 
-/* light pages (Notes sets html[data-route-tone=light]): sand band, dark type, in either appearance */
-html[data-route-tone="light"] .bar{--fg:oklch(0.21 0.02 60);--fg2:oklch(0.36 0.03 60);--fg3:oklch(0.42 0.03 60);--line:oklch(0.2 0.02 60 / 0.16);--line2:oklch(0.2 0.02 60 / 0.26);
-  --mat-thin:oklch(0.815 0.054 64 / 0.62);--mat-edge:oklch(0.2 0.02 60 / 0.14);--mat-fill:oklch(0.2 0.02 60 / 0.05);--mat-fill2:oklch(0.2 0.02 60 / 0.09);color:var(--fg)}
+/* ---------- light rendering (data-q 0 and 1, lib/quality.js) ----------
+   Glass blur, fade masks and blurred shadows are redrawn on every scrolled frame. On a weak graphics chip that is
+   most of the frame, so the two lowest tiers use solid materials and plain gradients in their place. */
+html:is([data-q="0"],[data-q="1"]):is(:root:not(#rt)),html:is([data-q="0"],[data-q="1"]) :is(.tone-dark,.tone-light,[data-tone],.route[data-route]):not(#rt){
+  --mat-filter:none;--mat-thin:color-mix(in oklch,var(--s2) 94%,transparent);--mat-regular:var(--s2);--mat-thick:var(--s2)}
+html:is([data-q="0"],[data-q="1"]) .bar::before{-webkit-mask-image:none;mask-image:none;background:linear-gradient(to bottom,var(--mat-thin) 55%,transparent)}
+html:is([data-q="0"],[data-q="1"]) .route-layer:not([data-phase]){will-change:auto}
