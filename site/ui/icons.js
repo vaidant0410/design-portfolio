@@ -9,6 +9,8 @@ const P = {
   about: html`<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="10.6" r="2"/><path d="M6.3 15.5c.6-1.2 1.5-1.8 2.7-1.8s2.1.6 2.7 1.8M14.3 10h3.4M14.3 13.5h3.4"/>`,
   contact: html`<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.6 7.5-5.6"/>`,
   search: html`<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.5 4.5"/>`,
+  left: html`<path d="M14.5 5.5 8 12l6.5 6.5"/>`,
+  right: html`<path d="M9.5 5.5 16 12l-6.5 6.5"/>`,
   close: html`<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`,
   copy: html`<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>`,
   tick: html`<path d="M5 12.6l4.4 4.4L19 7.4"/>`,

@@ -1,6 +1,6 @@
 // Effect 9, "rolodex carousel": the eight covers stand around a 3D wheel (CSS 3D), each at its own
 // shape and the same height, spaced by their widths along the rim.
-// Drag, the wheel/trackpad, the arrow keys or the buttons turn it; it springs to the nearest project.
+// Drag, the wheel/trackpad, the arrow keys or the arrows at its sides turn it; it springs to the nearest project.
 // While it turns, the cards fan further apart and close up again as it settles. The card in front is
 // sharp and resolved; the others stand angled, a little soft, printed in the riso inks (riso.js).
 // Only a sideways scroll turns the wheel; up/down always scrolls the page, so nothing holds the scroll.
@@ -9,6 +9,7 @@ import { html, useRef, useState, useLayoutEffect, useEffect, RM, motion, Animate
 import { useSquircle } from './feel.js';
 import { SCENES, WORKS, Img, clamp, firstSentence, useAnnounce } from './util.js';
 import { useRisoFrame, risoHandlers } from './idx-shared.js';
+import { Icon } from '../../ui/icons.js';
 
 const N = SCENES.length;
 const GAP = 22; // px of rim between two covers at rest
@@ -185,6 +186,8 @@ export function Rolodex({ registry, cur, setCur, open, apiRef }) {
     <div className="wk-ro-stage" ref=${stageRef} data-lenis-prevent>
       <ul className="wk-ro-ring" ref=${ringRef} aria-label="Projects">${SCENES.map((x, i) => html`<${Card} key=${x.id} s=${x} i=${i} registry=${registry} />`)}</ul>
     </div>
+    <button type="button" className="wk-ro-ar is-l" aria-label="Previous project" aria-disabled=${c === 0} onClick=${() => { haptic('tap'); apiRef.current?.step(-1); }}><${Icon} name="left" size=${26} /></button>
+    <button type="button" className="wk-ro-ar is-r" aria-label="Next project" aria-disabled=${c === N - 1} onClick=${() => { haptic('tap'); apiRef.current?.step(1); }}><${Icon} name="right" size=${26} /></button>
     <div className="wk-ro-cap" aria-hidden="true">
       <${AnimatePresence} initial=${false} mode="popLayout">
         <${motion.div} key=${s.id} className="wk-ro-capin"
@@ -195,9 +198,7 @@ export function Rolodex({ registry, cur, setCur, open, apiRef }) {
       <//>
     </div>
     <div className="wk-bar">
-      <button type="button" className="wk-btn" onClick=${() => apiRef.current?.step(-1)}>Previous</button>
       <p className="wk-count" aria-hidden="true"><span className="wk-roll"><span style=${{ '--n': c + 1 }}>${digits}</span></span><span className="wk-of"> / ${N}</span></p>
-      <button type="button" className="wk-btn" onClick=${() => apiRef.current?.step(1)}>Next</button>
     </div>
     <p className="vh" aria-live="polite" ref=${liveRef}></p>
   </div>`;

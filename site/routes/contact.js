@@ -2,12 +2,11 @@
 // A full-bleed gradient band, the headline, then three rows (email, phone, LinkedIn). Each row shows the address
 // itself in big type (mailto and tel links fail for many people, so the text is always there to read and copy).
 // Desktop: Copy and Write/Call/Open buttons on each row. Touch: swipe a row left to uncover them.
-// Copy goes through APP.copy (which toasts); the tick draws in with Anime.js. The plinth footer is the finale.
+// Copy goes through APP.copy (which toasts); the tick draws in with Anime.js. The pixel sphere is the finale.
 import { html, useRef, useEffect, useState, useLayoutEffect, CONTACT, APP, RM, ensureCss, go, useRouteCtx, haptic } from '../core.js';
 import './work/feel.js'; // shared touches: symbol replace and rolling-number styles
 import { Button } from '../ui/button.js';
 import { Field, useScroller } from './about/kit.js';
-import { Footer } from './about/footer.js';
 import { Elastic } from './about/elastic.js';
 
 ensureCss('about.css');
@@ -107,7 +106,7 @@ function fitRows(list) {
   });
 }
 
-// The finale: a sphere of pixels with my project pictures inside (routes/about/storm.js).
+// The finale: a sphere of pixels with the project pictures inside (routes/about/storm.js).
 // Its code loads only once the section comes near the screen; the engine is disposed on unmount.
 function Storm() {
   const sec = useRef(null), host = useRef(null), eng = useRef(null);
@@ -132,11 +131,11 @@ function Storm() {
   useEffect(() => { eng.current?.setActive?.(ctx.active !== false); }, [ctx.active, ready]);
   return html`<section className=${'ct-storm' + (on ? ' is-on' : '')} ref=${sec} aria-labelledby="ct-storm-h">
     <div className="ct-storm-t">
-      <h2 id="ct-storm-h" className="ct-storm-h">Every pixel in this sphere comes from my work.</h2>
+      <h2 id="ct-storm-h" className="ct-storm-h">This sphere is made of pixels from Vaidant’s work.</h2>
       <p className="ct-storm-p"><span className="ab-hf">Press and hold the sphere and it bursts into a storm of pixels. Let go and it pulls itself back together.</span><span className="ab-ht">Tap the sphere and it bursts into a storm of pixels, then pulls itself back together.</span></p>
     </div>
     <div className=${'ct-orb' + (ready ? ' is-ready' : '')} ref=${host} role="button" tabIndex="0" aria-pressed=${on}
-      aria-label="A sphere of pixels with my project pictures inside. Press to scatter it."></div>
+      aria-label="A sphere of pixels with Vaidant's project pictures inside. Press to scatter it."></div>
   </section>`;
 }
 
@@ -154,12 +153,11 @@ export default function Contact() {
   return html`<div className="r-contact tone-dark" ref=${root}>
     <div className="ct-band"><${Field} ...${GRAD} /></div>
     <section className="ct">
-      <${Elastic} className="ct-h" text="Email me, call me, or find me on LinkedIn." base=${{ wdth: 70, wght: 860 }} />
-      <p className="ct-sub">I’m looking for a design or product internship.
+      <${Elastic} className="ct-h" text="Email, call or find Vaidant on LinkedIn." base=${{ wdth: 70, wght: 860 }} />
+      <p className="ct-sub">Vaidant is looking for a design or product internship.
         <span className="ct-tip ab-hf"> Copy any of these with its button.</span><span className="ct-tip ab-ht"> Swipe a row left to copy it, or tap it to open it.</span></p>
       <ul className="ct-rows" ref=${list}>${ROWS.map(r => html`<${Row} key=${r.k} row=${r} />`)}</ul>
     </section>
     <${Storm} />
-    <${Footer} grad=${GRAD} />
   </div>`;
 }

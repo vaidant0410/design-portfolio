@@ -10,6 +10,7 @@ import {
   html, React, createRoot, useRoute, useState, useEffect, useRef, useLayoutEffect, useMemo, lazy, Suspense, motion, MotionConfig,
   RouteCtx, takeOrigin, RM, DATA, go,
 } from './core.js';
+import { ScrollBar } from './ui/scrollbar.js';
 import { StatusBar } from './ui/statusbar.js';
 import { Dock } from './ui/dock.js';
 import { CommandMenu } from './ui/command-menu.js';
@@ -152,7 +153,7 @@ function Layer({ l, top, onEntered, onGone }) {
   else if (l.back && !RM) animate = { clipPath: clipTo(l.back), opacity: 0, transition: { clipPath: { duration: 0.36, ease: EASE_IN }, opacity: { duration: 0.14, delay: 0.24 } } };
   else animate = { opacity: 0, transition: { duration: RM ? 0.12 : 0.22 } };
 
-  return html`<${motion.div} ref=${ref} className="route route-layer" data-route=${l.base} data-phase=${l.phase}
+  return html`<${React.Fragment}><${motion.div} ref=${ref} className="route route-layer" data-route=${l.base} data-phase=${l.phase}
       style=${{ zIndex: 10 + l.seq }} tabIndex=${-1} inert=${active ? undefined : ''} aria-hidden=${active ? undefined : 'true'}
       initial=${initial} animate=${animate}
       onAnimationComplete=${() => { if (phase.current === 'in') onEntered(l.key); else onGone(l.key); }}>
@@ -163,7 +164,8 @@ function Layer({ l, top, onEntered, onGone }) {
         <//>
       <//>
     </div>
-  <//>`;
+  <//>
+  <${ScrollBar} scroller=${ref} content=${inner} lenis=${lenis} on=${active && (l.entered || l.first)} z=${10 + l.seq} /><//>`;
 }
 
 function HomeLayer({ active, covered }) {
@@ -259,7 +261,7 @@ function App() {
   return html`<${MotionConfig} reducedMotion="user">
     <${TooltipProvider}>
       <a className="skip sq" href="#work" onClick=${e => { e.preventDefault(); go('work', e.currentTarget); }}>Skip to the work</a>
-      <${StatusBar} place=${place} over=${route.base !== 'home'} tone=${blueprint || DARK_WORLD.has(route.base) ? 'dark' : undefined} />
+      <${StatusBar} place=${place} base=${route.base} onIntent=${prefetch} over=${route.base !== 'home'} tone=${blueprint || DARK_WORLD.has(route.base) ? 'dark' : undefined} />
       <div className="stage">
         ${homeOn && html`<${HomeLayer} active=${route.base === 'home'} covered=${covered && route.base !== 'home'} />`}
         ${layers.map(l => html`<${Layer} key=${l.key} l=${l} top=${l.key === topKey} onEntered=${onEntered} onGone=${onGone} />`)}

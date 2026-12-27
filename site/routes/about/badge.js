@@ -3,7 +3,8 @@
 // card hangs from the swivel on a rigid stick, so the lanyard is a V that can go slack, the card swings as a double
 // pendulum, it can be grabbed, dragged and flicked, and it turns on its strap (yaw spring, free spin on a fast flick).
 // On tier 0 the same two prints make a card that turns over in CSS 3D.
-// mountBadge(stage, { onState }) returns { dispose }. Rendering runs only while something moves, on screen, tab visible.
+// A click (or Enter) turns it to its back, a big QR code for LinkedIn, and the camera comes in so it is easy to scan.
+// mountBadge(stage, { onState, onFlip }) returns { dispose }. Rendering runs only while something moves, on screen, tab visible.
 import { RM, haptic } from '../../core.js';
 import * as THREE from 'three';
 import { createStage, quality } from '../../lib/stage.js';
@@ -22,8 +23,8 @@ const isPhone = () => matchMedia('(pointer: coarse)').matches || innerWidth <= 9
 // ---------- textures, kept across visits (the GL side is rebuilt each time) ----------
 const TEX = {};
 let facesP = null;
-const loadFaces = () => facesP ||= Promise.all(['a', 'c'].map(k => new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = `i/x-face-${k}.webp`; })))
-  .then(([a, c]) => ({ a, c }));
+const loadFaces = () => facesP ||= Promise.all(['a'].map(k => new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = `i/x-face-${k}.webp`; })))
+  .then(([a]) => ({ a }));
 async function fontsReady() {
   if (!document.fonts) return;
   const w = Promise.all(['850 100px Archivo', '800 100px Archivo', '700 100px Archivo', '600 100px Archivo', '500 100px Archivo'].map(f => document.fonts.load(f).catch(() => {})));
@@ -39,7 +40,7 @@ export async function prints(wide) {
   // tier 0 shows the prints flat: no normal or foil maps to compute
   const t = quality.gl ? { color: f.color, normal: heightToNormal(f.height), foil: drawFoil(512, f.photo) } : { color: f.color };
   await idle();
-  TEX.back ||= drawBack(isPhone() ? 640 : 900, face);
+  TEX.back ||= drawBack(isPhone() ? 768 : 1024);
   TEX.strap ||= drawStrap();
   TEX.rainbow ||= drawRainbow();
   return (TEX[key] = t);
@@ -175,7 +176,7 @@ function curve(pts, SUB) {
 }
 
 // ---------- tier 0: the same two prints, turned over in CSS ----------
-function flatCard(stage, T, onState) {
+function flatCard(stage, T, onState, onFlip) {
   const f = document.createElement('div'); f.className = 'ab-flat'; f.setAttribute('aria-hidden', 'true');
   const strap = document.createElement('i'); strap.className = 'ab-flat-strap'; strap.style.backgroundImage = `url(${TEX.strap.toDataURL()})`;
   const card = document.createElement('div'); card.className = 'ab-card3d';
@@ -184,14 +185,15 @@ function flatCard(stage, T, onState) {
   }
   f.append(strap, card); stage.prepend(f);
   let turn = 0, x0 = null;
-  const set = (deg, drag) => { card.style.transition = drag || RM ? 'none' : ''; card.style.transform = `rotateY(${deg}deg)`; };
-  const flip = () => { turn++; set(turn * 180 - 10); haptic('tap'); };
+  const set = (deg, drag) => { card.style.transition = drag || RM ? 'none' : ''; card.style.transform = `rotateY(${deg}deg) scale(${turn % 2 ? 1.1 : 1})`; if (!drag) onFlip?.(!!(turn % 2)); };
+  const lean = () => turn * 180 - (turn % 2 ? 0 : 10); // the QR side faces straight out
+  const flip = () => { turn++; set(lean()); haptic('tap'); };
   const down = e => { x0 = e.clientX; try { stage.setPointerCapture(e.pointerId); } catch { /* fine */ } };
-  const move = e => { if (x0 != null) set(turn * 180 - 10 + (e.clientX - x0) * 0.5, true); };
+  const move = e => { if (x0 != null) set(lean() + (e.clientX - x0) * 0.5, true); };
   const up = e => {
     if (x0 == null) return; const dx = e.clientX - x0; x0 = null;
-    if (e.type === 'pointercancel') { set(turn * 180 - 10); return; }
-    if (Math.abs(dx) < 6) flip(); else { turn += Math.round(dx * 0.5 / 180); set(turn * 180 - 10); }
+    if (e.type === 'pointercancel') { set(lean()); return; }
+    if (Math.abs(dx) < 6) flip(); else { turn += Math.round(dx * 0.5 / 180); set(lean()); }
   };
   const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
   const evs = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', key]];
@@ -200,16 +202,17 @@ function flatCard(stage, T, onState) {
   return () => { evs.forEach(([n, h]) => stage.removeEventListener(n, h)); f.remove(); };
 }
 
-export function mountBadge(stage, { onState, scroller: sc } = {}) {
+export function mountBadge(stage, { onState, onFlip, scroller: sc } = {}) {
   let dead = false, view = null, W = null, R = null, unflat = null;
   const off = [], on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); off.push(() => el.removeEventListener(ev, fn, o)); };
   const scroller = sc || stage.closest('.route') || document.scrollingElement;
   const input = { x: 0, on: false, vx: 0, t: -9, lx: null, lt: 0 }, scr = { top: 0, v: 0, lt: -9 };
-  let spin = 0, frameH = 1;
+  let spin = 0, frameH = 1, near = 0; // near: 0 the whole lanyard, 1 close up on the QR side
+  const cam = { far: [0, 1], close: [0, 1] };
   const wide = !isPhone();
   const wake = () => view?.wake();
 
-  const flat = T => { view?.dispose(); view = null; W = null; off.splice(0).forEach(f => f()); if (!dead) unflat ||= flatCard(stage, T, onState); };
+  const flat = T => { view?.dispose(); view = null; W = null; off.splice(0).forEach(f => f()); if (!dead) unflat ||= flatCard(stage, T, onState, onFlip); };
   (async () => {
     const T = await prints(wide); if (dead) return;
     view = createStage(stage, { fov: 26, near: 0.5, far: 200, className: 'ab-gl', env: 0.8, shadows: true, hold: true });
@@ -231,8 +234,13 @@ export function mountBadge(stage, { onState, scroller: sc } = {}) {
     const top = H3 / 2 + W.swY + (w > 700 ? 1.7 : 1.2), bot = -H3 / 2 - 0.6, needW = W3 + 3.4;
     const Hn = Math.max(top - bot, needW / (w / h)), cy = (top + bot) / 2 + (Hn - (top - bot)) * 0.12;
     const D = Hn / 2 / Math.tan(W.camera.fov * Math.PI / 360);
-    W.camera.position.set(0, cy, D + ZC); W.camera.lookAt(0, cy, ZC);
-    frameH = Hn;
+    const Hc = Math.max(H3 * 1.08, W3 * 1.1 / (w / h));
+    cam.far = [cy, D]; cam.close = [0, Hc / 2 / Math.tan(W.camera.fov * Math.PI / 360)];
+    look(); frameH = Hn;
+  }
+  function look() {
+    const k = smooth(0, 1, near), y = cam.far[0] + (cam.close[0] - cam.far[0]) * k, D = cam.far[1] + (cam.close[1] - cam.far[1]) * k;
+    W.camera.position.set(0, y, D + ZC); W.camera.lookAt(0, y, ZC);
   }
 
   const down = new THREE.Vector3(0, -1, 0), v1 = new THREE.Vector3(), qy = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), nz = new THREE.Vector3(), nx = new THREE.Vector3();
@@ -262,30 +270,31 @@ export function mountBadge(stage, { onState, scroller: sc } = {}) {
 
   function frame(dt, t) {
     if (dead) return false;
-    if (RM) { R.yaw = R.flip * Math.PI + spin; pose(); return false; }
+    if (RM) { R.yaw = R.flip * Math.PI + spin; near = R.flip; look(); pose(); return false; }
+    if (near !== R.flip) { const d = Math.sign(R.flip - near) * dt * 2.6; near = Math.abs(R.flip - near) <= Math.abs(d) ? R.flip : near + d; look(); }
     // pointer and scroll speed push the card a little
     const now = performance.now() / 1000;
     const pv = now - input.t < 0.1 ? input.vx : 0, sv = now - scr.lt < 0.12 ? scr.v : 0;
     const ex = Math.tanh(pv * 0.6) * 40, ez = -Math.tanh(sv * 0.9) * 30;
     let yawT = R.flip * Math.PI + spin;
-    if (input.on && !R.grab) yawT += clamp(input.x * 0.45, -0.34, 0.34);
+    if (input.on && !R.grab) yawT += clamp(input.x * 0.45, -0.34, 0.34) * (R.flip ? 0.3 : 1);
     const n = 3, h = dt / n;
     for (let i = 0; i < n; i++) {
       stepRope(R, h, [ex, 0, ez]);
-      const near = yawT + TAU * Math.round((R.yaw - yawT) / TAU), fast = smooth(2.5, 7, Math.abs(R.yv));
+      const to = yawT + TAU * Math.round((R.yaw - yawT) / TAU), fast = smooth(2.5, 7, Math.abs(R.yv));
       const swingV = (R.C.p[0] - R.C.q[0]) / h;
-      R.yv += ((near - R.yaw) * 26 * (1 - fast) - R.yv * (4.6 - 3.4 * fast) + swingV * 0.05) * h; R.yaw += R.yv * h;
+      R.yv += ((to - R.yaw) * 26 * (1 - fast) - R.yv * (4.6 - 3.4 * fast) + swingV * 0.05) * h; R.yaw += R.yv * h;
     }
     pose();
-    const near = yawT + TAU * Math.round((R.yaw - yawT) / TAU);
+    const rest = yawT + TAU * Math.round((R.yaw - yawT) / TAU);
     const moving = energy(R) > 0.0025; R.still = moving ? 0 : (R.still || 0) + 1;
-    return !!R.grab || R.still < 12 || Math.abs(R.yv) > 0.002 || Math.abs(near - R.yaw) > 0.002 || now - input.t < 0.3 || now - scr.lt < 0.3 || now - R.t0 < 1.8;
+    return !!R.grab || R.still < 12 || Math.abs(R.yv) > 0.002 || Math.abs(rest - R.yaw) > 0.002 || near !== R.flip || now - input.t < 0.3 || now - scr.lt < 0.3 || now - R.t0 < 1.8;
   }
 
   // ---------- input ----------
   const FWD = new THREE.Vector3(0, 0, 1);
   const hit = e => view.pick(e, [W.card])?.point || null;
-  const turnOver = () => { R.flip = R.flip ? 0 : 1; R.yv += 3; wake(); };
+  const turnOver = () => { R.flip = R.flip ? 0 : 1; R.yv += 3; onFlip?.(!!R.flip); wake(); };
   function bind() {
     const host = stage.parentElement || stage;
     on(host, 'pointermove', e => {

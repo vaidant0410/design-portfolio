@@ -26,13 +26,11 @@ export function contain(r, ar) {
 // ring order (as data.js): top left first, clockwise. Left column top to bottom: screen, logs, dsp, acm.
 const LEFT = [0, 7, 6, 5], RIGHT = [1, 2, 3, 4];
 
-/** n = 8 projects. Returns { mode, nav, name, labelPx, items: [{ rest, focus }], pic, hint, W, H } */
+/** n = 8 projects. Returns { mode, name, labelPx, items: [{ rest, focus }], pic, hint, W, H } */
 export function layoutHome(W, H, rem = 16) {
   const bar = Math.max(44, 2.75 * rem), dockH = Math.max(64, 4 * rem);
   const columns = W >= 760 && W / H > 1.05;
-  const navInBar = W >= 760 && rem <= 20;
-  const nav = rect(0, navInBar ? 0 : bar, W, navInBar ? bar : Math.max(44, 2.75 * rem));
-  const top = nav.y + nav.h + 6, bot = H - dockH - (columns ? 26 : 20);
+  const top = bar + 6, bot = H - dockH - (columns ? 26 : 20);
   const items = new Array(8);
   const labelPx = columns ? clamp(Math.min(W * 0.0168, H * 0.033), 19, 34) : clamp(W * 0.05, 17, 26);
   const labelH = Math.max(LABEL_H, Math.round(labelPx * 1.45));
@@ -78,5 +76,5 @@ export function layoutHome(W, H, rem = 16) {
   // the hint sits beside the dock, in the dock's own band
   const dockHalf = Math.max(170, rem * 11), room = W / 2 - dockHalf - 28;
   const hint = room >= 250 && columns ? rect(20, H - dockH - 6, Math.min(room, 360), dockH - 10) : null;
-  return { mode, W, H, nav, top, bot, name, labelPx, labelH, items, pic, hint };
+  return { mode, W, H, top, bot, name, labelPx, labelH, items, pic, hint };
 }

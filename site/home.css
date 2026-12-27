@@ -67,14 +67,5 @@
 .r-home.is-stack .rh-lab{font-variation-settings:"wdth" 72}
 .r-home.is-stack .rh-lab.is-on,.r-home.is-stack .rh-lab:focus-visible{font-variation-settings:"wdth" 96}
 
-/* ---------- pages: a plain list in the same voice ---------- */
-.r-home .rh-pages{position:absolute;left:0;top:0;z-index:41;display:flex;justify-content:center;align-items:center;gap:clamp(20px,3vw,44px);pointer-events:none}
-.r-home .rh-pg{pointer-events:auto;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;color:var(--fg);text-decoration:none;
-  font:750 1.125rem/1 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 70;
-  text-decoration-line:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:transparent;
-  transition:font-variation-settings 180ms var(--ease),text-decoration-color 180ms var(--ease)}
-.r-home .rh-pg:hover,.r-home .rh-pg:focus-visible{font-variation-settings:"wdth" 96;text-decoration-color:var(--fg)}
-.r-home .rh-pg.is-gold{color:var(--gold);text-decoration-color:var(--gold)}
-
 .r-home .rh-hint{position:absolute;left:0;top:0;z-index:4;margin:0;display:flex;align-items:center;pointer-events:none;
   font:450 0.8125rem/1.3 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 92;color:var(--fg2)}

@@ -4,7 +4,7 @@ import { gsap, Flip, SplitText } from '../../vendor/gsap.js';
 import { RM } from '../../core.js';
 
 /** Hand-off between the index and a case (both live in this route module). */
-export const bus = { pending: null, indexScroll: 0, lastCase: null, mode: 'rail' };
+export const bus = { pending: null, indexScroll: 0, lastCase: null };
 
 /** Remember the clicked frame so the next view can grow out of it. */
 export function capture(el, id, back = false) {

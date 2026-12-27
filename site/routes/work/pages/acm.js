@@ -1,5 +1,5 @@
-// ACM Connect. The page is the app's own stone paper: the whole app first, then the screens in the order
-// you meet them, joined by its dashed line, with its engravings standing about as objects under one lamp.
+// ACM Connect. The page is the app's own stone paper: three screens first, then each screen in the order
+// you meet it, joined by its dashed line, with its engravings standing about as objects under one lamp.
 import { html, useEffect, useRef, ensureCss, RM } from '../../../core.js';
 import { quality } from '../../../lib/quality.js';
 import { Piece, PieceNav, Specs, Copy } from '../parts.js';
@@ -10,7 +10,7 @@ import { figure } from '../style-woodcut.js';
 ensureCss('pages/acm.css');
 
 const FLOW = ['acm-splash', 'acm-login', 'acm-signup', 'acm-events', 'acm-calendar', 'acm-error'];
-const KEYS = ['acm-final-system-overview', ...FLOW, 'acm-engraving-library'];
+const KEYS = ['acm-app', ...FLOW, 'acm-final-system-overview', 'acm-engraving-library'];
 
 /** One engraving lifted off his screen: its ink only, so it sits on the page's own paper. */
 function Engraving({ name, className }) {
@@ -58,7 +58,7 @@ export default function Page({ s, heroRef, openAt, scroller }) {
     <div className="pg acm"><div className="pg-row">
     <div className="c-2 wk-navcol"><${PieceNav} keys=${KEYS} scroller=${scroller} /></div>
     <div className="c-10 acm-body">
-      <div className="acm-final"><${Piece} k="acm-final-system-overview" openAt=${openAt} refEl=${heroRef} /></div>
+      <div className="acm-final"><${Piece} k="acm-app" openAt=${openAt} refEl=${heroRef} /></div>
 
       <div className="acm-intro">
         <div className="acm-words"><${Copy} s=${s} /><${Specs} s=${s} /></div>
@@ -76,6 +76,7 @@ export default function Page({ s, heroRef, openAt, scroller }) {
         ${FLOW.map(k => html`<div key=${k} className="acm-step"><${Piece} k=${k} openAt=${openAt} /></div>`)}
       </div>
 
+      <div className="acm-lib"><${Piece} k="acm-final-system-overview" openAt=${openAt} /></div>
       <div className="acm-lib"><${Piece} k="acm-engraving-library" openAt=${openAt} /></div>
     </div>
     </div></div>

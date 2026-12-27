@@ -13,6 +13,17 @@
 .stage{position:fixed;inset:0;height:100dvh}
 .route{position:fixed;inset:0;height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);-webkit-overflow-scrolling:touch;outline:none}
 .route-home{z-index:1}
+/* the site's own scroll bar (ui/scrollbar.js) stands in for the system's */
+.route-layer{scrollbar-width:none}
+.route-layer::-webkit-scrollbar{display:none}
+.sbar{position:fixed;right:0;top:calc(var(--bar-h) + env(safe-area-inset-top) + 6px);bottom:6px;width:18px;touch-action:none;transition:opacity var(--t-ui) var(--ease)}
+.sbar[data-off],.sbar[data-out]{opacity:0;pointer-events:none}
+/* light on a dark edge, so it shows on the dark pages and on the paper ones */
+.sbar::before{content:"";position:absolute;inset:0 4px 0 auto;width:10px;border-radius:5px;background:oklch(0.5 0.01 285 / .34)}
+.sbar i{position:absolute;right:4px;top:0;width:10px;border-radius:5px;background:oklch(0.97 0.004 285);border:1px solid oklch(0.15 0.01 285 / .55);transition:background-color var(--t-ui) var(--ease)}
+.sbar:hover i,.sbar[data-drag] i{background:var(--gold)}
+@media (pointer:coarse){.sbar{width:10px;pointer-events:none;bottom:calc(var(--dock-h) + 24px + env(safe-area-inset-bottom))}
+  .sbar::before,.sbar i{width:6px;right:3px}}
 .route-layer{will-change:clip-path}
 .route-layer[data-phase="out"]{pointer-events:none}
 .route-in{position:relative;min-height:100%}
@@ -57,6 +68,14 @@
 .mark-lottie,.mark-svg,.mark-rive{display:block;width:26px;height:26px;flex:none}
 .mark-lottie svg{display:block}
 .bar-here{flex:1;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variation-settings:"wdth" 92}
+.bar-nav{position:absolute;left:50%;bottom:0;height:var(--bar-h);translate:-50% 0;display:none;align-items:center;gap:clamp(12px,2vw,28px)}
+.bar-nav a{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 6px;color:var(--fg2);
+  font-size:1rem;font-weight:650;font-variation-settings:"wdth" 84;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:7px;
+  transition:color var(--t-ui) var(--ease),text-decoration-color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
+.bar-nav a:hover{color:var(--fg)}
+.bar-nav a:active{scale:.96}
+.bar-nav a[aria-current="page"]{color:var(--fg);text-decoration-color:currentColor}
+@container bar (min-width:56rem){.bar-nav{display:flex}.bar-here{max-width:calc(50cqw - 21rem)}.bar-here{flex:none}.bar-jump{margin-left:auto}}
 .bar-jump{position:relative;display:inline-flex;align-items:center;gap:7px;height:max(34px,2.125rem);padding:0 6px 0 10px;flex:none;cursor:pointer;
   --sq-r:11px;border:1px solid var(--mat-edge);background:var(--mat-fill);color:var(--fg2);font:inherit;font-weight:500;--icon-stroke:1.5;
   -webkit-tap-highlight-color:transparent;

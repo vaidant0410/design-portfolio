@@ -62,26 +62,7 @@
 .wk-ptr-tag b{padding:6px 8px;background:var(--figma-ink);color:oklch(1 0 0);font-weight:650}
 .wk-ptr-p{padding:6px 8px;background:var(--pc);color:oklch(0.16 0.02 300);font-weight:600}
 
-/* rail */
-.wk-rail{position:relative;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent);mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent);
-  padding:34px 0 6px;cursor:grab}
-.wk-rail::-webkit-scrollbar{display:none}
-.wk-rail.is-drag{scroll-snap-type:none;cursor:grabbing;user-select:none}
-.wk-track{display:flex;align-items:center;gap:clamp(14px,2.6vw,32px);width:max-content;margin:0;padding-block:0;list-style:none;--rh:min(46dvh,420px)}
-@media (max-width:759px){.wk-track{--rh:min(44dvh,400px);align-items:flex-start}}
-.wk-it{flex:none;width:min(78vw,calc(var(--rh) * var(--ar)));scroll-snap-align:center;scale:calc(1 - var(--d,1) * .16)}
-.wk-ia{display:block;text-decoration:none;color:inherit;border-radius:calc(16px * var(--sq-k));-webkit-user-drag:none;-webkit-touch-callout:none;outline:none}
-.wk-fig{position:relative;display:block;border-radius:calc(14px * var(--sq-k));background:var(--s1);
-  filter:blur(calc(var(--d,1) * 5px));opacity:calc(1 - var(--d,1) * .35);transition:scale var(--t-ui) var(--ease)}
-.wk-fig::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none;z-index:2}
-.wk-fig img{display:block;width:100%;height:auto;border-radius:calc(14px * var(--sq-k));pointer-events:none;user-select:none}
-.wk-ia:active .wk-fig{scale:.96}
-.wk-ia:focus-visible .wk-fig{outline:2px solid var(--figma);outline-offset:4px}
-/* where the squircle is a clip-path (no corner-shape), an outline on the frame would be clipped: ring the link instead */
-.wk-ia:focus-visible:has(.wk-fig[data-sq-clip]){outline:2px solid var(--figma);outline-offset:4px}
 .r-work .wk-riso{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:1;transition:opacity 120ms linear}
-.wk-cap{display:grid;gap:3px;padding:14px 2px 0;opacity:calc(1 - var(--d,1) * 1.6)}
 .wk-nm{font-weight:720;font-size:clamp(1.125rem,2vw,1.375rem);line-height:1.15;font-variation-settings:"wdth" 82}
 .wk-cr{color:var(--fg2);font-size:0.875rem;line-height:1.4}
 .wk-bar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}
@@ -244,12 +225,9 @@
 .wk-path path.m{fill:none;stroke:white;stroke-width:8;stroke-linecap:round}
 .wk-path circle{fill:var(--ink)}
 
-@media (prefers-reduced-motion: reduce){
-  .wk-it,.wk-fig{scale:none}
-}
 /* continuous corners (his Apple reel): squircle where the browser draws it; radii above are compensated by --sq-k (tokens.css) */
 @supports (corner-shape:squircle){
-  .r-work .wk-btn,.wk-mode,.wk-seg,.wk-ptr-tag,.wk-ia,.wk-fig,.wk-fig::after,.wk-fig img,.r-work .wk-riso,.wk-card,.wk-cimg,.wk-nav button,.wk-nav-th,.wk-nav-peek img,.r-work .wk-open,.r-work .wk-open img,.wk-pn-a,.wk-sea,.wk-sea-b,.wk-face,.wk-tg{corner-shape:squircle}
+  .r-work .wk-btn,.wk-mode,.wk-seg,.wk-ptr-tag,.r-work .wk-riso,.wk-card,.wk-cimg,.wk-nav button,.wk-nav-th,.wk-nav-peek img,.r-work .wk-open,.r-work .wk-open img,.wk-pn-a,.wk-sea,.wk-sea-b,.wk-face,.wk-tg{corner-shape:squircle}
 }
 
 /* light rendering (see shell.css): the fades are gradients of the page colour, not masks */

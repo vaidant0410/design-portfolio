@@ -1,5 +1,5 @@
-// more.js: the part of About after the hero. My portrait as a two-ink halftone (plain 2D canvas) beside Archivo's two axes
-// on my own name. Redraws only when something changes.
+// more.js: the part of About after the hero. The portrait as a two-ink halftone (plain 2D canvas) beside Archivo's two axes
+// on the name. Redraws only when something changes.
 import { html, useState, useEffect, useRef } from '../../core.js';
 import { quality, onQuality } from '../../lib/quality.js';
 
@@ -97,10 +97,10 @@ function Halftone() {
   const at = e => { if (quality.tier === 1) return; const r = cv.current.getBoundingClientRect(); st.current.px = e.clientX - r.left; st.current.py = e.clientY - r.top; draw(); };
   const leave = () => { st.current.px = st.current.py = null; draw(); };
   return html`<figure className="ab-ht-fig">
-    <canvas ref=${cv} className="ab-ht-cv" width=${IW} height=${IH} role="img" aria-label="My portrait printed as pink and blue halftone dots on sand paper"
+    <canvas ref=${cv} className="ab-ht-cv" width=${IW} height=${IH} role="img" aria-label="Vaidant's portrait printed as pink and blue halftone dots on sand paper"
       onPointerMove=${at} onPointerDown=${at} onPointerLeave=${leave} onPointerCancel=${leave}></canvas>
     <figcaption>
-      <p>My portrait, printed in two inks. Set the screen yourself.</p>
+      <p>Vaidant’s portrait, printed in two inks. Set the screen yourself.</p>
       <${Slide} label="Dot size" value=${dot} min=${3.5} max=${16} step=${0.5} set=${setDot} unit="px" />
       <${Slide} label="Screen angle" value=${angle} min=${0} max=${90} set=${setAngle} unit="°" />
       <${Slide} label="Ink offset" value=${mis} min=${0} max=${10} step=${0.5} set=${setMis} unit="px" />
@@ -121,7 +121,7 @@ function Specimen() {
 }
 
 export function More() {
-  return html`<section className="ab-own" aria-label="My portrait and my typeface">
+  return html`<section className="ab-own" aria-label="Vaidant's portrait and the site's typeface">
     <${Halftone} />
     <${Specimen} />
   </section>`;

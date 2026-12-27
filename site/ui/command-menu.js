@@ -22,7 +22,7 @@ export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.user
 const PAGES = [
   { hash: 'home', label: 'Home', icon: 'home', words: 'start particles' },
   { hash: 'work', label: 'Work', icon: 'work', words: 'projects case studies acm' },
-  { hash: 'about', label: 'About', icon: 'about', words: 'me id card bio' },
+  { hash: 'about', label: 'About', icon: 'about', words: 'id card bio vaidant' },
   { hash: 'contact', label: 'Contact', icon: 'contact', words: 'email phone linkedin hire' },
 ];
 
@@ -87,26 +87,26 @@ export function CommandMenu() {
         <//>`}
       <//>`}
       <${CommandSeparator} />
-      <${CommandGroup} heading="Reach me">
+      <${CommandGroup} heading="Contact">
         <${CommandItem} value="act copy email address" keywords=${['mail', CONTACT.email]} onSelect=${run(() => APP.copy(CONTACT.email, 'Email address copied'))}>
-          <${Icon} name="copy" size=${18} /><span>Copy my email address</span><${CommandShortcut}>${CONTACT.email}<//>
+          <${Icon} name="copy" size=${18} /><span>Copy email address</span><${CommandShortcut}>${CONTACT.email}<//>
         <//>
         <${CommandItem} value="act write an email" keywords=${['mailto', 'message']} onSelect=${run(() => follow('mailto:' + CONTACT.email))}>
-          <${Icon} name="contact" size=${18} /><span>Write me an email</span>
+          <${Icon} name="contact" size=${18} /><span>Write an email</span>
         <//>
         <${CommandItem} value="act open linkedin" keywords=${['linkedin', 'profile']} onSelect=${run(() => follow(CONTACT.linkedin, true))}>
-          <${Icon} name="link" size=${18} /><span>Open my LinkedIn</span><${CommandShortcut}>${CONTACT.linkedinName}<//>
+          <${Icon} name="link" size=${18} /><span>Open LinkedIn</span><${CommandShortcut}>${CONTACT.linkedinName}<//>
         <//>
         <${CommandItem} value="act copy linkedin link" keywords=${['linkedin', 'url']} onSelect=${run(() => APP.copy(CONTACT.linkedin, 'LinkedIn link copied'))}>
-          <${Icon} name="copy" size=${18} /><span>Copy my LinkedIn link</span>
+          <${Icon} name="copy" size=${18} /><span>Copy LinkedIn link</span>
         <//>
         <${CommandItem} value="act copy phone number" keywords=${['phone', 'call', 'whatsapp']} onSelect=${run(() => APP.copy(CONTACT.phone, 'Phone number copied'))}>
-          <${Icon} name="phone" size=${18} /><span>Copy my phone number</span><${CommandShortcut}>${CONTACT.phone}<//>
+          <${Icon} name="phone" size=${18} /><span>Copy phone number</span><${CommandShortcut}>${CONTACT.phone}<//>
         <//>
       <//>
     <//>
   <//>`;
-  const desc = 'Pages, projects and ways to reach me. Type to filter, Enter to open.';
+  const desc = 'Pages, projects and contact details. Type to filter, Enter to open.';
   if (narrow) return html`<${Sheet} open=${isOpen} onOpenChange=${setOpen} title="Jump to" description=${desc}
       detents=${[0.56, 0.92]} expandOnFocus=${true} className="cmd-sheet">
     <${Command} loop label="Jump to" filter=${filter}>${items}<//>

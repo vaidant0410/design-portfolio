@@ -9,7 +9,6 @@ import { VariableProximity } from './home/name.js';
 ensureCss('type.css');
 ensureCss('home.css');
 
-const PAGES = [['work', 'Work'], ['about', 'About'], ['contact', 'Contact']];
 const SCENES = DATA.scenes;
 const FALLBACK = 'radial-gradient(120% 90% at 70% 20% in oklch, oklch(0.42 0.16 292), oklch(0.2 0.08 285) 45%, oklch(0.1 0.02 285))';
 
@@ -157,7 +156,7 @@ export default function Route() {
     <h1 className="rh-name" style=${{ left: nm.cx + 'px', top: nm.cy + 'px', fontSize: nm.fs.toFixed(1) + 'px' }}>
       <${VariableProximity} id="rh-name" text=${NAME_TEXT} from=${NAME_FROM} to=${NAME_TO} radius=${L.mode === 'stack' ? 110 : 170} falloff="gaussian" />
     </h1>
-    <p className="rh-sub" style=${{ left: nm.cx + 'px', top: subTop + 'px', maxWidth: Math.min(nm.max, 640) + 'px' }}>I design sites, apps and posts for ACM‑VIT at VIT Vellore.</p>
+    <p className="rh-sub" style=${{ left: nm.cx + 'px', top: subTop + 'px', maxWidth: Math.min(nm.max, 640) + 'px' }}>Currently designing sites, apps and posts for ACM‑VIT at VIT Vellore.</p>
 
     <div className="rh-hits" aria-hidden="true">
       ${SCENES.map((s, i) => { const it = L.items[i], r = L.mode === 'columns' ? union(it.rest.art, it.rest.label, it.focus.art, it.focus.label) : union(it.rest.art, it.rest.label);
@@ -169,11 +168,8 @@ export default function Route() {
       <img key=${picKey} src=${img(picKey)} alt="" decoding="async" draggable="false" />
     </div>`}
 
-    <nav className="rh-nav" aria-label="Home">
-      <ul className="rh-pages" style=${box(L.nav)}>
-        ${PAGES.map(([hash, t]) => html`<li key=${hash}><a className=${'rh-pg' + (hash === 'contact' ? ' is-gold' : '')} href=${'#' + hash} onClick=${e => nav(e, hash)}>${t}</a></li>`)}
-      </ul>
-      <ul className="rh-projects" aria-label="Projects">
+    <nav className="rh-nav" aria-label="Projects">
+      <ul className="rh-projects">
         ${SCENES.map((s, i) => { const r = at(i).label;
           return html`<li key=${s.id}><a className=${'rh-lab' + (focus === s.id ? ' is-on' : focus ? ' is-dim' : '')} data-id=${s.id} href=${'#work-' + s.id}
               ref=${el => { labels.current[s.id] = el; }} style=${{ '--c': s.pal[2], transform: `translate3d(${(r.x + r.w / 2).toFixed(1)}px,${r.y.toFixed(1)}px,0) translateX(-50%)`, height: r.h + 'px' }}

@@ -12,7 +12,7 @@ const FACE = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: 
 const QUAD = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
 /** His board screen: it tilts toward the corner you point at, like the board it shows. */
-function Board({ openAt }) {
+function Board({ openAt, refEl }) {
   const [t, setT] = useState([0, 0]), [rot, setRot] = useState([-22, 28]), [n, setN] = useState(null), timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   const tilt = (qx, qy) => setT([qy ? (qy < 0 ? 6 : -6) : 0, qx ? (qx < 0 ? -6 : 6) : 0]);
@@ -27,7 +27,7 @@ function Board({ openAt }) {
   return html`<div className="ocs-board" style=${{ '--rx': t[0] + 'deg', '--ry': t[1] + 'deg' }}
     onPointerMove=${e => { if (e.pointerType !== 'mouse' || RM) return; const r = e.currentTarget.getBoundingClientRect(); tilt(e.clientX < r.left + r.width / 2 ? -1 : 1, e.clientY < r.top + r.height / 2 ? -1 : 1); }}
     onPointerLeave=${e => { if (e.pointerType === 'mouse') tilt(0, 0); }}>
-    <${Piece} k="ocs-l-board" openAt=${openAt} />
+    <${Piece} k="ocs-l-board" openAt=${openAt} refEl=${refEl} />
     <div className="ocs-die">
       <button type="button" className="lnk ocs-roll" onClick=${roll}>
         <span className="ocs-cube" aria-hidden="true" style=${{ '--x': rot[0] + 'deg', '--y': rot[1] + 'deg' }}>
@@ -46,13 +46,13 @@ export default function Page({ s, heroRef, openAt, scroller }) {
     <div className="pg pg-ocs"><div className="pg-row">
       <div className="c-2 wk-navcol"><${PieceNav} keys=${s.all} scroller=${scroller} /></div>
       <div className="c-10 ocs-body">
+        <${Board} openAt=${openAt} refEl=${heroRef} />
         <div className="ocs-top">
-          <${Piece} k="ocs-l-design" openAt=${openAt} refEl=${heroRef} />
+          <${Piece} k="ocs-l-events1" openAt=${openAt} />
           <div className="ocs-words"><p className="ocs-lead">${s.text[0]}</p><p>${s.text[1]}</p><${Specs} s=${s} /></div>
         </div>
-        <${Board} openAt=${openAt} />
         <div className="ocs-pair">
-          <${Piece} k="ocs-l-events1" openAt=${openAt} />
+          <${Piece} k="ocs-l-design" openAt=${openAt} />
           <${Piece} k="ocs-l-faq2" openAt=${openAt} />
         </div>
       </div>

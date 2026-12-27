@@ -1,8 +1,7 @@
 // print.js: the ID card's print, drawn into canvases (ported from the earlier About tab's card.js and upgraded).
 // Front: a silk gradient header (getgradients.com "Indigo Hero"), his portrait printed through a gradient plate,
-// the fields, his name in letterpress, the gold chip and LinkedIn. Back: "If found, return to", on an "Aurora Silk" field.
+// the fields, his name in letterpress, the gold chip and LinkedIn. Back: a big QR code for LinkedIn, on an "Aurora Silk" field.
 // Every face is laid out in a 1000 x 1585 design space (an ID card's proportions). No registration or ID numbers anywhere.
-import { CONTACT } from '../../core.js';
 import { ok, paintField, grain, PAL, clamp } from './paint.js';
 
 export const DS = { W: 1000, H: 1585 };
@@ -112,9 +111,7 @@ export function drawFront(TW, face, wide) {
   value(g, 'vaidant-tyagi', tx, L.foot + 122, 40, INK.val, 600, 400);
   if (wide) {
     const q = L.qr, qx = R - q, qy = L.foot + 8;
-    g.fillStyle = INK.tile; rr(g, qx, qy, q, q, 12); g.fill();
-    const n = QR.n, mod = q / (n + 4), bits = qrBits(); g.fillStyle = INK.ink;
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (bits[r * n + c] === '1') g.fillRect(qx + (c + 2) * mod, qy + (r + 2) * mod, mod + 0.4, mod + 0.4);
+    qrTile(g, qx, qy, q, 2, 12);
     label(g, 'Scan to open', tx, L.foot + 182, 20, INK.lab);
   }
   grain(g, 0, L.band, DS.W, DS.H - L.band, 0.035, 9);
@@ -133,30 +130,29 @@ export function drawFoil(MW, photo) {
   return cv;
 }
 
-/** The back: Aurora Silk (domain warping) full bleed, his two-ink portrait (x-face-c) printed on it, "If found, return to". */
-export function drawBack(BW, face) {
-  const sc = BW / DS.W, BH = Math.round(DS.H * sc), cv = mk(BW, BH), g = cv.getContext('2d');
+// the LinkedIn QR in a white tile of side q, with a clear margin of `quiet` modules
+function qrTile(g, x, y, q, quiet, r) {
+  g.fillStyle = INK.tile; rr(g, x, y, q, q, r); g.fill();
+  const n = QR.n, mod = q / (n + quiet * 2), bits = qrBits(); g.fillStyle = INK.ink;
+  for (let i = 0; i < n; i++) for (let c = 0; c < n; c++) if (bits[i * n + c] === '1') g.fillRect(x + (c + quiet) * mod, y + (i + quiet) * mod, mod + 0.4, mod + 0.4);
+}
+
+/** The back: a QR code for LinkedIn as big as the card allows, on Aurora Silk (domain warping). */
+export function drawBack(BW) {
+  const sc = BW / DS.W, BH = Math.round(DS.H * sc), cv = mk(BW, BH), g = cv.getContext('2d'), x = L.m, w = DS.W - 2 * L.m;
   g.setTransform(sc, 0, 0, sc, 0, 0); g.textBaseline = 'alphabetic';
   field(g, 'warp', PAL.aurora, 0, 0, DS.W, DS.H, { scale: 1.5, seed: 7 });
-  // darken toward the bottom so the type sits on a calm surface
-  const sh = g.createLinearGradient(0, DS.H * 0.42, 0, DS.H); sh.addColorStop(0, 'rgba(6,8,20,0)'); sh.addColorStop(0.45, 'rgba(6,8,20,0.82)'); sh.addColorStop(1, 'rgba(6,8,20,0.94)');
-  g.fillStyle = sh; g.fillRect(0, 0, DS.W, DS.H);
-  g.fillStyle = 'rgba(6,8,20,0.38)'; g.fillRect(0, 0, DS.W, DS.H);
-  if (face && face.c) {
-    const h = 900, w = h * face.c.width / face.c.height, x = DS.W - w + 70, y = 150;
-    g.save(); g.globalCompositeOperation = 'lighten'; g.globalAlpha = 0.92; g.drawImage(face.c, x, y, w, h); g.restore();
-  }
+  g.fillStyle = 'rgba(6,8,20,0.62)'; g.fillRect(0, 0, DS.W, DS.H);
   grain(g, 0, 0, DS.W, DS.H, 0.06, 11);
   // the slot ring
   const s = L.slot; g.fillStyle = 'rgba(0,0,0,0.3)'; rr(g, s.x - 16, s.y - 16, s.w + 32, s.h + 32, 30); g.fill();
-  const x = L.m;
-  label(g, 'If found, return to', x, 1080, 28, 'rgba(255,255,255,0.72)');
-  g.fillStyle = INK.val; g.font = `800 96px ${FAM}`; stretch(g, 'semi-condensed'); g.textAlign = 'left'; g.fillText('Vaidant Tyagi', x, 1186); stretch(g, 'normal');
-  g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = `500 40px ${FAM}`;
-  g.fillText('ACM-VIT design team, VIT Vellore', x, 1258);
-  g.fillText(CONTACT.email, x, 1312);
-  g.fillStyle = INK.gold; g.fillRect(x, 1420, DS.W - 2 * x, 8);
-  label(g, 'Design and product', x, 1500, 26, 'rgba(255,255,255,0.72)');
+  const line = (t, y, wt, max, st, col) => { g.font = `${wt} ${fitFont(g, t, wt, w, max, st)}px ${FAM}`; stretch(g, st); g.fillStyle = col; g.textAlign = 'left'; g.fillText(t, x, y); stretch(g, 'normal'); };
+  line('Scan for LinkedIn', 272, 820, 128, 'condensed', INK.val);
+  qrTile(g, x, 326, w, 3, 40);
+  line('Vaidant Tyagi', 1330, 820, 112, 'condensed', INK.val);
+  line('linkedin.com/in/vaidant-tyagi', 1400, 550, 46, 'semi-condensed', 'rgba(255,255,255,0.86)');
+  g.fillStyle = INK.gold; g.fillRect(x, 1448, w, 8);
+  label(g, 'ACM-VIT design team', x, 1514, 26, 'rgba(255,255,255,0.76)');
   return cv;
 }
 
