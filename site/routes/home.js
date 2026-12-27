@@ -2,7 +2,7 @@
 // forms its picture in the middle. Positions come from home/layout.js; the DOM here carries the names,
 // links, hit areas and a still version of every picture, and home/gl.js (the three.js field) draws over it
 // when the machine can.
-import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, RM, DATA, img, go, ensureCss, useRouteActive } from '../core.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, RM, DATA, img, go, ensureCss, useRouteCtx } from '../core.js';
 import { layoutHome, NAME_TEXT, NAME_FROM, NAME_TO } from './home/layout.js';
 import { VariableProximity } from './home/name.js';
 
@@ -25,14 +25,15 @@ function useGradientLib() {
   return lib;
 }
 
-function GradientField({ lib, focus }) {
+// still: mounted but not moving, while the intro covers it
+function GradientField({ lib, focus, still }) {
   const has = p => !lib?.PRESETS || !!lib.PRESETS[p];
   const [proj, setProj] = useState(null);
   useEffect(() => { if (focus) setProj(focus); }, [focus]);
   if (!lib) return html`<div className="rh-grad" aria-hidden="true"><div className="rh-grad-l" style=${{ background: FALLBACK }}></div></div>`;
   const G = lib.Gradient;
   return html`<div className="rh-grad" aria-hidden="true">
-    <div className="rh-grad-l"><${G} preset=${has('home') ? 'home' : undefined} interactive=${true} /></div>
+    <div className="rh-grad-l"><${G} preset=${has('home') ? 'home' : undefined} speed=${still ? 0 : undefined} interactive=${!still} /></div>
     ${proj && has(proj) ? html`<div className=${'rh-grad-l rh-grad-p' + (focus ? ' on' : '')}><${G} preset=${proj} interactive=${true} /></div>` : null}
   </div>`;
 }
@@ -51,9 +52,9 @@ export default function Route() {
   const [shown, setShown] = useState(null); // the last focused project, kept while its picture fades out
   const [live, setLive] = useState(false);  // the three.js field is drawing
   const lib = useGradientLib();
-  const active = useRouteActive();
+  const { active, intro = false, wait = false } = useRouteCtx();
   const L = useMemo(() => layoutHome(size.w, size.h, size.rem), [size.w, size.h, size.rem, size.f]);
-  const ref = useRef({}); ref.current = { L, focus, active };
+  const ref = useRef({}); ref.current = { L, focus, active, intro };
   const timer = useRef(0), ptype = useRef('mouse'), down = useRef(null);
 
   const hold = id => { clearTimeout(timer.current); if (id !== undefined) setFocus(id); };
@@ -77,19 +78,20 @@ export default function Route() {
 
   // the three.js field; without it (no engine yet, tier 0, no WebGL2) the still version below stays
   useEffect(() => {
+    if (wait) return; // the intro is still loading: one 3D scene at a time
     let dead = false;
     import('./home/gl.js').then(m => m.mountField(host.current, { root: root.current, onLive: v => !dead && setLive(v) }))
       .then(f => { if (dead) f?.dispose(); else if (f) { gl.current = f; f.set(ref.current); } })
       .catch(e => console.warn('home field:', e?.message || e));
     return () => { dead = true; gl.current?.dispose(); gl.current = null; };
-  }, []);
+  }, [wait]);
 
   // keyboard: Space goes to the next project, arrows move by position, Escape puts the picture away
   useEffect(() => {
     const onKey = e => {
-      const { L, active, focus } = ref.current;
+      const { L, active, focus, intro } = ref.current;
       const t = e.target;
-      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!active || intro || e.metaKey || e.ctrlKey || e.altKey) return;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.closest?.('[role="dialog"],dialog'))) return;
       const go1 = i => labels.current[SCENES[i].id]?.focus({ preventScroll: true, focusVisible: true });
       const cur = document.activeElement?.closest?.('.rh-lab')?.dataset.id;
@@ -144,7 +146,7 @@ export default function Route() {
 
   return html`<section ref=${root} className=${'r-home tone-dark is-' + L.mode + (focus ? ' has-focus' : '') + (live ? ' is-live' : focus ? ' is-pic' : '')}
       aria-labelledby="rh-name" onPointerDown=${onDown} style=${{ '--lab': L.labelPx.toFixed(1) + 'px' }}>
-    ${active ? html`<${GradientField} lib=${lib} focus=${focus} />` : null}
+    ${active || (intro && !wait) ? html`<${GradientField} lib=${lib} focus=${focus} still=${!active} />` : null}
     <div className="rh-stage" ref=${host} aria-hidden="true"></div>
 
     ${!live && html`<div className="rh-still" aria-hidden="true">

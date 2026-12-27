@@ -328,11 +328,18 @@ function initEngine() {
   return E.ok;
 }
 
+// undefined while the driver is still compiling (the CSS version shows meanwhile), null if it failed
 function compile(kind) {
-  const gl = E.gl; if (E.progs[kind] !== undefined) return E.progs[kind];
+  const gl = E.gl; if (E.progs[kind] && !E.progs[kind].wait || E.progs[kind] === null) return E.progs[kind];
+  const par = gl.getExtension('KHR_parallel_shader_compile');
+  if (!E.progs[kind]) {
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, HEAD + GEN[kind] + MAIN);
   const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+  E.progs[kind] = { wait: true, pr, fs };
+  }
+  const { pr, fs } = E.progs[kind];
+  if (par && !gl.isContextLost() && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR)) return undefined;
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
     if (!gl.isContextLost() && !E.warned.has(kind)) { E.warned.add(kind); console.warn('[gradient] ' + kind + ' shader failed:', gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(pr)); }
     E.progs[kind] = null; return null;
@@ -448,6 +455,7 @@ class Inst {
   draw(now = performance.now()) {
     if (!this.iw || E.lost || !this.visible || !quality.tier) return;
     const gl = E.gl, prog = compile(this.cfg.kind);
+    if (prog === undefined) { this.dirty = true; clearTimeout(E.later); E.later = setTimeout(kick, 40); return; }
     if (!prog) { this.cv.style.opacity = 0; this.dirty = false; return; }
     if (E.cv.width < this.iw || E.cv.height < this.ih) { // grow the shared buffer (in steps, rarely)
       E.cv.width = Math.min(2048, Math.max(E.cv.width, Math.ceil(this.iw / 256) * 256)); E.cv.height = Math.min(2048, Math.max(E.cv.height, Math.ceil(this.ih / 256) * 256));

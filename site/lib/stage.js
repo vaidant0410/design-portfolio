@@ -72,8 +72,10 @@ export function createStage(host, o = {}) {
     onTier(fn) { tiers.add(fn); return () => tiers.delete(fn); },
     wake, resize,
     setActive(on) { active = on; on ? wake() : stop(); },
+    /** Until the driver has finished every shader. (three's compileAsync never ends if a material is disposed meanwhile.) */
+    async compiled(max = 6000) { const t0 = performance.now(); while (!dead && !lost && performance.now() - t0 < max && renderer.info.programs?.some(p => p && !p.isReady())) await new Promise(r => setTimeout(r, 10)); },
     /** Draw nothing until every shader has compiled in the background, then start. */
-    async ready() { stage.hold = true; try { await renderer.compileAsync(scene, camera); } catch { /* compiles on first draw */ } stage.hold = false; if (!dead) { dirty = true; stage.render(); wake(); } return !dead; },
+    async ready() { stage.hold = true; try { renderer.compile(scene, camera); await stage.compiled(); } catch { /* compiles on first draw */ } stage.hold = false; if (!dead) { dirty = true; stage.render(); wake(); } return !dead; },
     render() { if (!dead && !lost && !stage.hold && W && H) { renderer.render(scene, camera); dirty = false; } },
     ndc(e) { const r = canvas.getBoundingClientRect(); return v2.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); },
     pick(e, objects, deep = true) { ray.setFromCamera(stage.ndc(e), camera); return ray.intersectObjects(objects, deep)[0] || null; },

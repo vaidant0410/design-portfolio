@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="intro.css">
 <style type="text/tailwindcss">
 /* Tailwind v4 theme for the shadcn/ui ports: every colour points at an OKLCH token in tokens.css. */
 @theme inline {
@@ -54,6 +55,12 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
+<script>
+/* Opening the home page starts with the intro (ui/intro.js); decided here so the first paint is already the book's dark room. */
+(function(){var h=location.hash.slice(1),n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+if((!h||h==='home')&&!/[?&]intro=0/.test(location.search)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(n&&n.type==='back_forward')){document.documentElement.dataset.intro='on';
+['ui/intro.js','routes/home.js','routes/home/intro-scene.js','routes/home/intro-plan.js','routes/home/intro-type.js','routes/home/intro-props.js','lib/fish.js','vendor/RoundedBoxGeometry.js','routes/work/style-kit.js','lib/stage.js','vendor/three.module.min.js'].forEach(function(f){var l=document.createElement('link');l.rel='modulepreload';l.href=f;document.head.appendChild(l)})}})();
+</script>
 <div id="root"><p class="boot">Vaidant Tyagi, design portfolio</p></div>
 <script src="vendor/tailwind.js"></script>
 <script type="module" src="app.js"></script>

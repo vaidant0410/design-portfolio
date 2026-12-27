@@ -1,0 +1,37 @@
+/* The intro (ui/intro.js): a dark pop-up book over the home page, its scroller, and one quiet line of text. */
+.intro{--room:#120f0d;--ink:oklch(0.89 0.03 85);position:fixed;inset:0;height:100dvh;z-index:5;color:var(--ink);background:var(--room);visibility:hidden}
+.intro[data-open]{visibility:visible}
+.intro.is-live{background-color:transparent;transition:background-color 1ms linear 450ms} /* once the 3D has faded in over it */
+.intro-stage{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 420ms var(--ease)}
+.intro.is-live .intro-stage{opacity:1}
+.intro-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;outline:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.intro-scroll::-webkit-scrollbar{display:none}
+.intro-in{position:relative}
+.intro-cue{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));translate:-50% 0;margin:0;font:600 1rem/1.5 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 84;color:var(--ink);text-shadow:0 0 12px var(--room),0 0 4px var(--room);pointer-events:none;white-space:nowrap;transition:opacity var(--t-ui2) var(--ease)}
+.intro-cue[data-gone]{opacity:0}
+
+/* the name is there from the first moment; the book's own letters take its place */
+.intro-name{position:absolute;inset:55% 0 auto;translate:0 -50%;margin:0;text-align:center;white-space:nowrap;text-transform:uppercase;font:820 min(11.4vw,40dvh)/.86 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 84;color:oklch(0.6 0.035 80);pointer-events:none;animation:intro-name 500ms var(--ease) both;transition:opacity 420ms var(--ease)}
+@keyframes intro-name{from{opacity:0}}
+.intro.is-live .intro-name{opacity:0;animation:none}
+
+/* while it plays, the home page underneath only shows what the intro has handed over */
+.route-home[data-intro] .r-home :is(.rh-stage,.rh-still,.rh-name,.rh-sub,.rh-nav,.rh-hint){opacity:var(--home-in,0);transition:none}
+/* not quite 0, so its blur is already drawn when it comes in: the first drawing costs a few frames */
+html[data-intro="on"] .dock{opacity:.004;translate:-50% 40px;pointer-events:none}
+html[data-intro="on"] .dock:not([data-mag]){translate:0 40px}
+.dock{transition:opacity var(--t-ui2) var(--ease),translate var(--t-ui2) var(--ease)}
+
+/* ---------- without 3D: plain pages that slide over each other, the last one off the home page ---------- */
+.intro.is-flat{background:none}
+.intro-flat{margin-bottom:100dvh}
+.if-page{position:sticky;top:0;height:100dvh;box-sizing:border-box;padding:calc(var(--bar-h) + 24px) max(20px,5vw) 56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5dvh,56px);overflow:hidden;background:var(--pg);border-top:1px solid oklch(1 0 0 / .1)}
+.if-pics{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:clamp(12px,2vw,32px);perspective:900px}
+.if-pics:empty{display:none}
+.if-pics img{display:block;width:auto;height:min(44dvh,calc(84vw / var(--n) / var(--ar)));aspect-ratio:var(--ar);object-fit:cover;outline:1px solid oklch(1 0 0 / .14)}
+.if-w{margin:0;text-align:center;font:820 min(calc(150vw / var(--len)),24dvh,12rem)/.86 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 62;color:var(--ink);perspective:900px}
+.if-w span{display:block}
+.if-w::after{content:attr(data-w);display:block;color:var(--a);opacity:.7;scale:1 -.62;transform-origin:50% 0;margin-bottom:-.3em;translate:0 .54em}
+.if-p{transform-origin:50% 100%;transform:rotateX(-86deg);opacity:0;transition:transform 420ms var(--ease),opacity 160ms var(--ease)}
+.if-p.up{transform:none;opacity:1}
+@media (max-width:759px){.if-pics img{height:min(26dvh,calc(40vw / var(--ar)))}}

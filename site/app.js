@@ -11,6 +11,7 @@ import {
   RouteCtx, takeOrigin, RM, DATA, go,
 } from './core.js';
 import { ScrollBar } from './ui/scrollbar.js';
+import { Intro, wantsIntro } from './ui/intro.js';
 import { StatusBar } from './ui/statusbar.js';
 import { Dock } from './ui/dock.js';
 import { CommandMenu } from './ui/command-menu.js';
@@ -168,12 +169,13 @@ function Layer({ l, top, onEntered, onGone }) {
   <${ScrollBar} scroller=${ref} content=${inner} lenis=${lenis} on=${active && (l.entered || l.first)} z=${10 + l.seq} /><//>`;
 }
 
-function HomeLayer({ active, covered }) {
-  const ref = useRef(null);
-  const ctx = useMemo(() => ({ base: 'home', param: null, active, scroller: ref, lenis: null }), [active]);
+// intro: the intro is over it (no input, and only what the intro hands over shows). wait: hold the heavy field back.
+function HomeLayer({ active, covered, intro, wait, elRef, onUp }) {
+  const ref = elRef;
+  const ctx = useMemo(() => ({ base: 'home', param: null, active, intro, wait, scroller: ref, lenis: null }), [active, intro, wait]);
   const C = LAZY.home;
-  return html`<div ref=${ref} className="route route-home" data-route="home" style=${covered ? { visibility: 'hidden' } : undefined}
-      inert=${active ? undefined : ''} aria-hidden=${active ? undefined : 'true'}>
+  return html`<div ref=${ref} className="route route-home" data-route="home" data-intro=${intro ? '' : undefined} style=${covered ? { visibility: 'hidden' } : undefined} onWheel=${onUp}
+      inert=${active && !intro ? undefined : ''} aria-hidden=${active && !intro ? undefined : 'true'}>
     <${RouteCtx.Provider} value=${ctx}>
       <${Boundary} name="home"><${Suspense} fallback=${null}><${C} param=${null} /><//><//>
     <//>
@@ -186,6 +188,17 @@ function App() {
   const [homeOn, setHomeOn] = useState(route.base === 'home');
   const [layers, setLayers] = useState(() => route.base === 'home' ? []
     : [{ key: route.base + ':1', base: route.base, param: route.param, seq: 1, phase: 'in', first: true, entered: true, origin: null, opener: null }]);
+  // the intro: 'on' over the home page, 'parked' once it has played (scrolling up on the home page brings it back), 'off'
+  const [intro, setIntro] = useState(() => (route.base === 'home' && wantsIntro() ? 'on' : 'off'));
+  const [introAt, setIntroAt] = useState(0), [wait, setWait] = useState(intro === 'on');
+  const homeEl = useRef(null), up = useRef(0), playing = intro === 'on' && route.base === 'home';
+  useEffect(() => { if (route.base !== 'home' && intro !== 'off') { setIntro('off'); setWait(false); homeEl.current?.style.removeProperty('--home-in'); } }, [route.base]);
+  useLayoutEffect(() => { const d = document.documentElement; if (playing && introAt < 2) d.dataset.intro = 'on'; else delete d.dataset.intro; }, [playing, introAt]);
+  const onUp = e => {
+    if (intro !== 'parked') return;
+    up.current = e.deltaY < 0 ? up.current + e.deltaY : 0;
+    if (up.current < -60) { up.current = 0; setIntro('on'); }
+  };
   const [tw] = useState(twClasses);
   const blueprint = useBlueprintOn();   // the status bar takes its light ink over the blue
   const prev = useRef(route);
@@ -261,9 +274,10 @@ function App() {
   return html`<${MotionConfig} reducedMotion="user">
     <${TooltipProvider}>
       <a className="skip sq" href="#work" onClick=${e => { e.preventDefault(); go('work', e.currentTarget); }}>Skip to the work</a>
-      <${StatusBar} place=${place} base=${route.base} onIntent=${prefetch} over=${route.base !== 'home'} tone=${blueprint || DARK_WORLD.has(route.base) ? 'dark' : undefined} />
+      <${StatusBar} place=${place} base=${route.base} onIntent=${prefetch} over=${route.base !== 'home' || (playing && introAt < 2)} tone=${blueprint ? 'dark' : playing ? 'dark' : DARK_WORLD.has(route.base) ? 'dark' : undefined} />
       <div className="stage">
-        ${homeOn && html`<${HomeLayer} active=${route.base === 'home'} covered=${covered && route.base !== 'home'} />`}
+        ${homeOn && html`<${HomeLayer} active=${route.base === 'home' && (!playing || introAt > 0)} covered=${covered && route.base !== 'home'} intro=${playing} wait=${wait && introAt < 1} elRef=${homeEl} onUp=${onUp} />`}
+        ${intro !== 'off' && html`<${Intro} open=${playing} home=${() => homeEl.current} onPhase=${setIntroAt} onReady=${() => setWait(false)} onDone=${() => { setIntro('parked'); setWait(false); }} />`}
         ${layers.map(l => html`<${Layer} key=${l.key} l=${l} top=${l.key === topKey} onEntered=${onEntered} onGone=${onGone} />`)}
       </div>
       <${Dock} base=${route.base} onIntent=${it => prefetch(it.hash)} />

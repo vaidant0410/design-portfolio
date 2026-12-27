@@ -67,6 +67,8 @@
 .bar-who:active{scale:.96}
 .mark-lottie,.mark-svg,.mark-rive{display:block;width:26px;height:26px;flex:none}
 .mark-lottie svg{display:block}
+/* its ink follows the bar's tone: light on dark pages, dark on paper */
+.bar .mark-lottie path[stroke="rgb(242,243,246)"]{stroke:var(--fg)}
 .bar-here{flex:1;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variation-settings:"wdth" 92}
 .bar-nav{position:absolute;left:50%;bottom:0;height:var(--bar-h);translate:-50% 0;display:none;align-items:center;gap:clamp(12px,2vw,28px)}
 .bar-nav a{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 6px;color:var(--fg2);
