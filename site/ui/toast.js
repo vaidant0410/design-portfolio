@@ -1,9 +1,9 @@
 // Toasts: APP.toast(text, { tone: 'ok' | 'info', ms }) and APP.copy(text, label).
 // They stack and fold away behind each other (newest in front); hovering or focusing the stack opens it out.
-// Each leaves after a few seconds, paused while the stack is open. The tick is a Lottie (lib/lottie-tick.js).
+// Each leaves after a few seconds, paused while the stack is open.
 // A thick material; a successful copy gives a 'success' haptic.
 import { html, useState, useSyncExternalStore, useEffect, motion, AnimatePresence, RM, APP, haptic } from '../core.js';
-import { Tick } from '../lib/lottie-tick.js';
+import { Icon } from './icons.js';
 
 let list = [], seq = 0, hovered = false;
 const subs = new Set();
@@ -31,7 +31,7 @@ export async function copy(text, label = 'Copied') {
     } catch { ok = false; }
   }
   if (ok) haptic('success');
-  toast(ok ? label : 'Copying didn’t work here, so select the text and copy it yourself.', { tone: ok ? 'ok' : 'info', ms: ok ? 2400 : 4200 });
+  toast(ok ? label : 'Copy failed', { tone: ok ? 'ok' : 'info', ms: ok ? 2400 : 4200 });
   return ok;
 }
 
@@ -52,10 +52,10 @@ export function Toaster() {
         ${items.map((t, i) => html`<${motion.li} key=${t.id} className="toast mat mat-thick sq" data-tone=${t.tone}
             style=${{ zIndex: 10 - i }}
             initial=${RM ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
-            animate=${RM ? { opacity: i > 2 ? 0 : 1 } : { opacity: i > 2 ? 0 : 1, y: open ? -i * ROW : -i * 8, scale: open ? 1 : 1 - i * 0.05, filter: 'blur(0px)' }}
-            exit=${RM ? { opacity: 0 } : { opacity: 0, scale: 0.92, filter: 'blur(4px)' }}
-            transition=${{ type: 'spring', stiffness: 520, damping: 40, mass: 0.8, opacity: { duration: 0.18 } }}>
-          ${t.tone === 'ok' && html`<${Tick} size=${16} weight=${2.2} />`}
+            animate=${RM ? { opacity: i > 2 ? 0 : 1 } : { opacity: i > 2 ? 0 : 1, y: open ? -i * ROW : -i * 8, scale: open ? 1 : 1 - i * 0.05 }}
+            exit=${RM ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
+            transition=${{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
+          ${t.tone === 'ok' && html`<${Icon} name="tick" size=${16} sw=${2.2} />`}
           <span>${t.text}</span>
         <//>`)}
       <//>

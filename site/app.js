@@ -1,4 +1,4 @@
-// The shell: router, route layers and transitions, status bar, dock, command menu, lightbox, toasts.
+// The shell: router, route layers and transitions, status bar, page bar, command menu, lightbox, toasts.
 //
 // Layers: home is mounted once visited and stays mounted underneath; while another route covers it, it is hidden
 // (visibility: hidden, inert) and its RouteCtx.active is false so its R3F loop can pause instead of re-initialising.
@@ -21,7 +21,7 @@ import { TooltipProvider } from './ui/tooltip.js';
 import { buttonVariants } from './ui/button.js';
 import { toggleVariants } from './ui/toggle-group.js';
 import { useLenis } from './lib/lenis.js';
-import { BlueprintHost, useBlueprintOn } from './ui/page-tools.js';
+import { BlueprintHost } from './ui/page-tools.js';
 import * as uiDialog from './ui/dialog.js';
 import * as uiCommand from './ui/command.js';
 import * as uiTooltip from './ui/tooltip.js';
@@ -43,9 +43,6 @@ const prefetch = base => { if (!LOAD[base] || prefetched.has(base)) return; pref
 
 const norm = r => (LOAD[r.base] ? r : { base: 'home', param: null, hash: '' });
 const LABEL = { home: '', work: 'Work', about: 'About', contact: 'Contact' };
-// Pages that are dark worlds in either appearance (tokens.css pins their layers); the status bar takes their tone,
-// the way an iOS status bar takes the style of the content under it. The dock and menus follow the appearance.
-const DARK_WORLD = new Set(['home', 'work', 'contact']);
 function placeOf(r) {
   if (r.base === 'work' && r.param) { const s = DATA.scenes.find(s => s.id === r.param); if (s) return 'Work / ' + s.nav; }
   return LABEL[r.base] ?? '';
@@ -200,7 +197,6 @@ function App() {
     if (up.current < -60) { up.current = 0; setIntro('on'); }
   };
   const [tw] = useState(twClasses);
-  const blueprint = useBlueprintOn();   // the status bar takes its light ink over the blue
   const prev = useRef(route);
 
   useLayoutEffect(() => {
@@ -234,7 +230,7 @@ function App() {
     if (route.base !== 'home') return;
     const a = document.activeElement, o = lastOpener.current;
     if (a && a !== document.body && a.isConnected && !a.closest('.route-layer')) return;
-    const t = o && o.isConnected && !o.closest('.route-layer') ? o : document.querySelector('.dock .dk[data-id="home"]');
+    const t = o && o.isConnected && !o.closest('.route-layer') ? o : document.querySelector('.bar-who');
     t?.focus({ preventScroll: true });
   }, [route.base]);
 
@@ -274,7 +270,7 @@ function App() {
   return html`<${MotionConfig} reducedMotion="user">
     <${TooltipProvider}>
       <a className="skip sq" href="#work" onClick=${e => { e.preventDefault(); go('work', e.currentTarget); }}>Skip to the work</a>
-      <${StatusBar} place=${place} base=${route.base} onIntent=${prefetch} over=${route.base !== 'home' || (playing && introAt < 2)} tone=${blueprint ? 'dark' : playing ? 'dark' : DARK_WORLD.has(route.base) ? 'dark' : undefined} />
+      <${StatusBar} place=${place} base=${route.base} onIntent=${prefetch} over=${route.base !== 'home' || (playing && introAt < 2)} />
       <div className="stage">
         ${homeOn && html`<${HomeLayer} active=${route.base === 'home' && (!playing || introAt > 0)} covered=${covered && route.base !== 'home'} intro=${playing} wait=${wait && introAt < 1} elRef=${homeEl} onUp=${onUp} />`}
         ${intro !== 'off' && html`<${Intro} open=${playing} home=${() => homeEl.current} onPhase=${setIntroAt} onReady=${() => setWait(false)} onDone=${() => { setIntro('parked'); setWait(false); }} />`}

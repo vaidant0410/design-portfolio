@@ -4,6 +4,7 @@
 .intro.is-live{background-color:transparent;transition:background-color 1ms linear 450ms} /* once the 3D has faded in over it */
 .intro-stage{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 420ms var(--ease)}
 .intro.is-live .intro-stage{opacity:1}
+.intro .motes{opacity:calc(1 - var(--gone,0))}
 .intro-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;outline:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .intro-scroll::-webkit-scrollbar{display:none}
 .intro-in{position:relative}
@@ -16,7 +17,7 @@
 .intro.is-live .intro-name{opacity:0;animation:none}
 
 /* while it plays, the home page underneath only shows what the intro has handed over */
-.route-home[data-intro] .r-home :is(.rh-stage,.rh-still,.rh-name,.rh-sub,.rh-nav,.rh-hint){opacity:var(--home-in,0);transition:none}
+.route-home[data-intro] .r-home :is(.rh-stage,.rh-still,.rh-air,.rh-name,.rh-sub,.rh-nav){opacity:var(--home-in,0);transition:none}
 /* not quite 0, so its blur is already drawn when it comes in: the first drawing costs a few frames */
 html[data-intro="on"] .dock{opacity:.004;translate:-50% 40px;pointer-events:none}
 html[data-intro="on"] .dock:not([data-mag]){translate:0 40px}

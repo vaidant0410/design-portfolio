@@ -1,18 +1,19 @@
-// print.js: the ID card's print, drawn into canvases (ported from the earlier About tab's card.js and upgraded).
-// Front: a silk gradient header (getgradients.com "Indigo Hero"), his portrait printed through a gradient plate,
-// the fields, his name in letterpress, the gold chip and LinkedIn. Back: a big QR code for LinkedIn, on an "Aurora Silk" field.
+// print.js: the ID card's print, drawn into canvases.
+// Front: a deep green header, his two-ink portrait (about/inks.js), the fields, his name in letterpress, a brass chip and LinkedIn.
+// Back: a big QR code for LinkedIn. Cream card, deep green, brass and dark ink, the desk's own colours.
 // Every face is laid out in a 1000 x 1585 design space (an ID card's proportions). No registration or ID numbers anywhere.
-import { ok, paintField, grain, PAL, clamp } from './paint.js';
+import { ok, grain } from './paint.js';
+import { IW, IH } from './inks.js';
 
 export const DS = { W: 1000, H: 1585 };
-export const L = { m: 64, slot: { x: 405, y: 58, w: 190, h: 40 }, band: 352, photo: { x: 64, y: 404, h: 590 }, col: 500, nameB: 1186, rule: 1226, foot: 1262, qr: 220 };
+export const L = { m: 64, slot: { x: 405, y: 58, w: 190, h: 40 }, band: 352, photo: { x: 64, y: 404, h: 590 }, col: 500, nameB: 1180, rule: 1238, foot: 1262, qr: 220 };
 // a QR code for his LinkedIn address (29 x 29 modules), carried over from the earlier card
 const QR = { n: 29, hex: 'fe2c23fc17d6506eba64bb751b95dba567aec1240107faaaafe01d530082dff670e61bcda5bc5080eaf7328b7608b09868fd4f2d1ebd8b3a11f5bf5f5164afefddf6c9e6132a15570af856fb804fb463f9bf6b904a4311ba469fd5d1ecab6e9175fd042942dfec953e0' };
 const FAM = '"Archivo", "Arial Narrow", Arial, sans-serif';
 export const INK = {
-  base: ok(0.22, 0.012, 285), plate: ok(0.13, 0.01, 285), lab: ok(0.72, 0.012, 285), val: ok(0.96, 0.006, 285), line: 'rgba(255,255,255,0.13)',
-  ink: ok(0.2, 0.02, 60), gold: ok(0.86, 0.13, 86), goldD: ok(0.66, 0.11, 78), tile: ok(0.96, 0.004, 285),
-  strap: ok(0.36, 0.15, 280), strapEdge: ok(0.84, 0.15, 86), strapT: ok(0.95, 0.02, 285), wm: ok(0.98, 0.01, 290)
+  stock: ok(0.89, 0.022 , 84), lab: ok(0.45, 0.02, 70), val: ok(0.24, 0.012, 70), line: 'rgba(40,30,20,0.22)',
+  green: ok(0.34, 0.052, 162), cream: ok(0.93, 0.022, 85), brass: ok(0.74, 0.1, 82), tile: ok(0.96, 0.012, 85), qr: ok(0.2, 0.012, 70),
+  strap: ok(0.4, 0.062, 162)
 };
 export const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
@@ -20,9 +21,7 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w
 const stretch = (g, s) => { try { g.fontStretch = s; } catch (e) { /* older canvas */ } };
 const spacing = (g, px) => { try { g.letterSpacing = px; } catch (e) { /* older canvas */ } };
 function label(g, s, x, y, px, col, align) {
-  g.font = `600 ${px}px ${FAM}`; stretch(g, 'expanded'); spacing(g, (px * 0.14).toFixed(1) + 'px');
-  g.fillStyle = col; g.textAlign = align || 'left'; g.fillText(s.toUpperCase(), x, y);
-  spacing(g, '0px'); stretch(g, 'normal');
+  g.font = `600 ${px}px ${FAM}`;   g.fillStyle = col; g.textAlign = align || 'left'; g.fillText(s, x, y);
 }
 // a value that wraps at its commas; returns the number of lines drawn
 function value(g, s, x, y, px, col, wt, maxW, lh = 1.2) {
@@ -35,86 +34,60 @@ function value(g, s, x, y, px, col, wt, maxW, lh = 1.2) {
 function fitFont(g, s, wt, maxW, maxPx, st) { g.font = `${wt} 100px ${FAM}`; stretch(g, st); const w = g.measureText(s).width || 1; stretch(g, 'normal'); return Math.min(maxPx, 100 * maxW / w); }
 const qrBits = () => QR.hex.split('').map(h => parseInt(h, 16).toString(2).padStart(4, '0')).join('');
 
-// a gradient field painted small, drawn up to (x, y, w, h) in design units, with grain
-function field(g, kind, stops, x, y, w, h, opt = {}) {
-  const pw = Math.max(32, Math.round(w / 4)), ph = Math.max(32, Math.round(h / 4));
-  const f = paintField(mk, pw, ph, kind, { stops, ...opt });
-  g.imageSmoothingQuality = 'high'; g.drawImage(f, x, y, w, h);
-  return f;
-}
-
 /** The front. Returns { color, height, photo }: colour, and a height map (white raised, black pressed in) for the emboss.
- *  face: { a, c } portrait images or null. wide: add the QR code. */
+ *  face: the two-ink portrait canvas or null. wide: add the QR code. */
 export function drawFront(TW, face, wide) {
   const sc = TW / DS.W, TH = Math.round(DS.H * sc);
   const cv = mk(TW, TH), g = cv.getContext('2d'), hv = mk(TW, TH), hg = hv.getContext('2d');
   for (const c of [g, hg]) { c.setTransform(sc, 0, 0, sc, 0, 0); c.textBaseline = 'alphabetic'; }
   const R = DS.W - L.m;
-  g.fillStyle = INK.base; g.fillRect(0, 0, DS.W, DS.H);
+  g.fillStyle = INK.stock; g.fillRect(0, 0, DS.W, DS.H);
   hg.fillStyle = '#808080'; hg.fillRect(0, 0, DS.W, DS.H);
-  // header: Indigo Hero silk, full bleed across the top of the card
-  field(g, 'silk', PAL.indigo, 0, 0, DS.W, L.band, { angle: 24, folds: 1.4, sheen: 0.35, seed: 2 });
-  grain(g, 0, 0, DS.W, L.band, 0.07, 5);
-  g.fillStyle = INK.line; g.fillRect(0, L.band, DS.W, 2);
+  g.fillStyle = INK.green; g.fillRect(0, 0, DS.W, L.band);
+  g.fillStyle = INK.brass; g.fillRect(0, L.band - 6, DS.W, 8);
   // the slot: a pressed ring round the hole
   const s = L.slot;
-  g.fillStyle = 'rgba(0,0,0,0.35)'; rr(g, s.x - 16, s.y - 16, s.w + 32, s.h + 32, 30); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.3)'; rr(g, s.x - 16, s.y - 16, s.w + 32, s.h + 32, 30); g.fill();
   hg.fillStyle = '#5a5a5a'; rr(hg, s.x - 16, s.y - 16, s.w + 32, s.h + 32, 30); hg.fill();
-  // the wordmark, raised; "Design team" under it; 
-  const wm = fitFont(g, 'ACM-VIT', 850, 420, 132, 'condensed'), rowY = 236;
-  for (const c of [g, hg]) { c.font = `850 ${wm}px ${FAM}`; stretch(c, 'condensed'); c.textAlign = 'left'; }
-  g.fillStyle = INK.wm; g.fillText('ACM-VIT', L.m, rowY);
+  // the wordmark, raised, and "Design team" under it
+  const wm = fitFont(g, 'ACM-VIT', 600, 420, 132, 'condensed'), rowY = 236;
+  for (const c of [g, hg]) { c.font = `600 ${wm}px ${FAM}`; stretch(c, 'condensed'); c.textAlign = 'left'; }
+  g.fillStyle = INK.cream; g.fillText('ACM-VIT', L.m, rowY);
   hg.fillStyle = '#d0d0d0'; hg.fillText('ACM-VIT', L.m, rowY);
   stretch(g, 'normal'); stretch(hg, 'normal');
-  label(g, 'Design team', L.m + 4, rowY + 60, 30, 'rgba(255,255,255,0.78)');
-  g.font = `700 27px ${FAM}`; stretch(g, 'semi-condensed'); spacing(g, '3.2px');
-  spacing(g, '0px'); stretch(g, 'normal');
-  // the portrait: x-face-a's line print, inked through a gradient (his photo's own pink and blue), on a pressed plate
-  const ar = face && face.a ? face.a.width / face.a.height : 511 / 747;
-  const P = { x: L.photo.x, y: L.photo.y, w: L.photo.h * ar, h: L.photo.h };
-  g.fillStyle = INK.plate; g.fillRect(P.x, P.y, P.w, P.h);
-  hg.fillStyle = '#5c5c5c'; rr(hg, P.x - 6, P.y - 6, P.w + 12, P.h + 12, 6); hg.fill();
-  if (face && face.a) {
-    const pw = Math.round(P.w * sc), ph = Math.round(P.h * sc), t = mk(pw, ph), tg = t.getContext('2d');
-    const f = paintField(mk, Math.round(pw / 4), Math.round(ph / 4), 'warp', { stops: PAL.portrait, scale: 1.6, seed: 4 });
-    tg.drawImage(f, 0, 0, pw, ph);
-    tg.globalCompositeOperation = 'multiply'; tg.drawImage(face.a, 0, 0, pw, ph);
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter';
-    g.drawImage(t, P.x * sc, P.y * sc); g.globalAlpha = 0.8; g.drawImage(t, P.x * sc, P.y * sc); g.restore();
-  }
-  { const pp = 14, cl = 34; g.strokeStyle = INK.lab; g.lineWidth = 2.5; g.beginPath();
-    for (const [x, y, dx, dy] of [[P.x - pp, P.y - pp, 1, 1], [P.x + P.w + pp, P.y - pp, -1, 1], [P.x + P.w + pp, P.y + P.h + pp, -1, -1], [P.x - pp, P.y + P.h + pp, 1, -1]]) { g.moveTo(x, y + dy * cl); g.lineTo(x, y); g.lineTo(x + dx * cl, y); }
-    g.stroke(); }
+  label(g, 'Design team', L.m + 4, rowY + 64, 42, INK.cream);
+  // the portrait, on a pressed plate
+  const P = { x: L.photo.x, y: L.photo.y, w: L.photo.h * IW / IH, h: L.photo.h };
+  hg.fillStyle = '#6a6a6a'; rr(hg, P.x - 6, P.y - 6, P.w + 12, P.h + 12, 6); hg.fill();
+  if (face) { g.imageSmoothingQuality = 'high'; g.drawImage(face, P.x, P.y, P.w, P.h); }
+  g.strokeStyle = INK.val; g.lineWidth = 2.5; g.strokeRect(P.x, P.y, P.w, P.h);
+  g.setLineDash([12, 9]); g.strokeStyle = INK.lab; g.strokeRect(P.x - 14, P.y - 14, P.w + 28, P.h + 28); g.setLineDash([]);
   // fields
   const cx = Math.max(L.col, P.x + P.w + 46), cw = R - cx;
   const rows = [['Role', 'Design and product'], ['Based', 'VIT Vellore'], ['Work', 'Code2Create, z0d1ak, OCS, ACM Connect, DSP, LOGS']];
   let yy = P.y + 30;
-  for (const [k, v] of rows) { label(g, k, cx, yy, 24, INK.lab); const n = value(g, v, cx, yy + 50, 38, INK.val, 600, cw); yy += 50 + n * 38 * 1.2 + 50; }
+  for (const [k, v] of rows) { label(g, k, cx, yy, 32, INK.lab); const n = value(g, v, cx, yy + 48, 38, INK.val, 600, cw); yy += 50 + n * 38 * 1.2 + 50; }
   // the name: letterpress, printed and pressed into the stock
-  const nf = fitFont(g, 'VAIDANT TYAGI', 850, R - L.m, 190, 'condensed');
-  for (const c of [g, hg]) { c.font = `850 ${nf}px ${FAM}`; stretch(c, 'condensed'); c.textAlign = 'left'; }
-  g.fillStyle = INK.val; g.fillText('VAIDANT TYAGI', L.m, L.nameB);
-  hg.fillStyle = '#262626'; hg.fillText('VAIDANT TYAGI', L.m, L.nameB);
+  const nf = fitFont(g, 'Vaidant Tyagi', 600, R - L.m, 190, 'condensed');
+  for (const c of [g, hg]) { c.font = `600 ${nf}px ${FAM}`; stretch(c, 'condensed'); c.textAlign = 'left'; }
+  g.fillStyle = INK.green; g.fillText('Vaidant Tyagi', L.m, L.nameB);
+  hg.fillStyle = '#262626'; hg.fillText('Vaidant Tyagi', L.m, L.nameB);
   stretch(g, 'normal'); stretch(hg, 'normal');
-  // footer: rule, gold chip, LinkedIn, and on wide layouts the QR code to it
-  g.fillStyle = INK.line; g.fillRect(L.m, L.rule, R - L.m, 2);
+  // footer: rule, brass chip, LinkedIn, and on wide layouts the QR code to it
+  g.fillStyle = INK.line; g.fillRect(L.m, L.rule, R - L.m, 3);
   const ch = { x: L.m, y: L.foot + 34, w: 160, h: 124 };
-  { const gr = g.createLinearGradient(ch.x, ch.y, ch.x + ch.w, ch.y + ch.h); gr.addColorStop(0, INK.gold); gr.addColorStop(1, INK.goldD); g.fillStyle = gr; rr(g, ch.x, ch.y, ch.w, ch.h, 20); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 4; g.beginPath();
+  { g.fillStyle = INK.brass; rr(g, ch.x, ch.y, ch.w, ch.h, 20); g.fill();
+    g.strokeStyle = 'rgba(40,26,8,0.45)'; g.lineWidth = 4; g.beginPath();
     const a = ch.x + ch.w / 3, b = ch.x + ch.w * 2 / 3;
     g.moveTo(a, ch.y); g.lineTo(a, ch.y + ch.h); g.moveTo(b, ch.y); g.lineTo(b, ch.y + ch.h);
     g.moveTo(ch.x, ch.y + ch.h / 2); g.lineTo(a, ch.y + ch.h / 2); g.moveTo(b, ch.y + ch.h / 2); g.lineTo(ch.x + ch.w, ch.y + ch.h / 2);
     g.moveTo(a, ch.y + ch.h * 0.3); g.lineTo(b, ch.y + ch.h * 0.3); g.moveTo(a, ch.y + ch.h * 0.7); g.lineTo(b, ch.y + ch.h * 0.7); g.stroke();
     hg.fillStyle = '#b8b8b8'; rr(hg, ch.x, ch.y, ch.w, ch.h, 20); hg.fill(); }
   const tx = ch.x + ch.w + 44;
-  label(g, 'LinkedIn', tx, L.foot + 70, 24, INK.lab);
+  label(g, 'LinkedIn', tx, L.foot + 72, 32, INK.lab);
   value(g, 'vaidant-tyagi', tx, L.foot + 122, 40, INK.val, 600, 400);
-  if (wide) {
-    const q = L.qr, qx = R - q, qy = L.foot + 8;
-    qrTile(g, qx, qy, q, 2, 12);
-    label(g, 'Scan to open', tx, L.foot + 182, 20, INK.lab);
-  }
-  grain(g, 0, L.band, DS.W, DS.H - L.band, 0.035, 9);
+  if (wide) qrTile(g, R - L.qr, L.foot + 8, L.qr, 2, 12);
+  grain(g, 0, 0, DS.W, DS.H, 0.04, 9);
   return { color: cv, height: hv, photo: P };
 }
 
@@ -122,10 +95,10 @@ export function drawFront(TW, face, wide) {
 export function drawFoil(MW, photo) {
   const sc = MW / DS.W, MH = Math.round(DS.H * sc), cv = mk(MW, MH), g = cv.getContext('2d');
   g.setTransform(sc, 0, 0, sc, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, DS.W, DS.H); g.fillStyle = '#fff';
-  g.fillRect(0, L.band - 2, DS.W, 7);
+  g.fillRect(0, L.band - 6, DS.W, 8);
   const r = 62, x = photo.x + photo.w, y = photo.y + photo.h;
   g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#3a3a3a'; g.font = `850 ${r * 0.78}px ${FAM}`; stretch(g, 'condensed'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VT', x, y + 2); stretch(g, 'normal');
+  g.fillStyle = '#3a3a3a'; g.font = `600 ${r * 0.78}px ${FAM}`; stretch(g, 'condensed'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VT', x, y + 2); stretch(g, 'normal');
   g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r * 0.8, 0, Math.PI * 2); g.stroke();
   return cv;
 }
@@ -133,44 +106,43 @@ export function drawFoil(MW, photo) {
 // the LinkedIn QR in a white tile of side q, with a clear margin of `quiet` modules
 function qrTile(g, x, y, q, quiet, r) {
   g.fillStyle = INK.tile; rr(g, x, y, q, q, r); g.fill();
-  const n = QR.n, mod = q / (n + quiet * 2), bits = qrBits(); g.fillStyle = INK.ink;
+  const n = QR.n, mod = q / (n + quiet * 2), bits = qrBits(); g.fillStyle = INK.qr;
   for (let i = 0; i < n; i++) for (let c = 0; c < n; c++) if (bits[i * n + c] === '1') g.fillRect(x + (c + quiet) * mod, y + (i + quiet) * mod, mod + 0.4, mod + 0.4);
 }
 
-/** The back: a QR code for LinkedIn as big as the card allows, on Aurora Silk (domain warping). */
+/** The back: a QR code for LinkedIn as big as the card allows, on deep green. */
 export function drawBack(BW) {
   const sc = BW / DS.W, BH = Math.round(DS.H * sc), cv = mk(BW, BH), g = cv.getContext('2d'), x = L.m, w = DS.W - 2 * L.m;
   g.setTransform(sc, 0, 0, sc, 0, 0); g.textBaseline = 'alphabetic';
-  field(g, 'warp', PAL.aurora, 0, 0, DS.W, DS.H, { scale: 1.5, seed: 7 });
-  g.fillStyle = 'rgba(6,8,20,0.62)'; g.fillRect(0, 0, DS.W, DS.H);
-  grain(g, 0, 0, DS.W, DS.H, 0.06, 11);
+  g.fillStyle = INK.green; g.fillRect(0, 0, DS.W, DS.H);
+  grain(g, 0, 0, DS.W, DS.H, 0.05, 11);
   // the slot ring
   const s = L.slot; g.fillStyle = 'rgba(0,0,0,0.3)'; rr(g, s.x - 16, s.y - 16, s.w + 32, s.h + 32, 30); g.fill();
   const line = (t, y, wt, max, st, col) => { g.font = `${wt} ${fitFont(g, t, wt, w, max, st)}px ${FAM}`; stretch(g, st); g.fillStyle = col; g.textAlign = 'left'; g.fillText(t, x, y); stretch(g, 'normal'); };
-  line('Scan for LinkedIn', 272, 820, 128, 'condensed', INK.val);
+  line('LinkedIn', 272, 600, 128, 'condensed', INK.cream);
   qrTile(g, x, 326, w, 3, 40);
-  line('Vaidant Tyagi', 1330, 820, 112, 'condensed', INK.val);
-  line('linkedin.com/in/vaidant-tyagi', 1400, 550, 46, 'semi-condensed', 'rgba(255,255,255,0.86)');
-  g.fillStyle = INK.gold; g.fillRect(x, 1448, w, 8);
-  label(g, 'ACM-VIT design team', x, 1514, 26, 'rgba(255,255,255,0.76)');
+  line('Vaidant Tyagi', 1330, 600, 112, 'condensed', INK.cream);
+  line('linkedin.com/in/vaidant-tyagi', 1400, 500, 46, 'semi-condensed', INK.cream);
+  g.fillStyle = INK.brass; g.fillRect(x, 1448, w, 8);
+  label(g, 'ACM-VIT design team', x, 1516, 36, INK.cream);
   return cv;
 }
 
-/** The strap: woven indigo, gold edges, the team's name along it (one repeat tile). */
+/** The strap: woven deep green, brass edges, the team's name along it (one repeat tile). */
 export function drawStrap() {
   const cv = mk(1024, 128), g = cv.getContext('2d');
   g.fillStyle = INK.strap; g.fillRect(0, 0, 1024, 128);
-  g.fillStyle = INK.strapEdge; g.fillRect(0, 6, 1024, 7); g.fillRect(0, 115, 1024, 7);
+  g.fillStyle = INK.brass; g.fillRect(0, 6, 1024, 7); g.fillRect(0, 115, 1024, 7);
   for (let y = 16; y < 112; y += 4) { g.fillStyle = 'rgba(0,0,0,0.09)'; g.fillRect(0, y, 1024, 1); }
-  g.font = `850 52px ${FAM}`; stretch(g, 'condensed'); spacing(g, '5px');
-  g.fillStyle = INK.strapT; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText('ACM-VIT DESIGN', 512, 66);
+  g.font = `600 52px ${FAM}`; stretch(g, 'condensed'); spacing(g, '1px');
+  g.fillStyle = INK.cream; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText('ACM-VIT design', 512, 66);
   spacing(g, '0px'); stretch(g, 'normal');
   return cv;
 }
-/** A spectral ramp for the foil, mixed in OKLCH hue steps. */
-export function drawRainbow() {
+/** The foil's ramp: brass catching the lamp, light and dark bands of one hue. */
+export function drawBrass() {
   const cv = mk(256, 4), g = cv.getContext('2d');
-  for (let x = 0; x < 256; x++) { g.fillStyle = ok(0.86, 0.1, (x / 256) * 360 + 200); g.fillRect(x, 0, 1, 4); }
+  for (let x = 0; x < 256; x++) { g.fillStyle = ok(0.74 + 0.14 * Math.sin(x / 256 * Math.PI * 4), 0.1, 82); g.fillRect(x, 0, 1, 4); }
   return cv;
 }
 function boxBlur(a, w, h, r) {
@@ -196,4 +168,3 @@ export function heightToNormal(hv, flipY = false) {
   ctx.putImageData(im, 0, 0);
   return nc;
 }
-export { clamp };

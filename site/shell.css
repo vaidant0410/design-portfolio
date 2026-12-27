@@ -1,7 +1,5 @@
-/* Shell: route layers, status bar, dock, toasts, lightbox, command menu, sheets, symbol swaps, rolling digits.
-   His rules: OKLCH, alpha borders, nested radius (inner = outer - padding), depth from lighter surfaces (no shadows),
-   100dvh, 44px targets, press squash .96, UI motion <= 300ms.
-   Apple touches (SPEC-3): continuous corners (.sq, see tokens.css), materials (.mat), light and dark appearance,
+/* Shell: route layers, status bar, the bar at the foot of small screens, toasts, lightbox, command menu, sheets, symbol swaps.
+   OKLCH, alpha hairlines, nested radius (inner = outer - padding), 100dvh, 44px targets, press squash .96, UI motion <= 300ms,
    rem type that reflows at 200%. */
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -19,9 +17,9 @@
 .sbar{position:fixed;right:0;top:calc(var(--bar-h) + env(safe-area-inset-top) + 6px);bottom:6px;width:18px;touch-action:none;transition:opacity var(--t-ui) var(--ease)}
 .sbar[data-off],.sbar[data-out]{opacity:0;pointer-events:none}
 /* light on a dark edge, so it shows on the dark pages and on the paper ones */
-.sbar::before{content:"";position:absolute;inset:0 4px 0 auto;width:10px;border-radius:5px;background:oklch(0.5 0.01 285 / .34)}
-.sbar i{position:absolute;right:4px;top:0;width:10px;border-radius:5px;background:oklch(0.97 0.004 285);border:1px solid oklch(0.15 0.01 285 / .55);transition:background-color var(--t-ui) var(--ease)}
-.sbar:hover i,.sbar[data-drag] i{background:var(--gold)}
+.sbar::before{content:"";position:absolute;inset:0 4px 0 auto;width:10px;border-radius:5px;background:oklch(0.937 0.017 85 / .1)}
+.sbar i{position:absolute;right:4px;top:0;width:10px;border-radius:5px;background:oklch(0.66 0.018 80);border:1px solid oklch(0.15 0.01 75 / .55);transition:background-color var(--t-ui) var(--ease)}
+.sbar:hover i,.sbar[data-drag] i{background:var(--fg)}
 @media (pointer:coarse){.sbar{width:10px;pointer-events:none;bottom:calc(var(--dock-h) + 24px + env(safe-area-inset-bottom))}
   .sbar::before,.sbar i{width:6px;right:3px}}
 .route-layer{will-change:clip-path}
@@ -37,7 +35,7 @@
 
 .route-fallback{min-height:100dvh;display:grid;align-content:center;justify-items:start;gap:12px;max-width:35rem;margin:0 auto;
   padding:calc(var(--bar-h) + 48px) 24px calc(var(--dock-h) + 48px + env(safe-area-inset-bottom))}
-.route-fallback h1{margin:0;font-size:clamp(1.75rem,5vw,2.75rem);line-height:1.05;font-weight:750;font-variation-settings:"wdth" 92}
+.route-fallback h1{margin:0;font-size:clamp(1.75rem,5vw,2.75rem);line-height:1.05;font-weight:600}
 .route-fallback p{margin:0;color:var(--fg2)}
 .route-fallback a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg);font-weight:600;text-underline-offset:4px;text-decoration-color:var(--line2)}
 
@@ -57,79 +55,54 @@
   padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));
   display:flex;align-items:center;gap:12px;font-size:.8125rem;line-height:1.2;pointer-events:none;color:var(--fg)}
 .bar > *{pointer-events:auto}
-/* the material under the bar: thin, fading out at its foot so it never draws a hard line over the page */
-.bar::before{content:"";position:absolute;inset:0 0 -14px 0;z-index:-1;pointer-events:none;opacity:0;transition:opacity var(--t-ui2) var(--ease);
-  background:var(--mat-thin);-webkit-backdrop-filter:var(--mat-filter);backdrop-filter:var(--mat-filter);
-  -webkit-mask-image:linear-gradient(to bottom,black 62%,transparent);mask-image:linear-gradient(to bottom,black 62%,transparent)}
+/* over a page that scrolls, the bar stands on the page's own dark */
+.bar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:var(--bg);border-bottom:1px solid var(--line);transition:opacity var(--t-ui2) var(--ease)}
 .bar[data-over]::before{opacity:1}
 .bar-who{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 6px 0 2px;--sq-r:10px;color:var(--fg);text-decoration:none;
-  font-weight:650;letter-spacing:.005em;font-variation-settings:"wdth" 90;white-space:nowrap;flex:none;transition:scale var(--t-ui) var(--ease)}
+  font-size:.9375rem;font-weight:600;white-space:nowrap;flex:none;transition:scale var(--t-ui) var(--ease)}
 .bar-who:active{scale:.96}
 .mark-lottie,.mark-svg,.mark-rive{display:block;width:26px;height:26px;flex:none}
 .mark-lottie svg{display:block}
-/* its ink follows the bar's tone: light on dark pages, dark on paper */
+/* one ink: the mark's second, offset pass is left out */
 .bar .mark-lottie path[stroke="rgb(242,243,246)"]{stroke:var(--fg)}
-.bar-here{flex:1;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variation-settings:"wdth" 92}
-.bar-nav{position:absolute;left:50%;bottom:0;height:var(--bar-h);translate:-50% 0;display:none;align-items:center;gap:clamp(12px,2vw,28px)}
+.bar .mark-lottie path[stroke]:not([stroke="rgb(242,243,246)"]),.bar .mark-svg g:first-child{display:none}
+.bar-here{flex:1;font-size:.875rem;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-nav{position:absolute;left:50%;bottom:0;height:var(--bar-h);translate:-50% 0;display:none;align-items:center;gap:clamp(8px,1.6vw,24px)}
 .bar-nav a{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 6px;color:var(--fg2);
-  font-size:1rem;font-weight:650;font-variation-settings:"wdth" 84;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:7px;
+  font-size:.9375rem;font-weight:500;text-decoration:underline dashed transparent 1px;text-underline-offset:8px;
   transition:color var(--t-ui) var(--ease),text-decoration-color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
 .bar-nav a:hover{color:var(--fg)}
 .bar-nav a:active{scale:.96}
-.bar-nav a[aria-current="page"]{color:var(--fg);text-decoration-color:currentColor}
+.bar-nav a[aria-current="page"]{color:var(--fg);text-decoration-color:var(--acc)}
 @container bar (min-width:56rem){.bar-nav{display:flex}.bar-here{max-width:calc(50cqw - 21rem)}.bar-here{flex:none}.bar-jump{margin-left:auto}}
 .bar-jump{position:relative;display:inline-flex;align-items:center;gap:7px;height:max(34px,2.125rem);padding:0 6px 0 10px;flex:none;cursor:pointer;
-  --sq-r:11px;border:1px solid var(--mat-edge);background:var(--mat-fill);color:var(--fg2);font:inherit;font-weight:500;--icon-stroke:1.5;
+  --sq-r:8px;border:1px solid var(--line2);background:none;color:var(--fg2);font:inherit;font-weight:500;--icon-stroke:1.5;
   -webkit-tap-highlight-color:transparent;
   transition:background-color var(--t-ui) var(--ease),color var(--t-ui) var(--ease),border-color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
 .bar-jump::after{content:"";position:absolute;inset:-6px}
 .bar-jump:hover{background:var(--mat-fill2);border-color:var(--line2);color:var(--fg)}
 .bar-jump:active{scale:.96}
-/* inner radius = 11 - 5 (padding around it) */
 .bar-jump .sym,.bar-jump .icon{width:1.3em!important;height:1.3em!important}
-.bar-kbd{font:600 .6875rem/1 Archivo,system-ui,sans-serif;padding:4px 6px;--sq-r:6px;border:1px solid var(--line);color:var(--fg3);background:var(--mat-fill)}
-.clock{display:inline-flex;align-items:baseline;gap:6px;flex:none;color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
-.clk-tz{color:var(--fg3)}
+.bar-kbd{font:500 .75rem/1 Archivo,system-ui,sans-serif;padding:4px 6px;--sq-r:4px;border:1px solid var(--line);color:var(--fg3)}
 @container bar (max-width:600px){
   .bar-jump{width:max(36px,2.25rem);padding:0;justify-content:center}
-  .bar-jump-t,.bar-kbd,.clk-tz{display:none}
+  .bar-jump-t,.bar-kbd{display:none}
 }
-/* big text on a narrow screen: the clock gives its room to the name */
-@container bar (max-width:22rem){.clock{display:none}}
 @container bar (max-width:16rem){.bar-here{display:none}}
 @media (max-width:359px){.bar-name{font-variation-settings:"wdth" 75}}
 
-/* ---------- dock (Magic UI Dock port), a regular material ---------- */
-.dock{position:fixed;z-index:45;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));translate:-50% 0;pointer-events:none}
-.dock-in{pointer-events:auto;display:flex;align-items:flex-end;gap:6px;padding:var(--pad);height:calc(44px + var(--pad) * 2);--sq-r:18px}
-.dk{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;--sq-r:12px;/* 18 - 6 */
-  background:var(--mat-fill2);color:var(--vib-2);text-decoration:none;-webkit-tap-highlight-color:transparent;--icon-stroke:1.6;
-  transition:background-color var(--t-ui) var(--ease),color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
-.dock[data-mag] .dk{border-radius:calc(28% * var(--sq-k))}/* tracks the magnified size */
-.dk:hover{background:var(--line2);color:var(--vib-1)}
+/* ---------- the pages at the foot of small screens (wide ones have them in the bar at the top) ---------- */
+.dock{position:fixed;z-index:45;inset:auto 0 0;padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));background:oklch(0.165 0.006 75);border-top:1px solid var(--line)}
+@media (min-width:56rem){.dock{display:none}}
+.dock-in{display:flex;max-width:520px;margin-inline:auto}
+.dk{position:relative;flex:1 1 0;min-width:44px;height:var(--dock-h);display:grid;place-content:center;justify-items:center;gap:4px;color:var(--fg2);text-decoration:none;-webkit-tap-highlight-color:transparent;--icon-stroke:1.5;transition:color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
 .dk:active{scale:.96}
-.dk:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.dk-ico{display:grid;place-items:center;width:20px;height:20px}
-.dk-ico svg{display:block;width:100%;height:100%}
-.dk[aria-current="page"]{background:var(--line2);color:var(--vib-1)}
-.dk[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:-5px;width:14px;height:2px;margin-left:-7px;border-radius:2px;background:var(--vib-1)}
-/* Contact stands out: gold face, dark ink */
-.dk[data-gold]{color:var(--gold-ink);background:linear-gradient(in oklch 160deg,oklch(0.9 0.12 92),oklch(0.8 0.17 76))}
-.dk[data-gold]:hover{background:linear-gradient(in oklch 160deg,oklch(0.93 0.11 94),oklch(0.83 0.165 80));color:oklch(0.2 0.05 70)}
-.dk[data-gold][aria-current="page"]::after{background:var(--gold)}
-/* dock labels follow the text size up to a point, like a tab bar: past it they stay put so six still fit */
-.dk-label{font-size:min(.656rem,13px);font-weight:600;line-height:1;letter-spacing:.01em;font-variation-settings:"wdth" 92;white-space:nowrap}
-
-/* touch, coarse pointers and reduced motion: no magnification, icons with short labels across the width */
-.dock:not([data-mag]){left:8px;right:8px;translate:none;margin-inline:auto;max-width:520px;bottom:calc(8px + env(safe-area-inset-bottom))}
-.dock:not([data-mag]) .dock-in{height:auto;gap:2px;justify-content:space-between;align-items:stretch}
-.dock:not([data-mag]) .dk{flex:1 1 0;width:auto;min-width:44px;height:52px;background:transparent;
-  grid-template-rows:auto auto;align-content:center;gap:4px;--icon-stroke:1.45}
-.dock:not([data-mag]) .dk:hover{background:var(--mat-fill)}
-.dock:not([data-mag]) .dk[aria-current="page"]{background:var(--mat-fill2)}
-.dock:not([data-mag]) .dk[aria-current="page"]::after{display:none}
-.dock:not([data-mag]) .dk[data-gold]{background:linear-gradient(in oklch 160deg,oklch(0.9 0.12 92),oklch(0.8 0.17 76))}
-.dock:not([data-mag]) .dk[data-gold][aria-current="page"]{outline:2px solid oklch(0.24 0.05 70 / 0.55);outline-offset:-5px}
+.dk:focus-visible{outline:2px solid var(--ring);outline-offset:-4px;border-radius:8px}
+.dk-ico,.dk-ico svg{display:block;width:20px;height:20px}
+.dk[aria-current="page"]{color:var(--fg)}
+.dk[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:50%;width:32px;margin-left:-16px;border-top:2px dashed var(--acc)}
+/* labels follow the text size up to a point: past it they stay put so four still fit */
+.dk-label{font-size:min(.75rem,14px);font-weight:500;line-height:1;white-space:nowrap}
 
 /* ---------- toasts: stacked, fold away, open on hover; a thick material ---------- */
 .toasts{position:fixed;z-index:60;left:max(16px,env(safe-area-inset-left));bottom:calc(var(--dock-h) + 30px + env(safe-area-inset-bottom));pointer-events:none}
@@ -137,15 +110,14 @@
 .toast{grid-area:1/1;align-self:end;pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:44px;padding:10px 16px 10px 14px;
   --sq-r:14px;font-size:.875rem;font-weight:500;line-height:1.3;
   max-width:min(25rem,calc(100vw - 32px));transform-origin:50% 100%}
-.toast .lottie-tick{display:block;flex:none;color:var(--ok)}
+.toast .icon{flex:none;color:var(--ok)}
 @media (max-width:600px){.toasts{left:12px;right:12px}.toasts ol{justify-items:center}}
 
 /* ---------- lightbox: the photo on a scrim, its controls on thin material ---------- */
-.lb-overlay{position:fixed;inset:0;z-index:80;background:oklch(0.11 0.005 285 / 0.94)}
-:root[data-theme="light"] .lb-overlay{background:oklch(0.975 0.003 286 / 0.95)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .lb-overlay{background:oklch(0.975 0.003 286 / 0.95)}}
+.lb-overlay{position:fixed;inset:0;z-index:80;background:oklch(0.14 0.006 75 / 0.96)}
 .lb{position:fixed;inset:0;z-index:81;outline:none;color:var(--fg)}
-.lb-frame{position:fixed;overflow:hidden;background:var(--s1);touch-action:pan-y;cursor:grab;user-select:none}
+/* motion's drag sets pan-y inline; pinch is how a phone zooms into a picture */
+.lb-frame{position:fixed;overflow:hidden;background:var(--s1);border:5px solid var(--paper);touch-action:pan-y pinch-zoom!important;cursor:grab;user-select:none}
 .lb-frame:active{cursor:grabbing}
 .lb-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
 .lb-close{position:fixed;top:calc(12px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
@@ -153,15 +125,16 @@
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
 .lb-prev{grid-column:1;justify-self:start}.lb-next{grid-column:3;justify-self:end}
 .lb-cap{grid-column:2;text-align:center;min-width:0;max-width:min(40rem,70vw)}
-.lb-t{margin:0;font-size:.9375rem;font-weight:650;line-height:1.3}
+.lb-t{margin:0;font-size:.9375rem;font-weight:600;line-height:1.3}
 .lb-m{margin:2px 0 0;font-size:.8125rem;color:var(--fg2)}
 .lb-n{margin-left:10px;color:var(--fg3)}
+.lb-n .roll,.lb-mini-t .roll{vertical-align:bottom}
 .lb-link{display:inline-flex;align-items:center;min-height:44px;font-size:.875rem;font-weight:600;color:var(--fg);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2)}
 .lb-link:hover{text-decoration-color:var(--fg)}
 /* phones: title and count in a slim row, the details in a half sheet */
 .lb-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:4px 4px 4px 14px;--sq-r:16px}
 .lb-mini-t{display:grid;min-width:0;text-align:left}
-.lb-mini-t b{font-size:.9375rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-mini-t b{font-size:.9375rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lb-mini-t span{font-size:.8125rem;color:var(--vib-2)}
 @media (max-width:699px){
   .lb-bar{grid-template-columns:1fr 1fr;gap:10px 12px}
@@ -169,7 +142,7 @@
   .lb-prev{grid-row:2;grid-column:1;justify-self:stretch}.lb-next{grid-row:2;grid-column:2;justify-self:stretch}
 }
 /* buttons on the lightbox's scrim: thin material */
-.mat-btn{background-color:var(--mat-thin);-webkit-backdrop-filter:var(--mat-filter);backdrop-filter:var(--mat-filter);border:1px solid var(--mat-edge);color:var(--vib-1)}
+.mat-btn{background-color:var(--mat-thin);border:1px solid var(--mat-edge);color:var(--vib-1)}
 .mat-btn:hover{background-color:var(--mat-regular)}
 
 /* ---------- half sheet (ui/sheet.js): thick material, continuous top corners ---------- */
@@ -182,7 +155,7 @@
 .sheet-grab::after{content:"";position:absolute;inset:-6px -8px -14px}
 .sheet-grab span{display:block;width:36px;height:5px;border-radius:3px;background:var(--vib-3)}
 .sheet-bar{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding-left:12px}
-.sheet-t{flex:1;margin:0;font-size:1.0625rem;font-weight:700;line-height:1.25;font-variation-settings:"wdth" 92;color:var(--vib-1)}
+.sheet-t{flex:1;margin:0;font-size:1.0625rem;font-weight:600;line-height:1.25;color:var(--vib-1)}
 .sheet-x{flex:none;display:grid;place-items:center;width:44px;height:44px;--sq-r:14px;border:0;background:var(--mat-fill);color:var(--vib-2);cursor:pointer;--icon-stroke:1.8;
   transition:background-color var(--t-ui) var(--ease),color var(--t-ui) var(--ease),scale var(--t-ui) var(--ease)}
 .sheet-x:hover{background:var(--mat-fill2);color:var(--vib-1)}
@@ -191,17 +164,15 @@
 /* the sheet's own content: a details list (lightbox) */
 .sheet-dl{margin:0;display:grid;gap:14px}
 .sheet-dl div{display:grid;gap:2px}
-.sheet-dl dt{font-size:.75rem;font-weight:600;color:var(--vib-3);font-variation-settings:"wdth" 110}
+.sheet-dl dt{font-size:.75rem;font-weight:600;color:var(--vib-3)}
 .sheet-dl dd{margin:0;font-size:1rem;line-height:1.4}
 
 /* ---------- command menu ---------- */
-.cmd-foot{display:flex;gap:18px;padding:10px 16px;border-top:1px solid var(--line);font-size:.75rem;color:var(--vib-3)}
-.cmd-foot kbd{font:600 .6875rem/1 Archivo,system-ui,sans-serif;padding:3px 5px;margin-right:2px;border-radius:5px;border:1px solid var(--line);color:var(--vib-2)}
-@media (max-width:600px){.cmd-foot{display:none}}
+[cmdk-item][aria-current] > span:first-of-type{text-decoration:underline dashed var(--acc) 1px;text-underline-offset:8px}
 /* in a sheet: the list fills the sheet and scrolls with it */
 .cmd-sheet [cmdk-list]{max-height:none;overflow:visible;padding:0}
 .cmd-sheet [data-slot="command"]{background:transparent;border-radius:0;height:auto;overflow:visible}
-.cmd-sheet [data-slot="command-input-wrapper"]{position:sticky;top:-4px;z-index:1;margin:0 -16px 6px;padding-inline:16px;background:var(--mat-thick);-webkit-backdrop-filter:var(--mat-filter);backdrop-filter:var(--mat-filter)}
+.cmd-sheet [data-slot="command-input-wrapper"]{position:sticky;top:-4px;z-index:1;margin:0 -16px 6px;padding-inline:16px;background:var(--mat-thick)}
 
 [cmdk-input]:focus-visible,[cmdk-input]:focus{outline:none}
 
@@ -213,10 +184,10 @@
 @keyframes ui-tip-in{from{opacity:0;scale:.94}}
 @keyframes ui-tip-out{to{opacity:0;scale:.96}}
 
-/* ---------- light rendering (data-q 0 and 1, lib/quality.js) ----------
-   Glass blur, fade masks and blurred shadows are redrawn on every scrolled frame. On a weak graphics chip that is
-   most of the frame, so the two lowest tiers use solid materials and plain gradients in their place. */
-html:is([data-q="0"],[data-q="1"]):is(:root:not(#rt)),html:is([data-q="0"],[data-q="1"]) :is(.tone-dark,.tone-light,[data-tone],.route[data-route]):not(#rt){
-  --mat-filter:none;--mat-thin:color-mix(in oklch,var(--s2) 94%,transparent);--mat-regular:var(--s2);--mat-thick:var(--s2)}
-html:is([data-q="0"],[data-q="1"]) .bar::before{-webkit-mask-image:none;mask-image:none;background:linear-gradient(to bottom,var(--mat-thin) 55%,transparent)}
+/* the two lowest quality tiers keep no layer in memory for a page that is standing still */
 html:is([data-q="0"],[data-q="1"]) .route-layer:not([data-phase]){will-change:auto}
+
+/* the pieces in the air (lib/motes.js): fills its parent, or follows the screen down a long page inside .air */
+.motes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.air{position:absolute;inset:0;pointer-events:none}
+.air>.motes{position:sticky;top:0;display:block;height:min(100dvh,100%)}

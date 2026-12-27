@@ -1,68 +1,59 @@
-// HOME: his name in the middle, the eight projects around it. Focusing one moves the others out and
-// forms its picture in the middle. Positions come from home/layout.js; the DOM here carries the names,
-// links, hit areas and a still version of every picture, and home/gl.js (the three.js field) draws over it
-// when the machine can.
-import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, RM, DATA, img, go, ensureCss, useRouteCtx } from '../core.js';
-import { layoutHome, NAME_TEXT, NAME_FROM, NAME_TO } from './home/layout.js';
-import { VariableProximity } from './home/name.js';
+// HOME: the desk he works at. A cutting mat with his name in the middle and the eight projects' prints lying round
+// it, each leading to its project. Positions come from home/layout.js; the DOM here carries the names, links, hit
+// areas and a still version of the desk, and home/gl.js draws the same thing in three.js when the machine can.
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, DATA, img, go, ensureCss, useRouteCtx } from '../core.js';
+import { Motes } from '../lib/motes.js';
+import { layoutHome, fan, bounds, NAME_TEXT, NAME_WEIGHT } from './home/layout.js';
 
 ensureCss('type.css');
 ensureCss('home.css');
 
 const SCENES = DATA.scenes;
-const FALLBACK = 'radial-gradient(120% 90% at 70% 20% in oklch, oklch(0.42 0.16 292), oklch(0.2 0.08 285) 45%, oklch(0.1 0.02 285))';
-
-/* The gradient engine (lib/gradient.js), loaded lazily; until it is there, a CSS gradient in oklch. */
-function useGradientLib() {
-  const [lib, setLib] = useState(null);
-  useEffect(() => {
-    let live = true;
-    Promise.all([import('../lib/gradient.js'), import('../lib/gradients.js').catch(() => ({}))])
-      .then(([g, p]) => { if (live && g.Gradient) setLib({ Gradient: g.Gradient, PRESETS: p.PRESETS || null }); })
-      .catch(() => { });
-    return () => { live = false; };
-  }, []);
-  return lib;
-}
-
-// still: mounted but not moving, while the intro covers it
-function GradientField({ lib, focus, still }) {
-  const has = p => !lib?.PRESETS || !!lib.PRESETS[p];
-  const [proj, setProj] = useState(null);
-  useEffect(() => { if (focus) setProj(focus); }, [focus]);
-  if (!lib) return html`<div className="rh-grad" aria-hidden="true"><div className="rh-grad-l" style=${{ background: FALLBACK }}></div></div>`;
-  const G = lib.Gradient;
-  return html`<div className="rh-grad" aria-hidden="true">
-    <div className="rh-grad-l"><${G} preset=${has('home') ? 'home' : undefined} speed=${still ? 0 : undefined} interactive=${!still} /></div>
-    ${proj && has(proj) ? html`<div className=${'rh-grad-l rh-grad-p' + (focus ? ' on' : '')}><${G} preset=${proj} interactive=${true} /></div>` : null}
-  </div>`;
-}
-
 const box = r => ({ transform: `translate3d(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px,0)`, width: r.w.toFixed(1) + 'px', height: r.h.toFixed(1) + 'px' });
-function union(...rs) {
-  const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
-  return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y };
+function union(a, b) {
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 }
 const measure = () => ({ w: innerWidth, h: innerHeight, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, f: 0 });
 
+/** The desk without three.js: the same mat on a canvas and the same prints as pictures. */
+function Still({ L, focus }) {
+  const host = useRef(null);
+  const { x, y, w, h } = L.mat;
+  useEffect(() => {
+    let dead = false;
+    import('./home/mat.js').then(async m => {
+      await document.fonts?.load?.('500 16px Archivo').catch(() => { });
+      if (dead || !host.current) return;
+      host.current.replaceChildren(m.paintMat(w, h, Math.min(devicePixelRatio || 1, 1.5)));
+    }).catch(e => console.warn('home mat:', e?.message || e));
+    return () => { dead = true; };
+  }, [w, h]);
+  return html`<div className="rh-still" aria-hidden="true">
+    <div className="rh-mat" ref=${host} style=${box(L.mat)}></div>
+    ${SCENES.map((s, i) => html`<div key=${s.id} className=${'rh-art' + (focus === s.id ? ' is-on' : '')}>
+      ${fan(s, L.items[i].rest.art).map(c => html`<img key=${c.key} src=${img(c.key)} alt="" decoding="async" draggable="false"
+          style=${{ left: c.cx - c.w / 2 + 'px', top: c.cy - c.h / 2 + 'px', width: c.w + 'px', height: c.h + 'px', padding: Math.max(3, c.w * 0.022) + 'px', rotate: c.rot + 'rad' }} />`)}
+    </div>`)}
+  </div>`;
+}
+
 export default function Route() {
-  const root = useRef(null), host = useRef(null), gl = useRef(null), labels = useRef({}), pic = useRef(null);
+  const root = useRef(null), host = useRef(null), gl = useRef(null), labels = useRef({});
   const [size, setSize] = useState(measure);
   const [focus, setFocus] = useState(null);
-  const [shown, setShown] = useState(null); // the last focused project, kept while its picture fades out
-  const [live, setLive] = useState(false);  // the three.js field is drawing
-  const lib = useGradientLib();
+  const [live, setLive] = useState(false);  // the three.js desk is drawing
   const { active, intro = false, wait = false } = useRouteCtx();
   const L = useMemo(() => layoutHome(size.w, size.h, size.rem), [size.w, size.h, size.rem, size.f]);
   const ref = useRef({}); ref.current = { L, focus, active, intro };
-  const timer = useRef(0), ptype = useRef('mouse'), down = useRef(null);
+  const timer = useRef(0);
 
-  const hold = id => { clearTimeout(timer.current); if (id !== undefined) setFocus(id); };
+  const hold = id => { clearTimeout(timer.current); setFocus(id); };
   const release = () => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { if (!document.activeElement?.matches?.('.rh-lab:focus-visible')) setFocus(null); }, 280);
+    timer.current = setTimeout(() => setFocus(document.activeElement?.matches?.('.rh-lab:focus-visible') ? document.activeElement.dataset.id : null), 80);
   };
-  useEffect(() => { if (focus) setShown(focus); gl.current?.set(ref.current); }, [focus, active, L]);
+  useEffect(() => { gl.current?.set(ref.current); }, [focus, active, L, intro]);
   useEffect(() => { if (!active) hold(null); }, [active]);
 
   useLayoutEffect(() => {
@@ -72,21 +63,24 @@ export default function Route() {
       return n.w && n.h && (n.w !== s.w || n.h !== s.h || n.rem !== s.rem) ? n : s;
     }));
     ro.observe(el);
-    document.fonts?.load?.(`${NAME_FROM.wght} 100px Archivo`).then(() => setSize(s => ({ ...s, f: s.f + 1 })), () => { });
+    document.fonts?.load?.(`${NAME_WEIGHT} 100px Archivo`).then(() => setSize(s => ({ ...s, f: s.f + 1 })), () => { });
     return () => { ro.disconnect(); clearTimeout(timer.current); };
   }, []);
 
-  // the three.js field; without it (no engine yet, tier 0, no WebGL2) the still version below stays
+  // the three.js desk; without it (tier 0, no WebGL2) the still version below stays
   useEffect(() => {
     if (wait) return; // the intro is still loading: one 3D scene at a time
     let dead = false;
     import('./home/gl.js').then(m => m.mountField(host.current, { root: root.current, onLive: v => !dead && setLive(v) }))
       .then(f => { if (dead) f?.dispose(); else if (f) { gl.current = f; f.set(ref.current); } })
       .catch(e => console.warn('home field:', e?.message || e));
-    return () => { dead = true; gl.current?.dispose(); gl.current = null; };
+    // if the graphics driver resets, the still version stands in until the desk is back
+    const el = host.current, gone = () => setLive(false), back = () => { if (gl.current) setLive(true); };
+    el.addEventListener('webglcontextlost', gone, true); el.addEventListener('webglcontextrestored', back, true);
+    return () => { dead = true; el.removeEventListener('webglcontextlost', gone, true); el.removeEventListener('webglcontextrestored', back, true); gl.current?.dispose(); gl.current = null; };
   }, [wait]);
 
-  // keyboard: Space goes to the next project, arrows move by position, Escape puts the picture away
+  // keyboard: Space goes to the next project, arrows move by position, Escape lets go
   useEffect(() => {
     const onKey = e => {
       const { L, active, focus, intro } = ref.current;
@@ -104,13 +98,13 @@ export default function Route() {
       if (!/^Arrow/.test(e.key)) return;
       if (!cur) { if (document.activeElement === document.body) { e.preventDefault(); go1(0); } return; }
       e.preventDefault();
-      const at = j => { const r = L.items[j].rest.label; return [r.x + r.w / 2, r.y]; };
+      const at = j => { const r = L.items[j].rest.art; return [r.x + r.w / 2, r.y + r.h / 2]; };
       const p0 = at(i), dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
       let best = -1, bs = Infinity;
       SCENES.forEach((s, j) => {
         if (j === i) return;
         const [x, y] = at(j), dx = x - p0[0], dy = y - p0[1], along = dx * dir[0] + dy * dir[1];
-        if (along <= 4) return;
+        if (along <= 24) return;
         const score = along + Math.abs(dx * dir[1] - dy * dir[0]) * 2.2;
         if (score < bs) { bs = score; best = j; }
       });
@@ -124,63 +118,34 @@ export default function Route() {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault(); go(hash, e.currentTarget);
   };
-  // hover focuses with a mouse on wide screens; on narrow ones the names move when focused, so it waits for a tap
-  const enter = id => e => { if (e.pointerType === 'mouse' && L.mode === 'columns') hold(id); };
-  const leave = e => { if (e.pointerType === 'mouse' && L.mode === 'columns') release(); };
-  const dragged = e => down.current && Math.hypot(e.clientX - down.current[0], e.clientY - down.current[1]) > 8;
-  const onHit = id => e => {
-    if (dragged(e)) return;
-    if (ptype.current !== 'mouse' && ref.current.focus !== id) { hold(id); return; }
-    go('work-' + id, e.currentTarget);
-  };
-  const onDown = e => {
-    ptype.current = e.pointerType || 'mouse'; down.current = [e.clientX, e.clientY];
-    if (focus && !e.target.closest?.('.rh-hit,.rh-pic,a')) hold(null);
-  };
+  const enter = id => e => { if (e.pointerType === 'mouse') hold(id); };
+  const leave = e => { if (e.pointerType === 'mouse') release(); };
 
-  const at = i => focus ? L.items[i].focus : L.items[i].rest;
-  const nm = L.name, subTop = nm.cy + nm.fs * 0.5 + (L.mode === 'stack' ? 4 : 12);
-  const shownScene = SCENES.find(s => s.id === shown);
-  const picKey = shownScene?.key, picW = picKey && DATA.works[picKey];
-  const picBox = picW && (() => { const ar = picW.w / picW.h2, w = Math.min(L.pic.w, L.pic.h * ar), h = w / ar; return { x: L.pic.x + (L.pic.w - w) / 2, y: L.pic.y + (L.pic.h - h) / 2, w, h }; })();
-
-  return html`<section ref=${root} className=${'r-home tone-dark is-' + L.mode + (focus ? ' has-focus' : '') + (live ? ' is-live' : focus ? ' is-pic' : '')}
-      aria-labelledby="rh-name" onPointerDown=${onDown} style=${{ '--lab': L.labelPx.toFixed(1) + 'px' }}>
-    ${active || (intro && !wait) ? html`<${GradientField} lib=${lib} focus=${focus} still=${!active} />` : null}
+  const nm = L.name;
+  return html`<section ref=${root} className=${'r-home tone-dark is-' + L.mode + (focus ? ' has-focus' : '') + (live ? ' is-live' : '')} aria-labelledby="rh-name">
     <div className="rh-stage" ref=${host} aria-hidden="true"></div>
+    ${!live && html`<${Still} L=${L} focus=${focus} />`}
 
-    ${!live && html`<div className="rh-still" aria-hidden="true">
-      ${SCENES.map((s, i) => { const a = at(i).art; return html`<div key=${s.id} className=${'rh-art' + (focus === s.id ? ' is-on' : '')} style=${a.h ? box(a) : { ...box(L.items[i].rest.art), opacity: 0 }}>
-        ${s.order.slice(0, 3).map((k, j, all) => html`<img key=${k} src=${img(k)} alt="" decoding="async" draggable="false" style=${{ '--n': j - (all.length - 1) / 2 }} />`)}
-      </div>`; })}
-    </div>`}
+    <${Motes} className="rh-air" kind=${focus || 'chips'} amount=${0.7} on=${!intro} />
 
-    <h1 className="rh-name" style=${{ left: nm.cx + 'px', top: nm.cy + 'px', fontSize: nm.fs.toFixed(1) + 'px' }}>
-      <${VariableProximity} id="rh-name" text=${NAME_TEXT} from=${NAME_FROM} to=${NAME_TO} radius=${L.mode === 'stack' ? 110 : 170} falloff="gaussian" />
-    </h1>
-    <p className="rh-sub" style=${{ left: nm.cx + 'px', top: subTop + 'px', maxWidth: Math.min(nm.max, 640) + 'px' }}>Currently designing sites, apps and posts for ACM‑VIT at VIT Vellore.</p>
+    <h1 id="rh-name" className="rh-name" style=${{ left: nm.cx + 'px', top: nm.cy + 'px', fontSize: nm.fs.toFixed(1) + 'px' }}>${NAME_TEXT}</h1>
+    <p className="rh-sub" style=${{ left: nm.cx + 'px', top: nm.cy + nm.fs * 0.6 + 4 + 'px', maxWidth: nm.max + 'px' }}>Currently designing sites, apps and posts for ACM‑VIT at VIT Vellore</p>
 
     <div className="rh-hits" aria-hidden="true">
-      ${SCENES.map((s, i) => { const it = L.items[i], r = L.mode === 'columns' ? union(it.rest.art, it.rest.label, it.focus.art, it.focus.label) : union(it.rest.art, it.rest.label);
-        return html`<div key=${s.id} className="rh-hit" data-id=${s.id} style=${box(r)} onPointerEnter=${enter(s.id)} onPointerLeave=${leave} onClick=${onHit(s.id)}></div>`; })}
+      ${SCENES.map((s, i) => { const it = L.items[i].rest;
+        return html`<div key=${s.id} className="rh-hit" data-id=${s.id} style=${box(union(bounds(fan(s, it.art)), it.label))} onPointerEnter=${enter(s.id)} onPointerLeave=${leave}
+            onClick=${e => go('work-' + s.id, e.currentTarget)}></div>`; })}
     </div>
-    ${picBox && html`<div ref=${pic} className=${'rh-pic' + (focus ? ' on' : '')} style=${box(picBox)} aria-hidden="true"
-        onPointerEnter=${e => { if (e.pointerType === 'mouse') hold(); }} onPointerLeave=${leave}
-        onClick=${e => { if (focus && !dragged(e)) go('work-' + focus, e.currentTarget); }}>
-      <img key=${picKey} src=${img(picKey)} alt="" decoding="async" draggable="false" />
-    </div>`}
 
     <nav className="rh-nav" aria-label="Projects">
       <ul className="rh-projects">
-        ${SCENES.map((s, i) => { const r = at(i).label;
-          return html`<li key=${s.id}><a className=${'rh-lab' + (focus === s.id ? ' is-on' : focus ? ' is-dim' : '')} data-id=${s.id} href=${'#work-' + s.id}
-              ref=${el => { labels.current[s.id] = el; }} style=${{ '--c': s.pal[2], transform: `translate3d(${(r.x + r.w / 2).toFixed(1)}px,${r.y.toFixed(1)}px,0) translateX(-50%)`, height: r.h + 'px' }}
-              onClick=${e => nav(e, 'work-' + s.id)} onPointerEnter=${enter(s.id)} onPointerLeave=${leave}
-              onFocus=${e => { if (e.currentTarget.matches(':focus-visible')) hold(s.id); }} onBlur=${release}>
-            <span>${s.nav}</span>
-          </a></li>`; })}
+        ${SCENES.map((s, i) => html`<li key=${s.id}><a className=${'rh-lab' + (focus === s.id ? ' is-on' : '')} data-id=${s.id} href=${'#work-' + s.id}
+            ref=${el => { labels.current[s.id] = el; }} style=${box(L.items[i].rest.label)}
+            onClick=${e => nav(e, 'work-' + s.id)} onPointerEnter=${enter(s.id)} onPointerLeave=${leave}
+            onFocus=${e => { if (e.currentTarget.matches(':focus-visible')) hold(s.id); }} onBlur=${release}>
+          <span>${s.nav}</span>
+        </a></li>`)}
       </ul>
     </nav>
-    ${L.hint ? html`<p className="rh-hint" style=${box(L.hint)}>Space goes to the next project.${live && !RM ? ' Drag to tilt.' : ''}</p>` : null}
   </section>`;
 }

@@ -3,13 +3,15 @@
 // card hangs from the swivel on a rigid stick, so the lanyard is a V that can go slack, the card swings as a double
 // pendulum, it can be grabbed, dragged and flicked, and it turns on its strap (yaw spring, free spin on a fast flick).
 // On tier 0 the same two prints make a card that turns over in CSS 3D.
+// It hangs over the desk baked in about/desk.js, so the stage is clear and only catches the card's shadow.
 // A click (or Enter) turns it to its back, a big QR code for LinkedIn, and the camera comes in so it is easy to scan.
 // mountBadge(stage, { onState, onFlip }) returns { dispose }. Rendering runs only while something moves, on screen, tab visible.
 import { RM, haptic } from '../../core.js';
 import * as THREE from 'three';
 import { createStage, quality } from '../../lib/stage.js';
 import { RoundedBoxGeometry } from '../../vendor/RoundedBoxGeometry.js';
-import { DS, L, mk, drawFront, drawBack, drawFoil, drawStrap, drawRainbow, heightToNormal } from './print.js';
+import { DS, L, mk, drawFront, drawBack, drawFoil, drawStrap, drawBrass, heightToNormal } from './print.js';
+import { inkPortrait } from './inks.js';
 import { clamp, smooth } from './paint.js';
 
 const TAU = Math.PI * 2;
@@ -22,19 +24,16 @@ const isPhone = () => matchMedia('(pointer: coarse)').matches || innerWidth <= 9
 
 // ---------- textures, kept across visits (the GL side is rebuilt each time) ----------
 const TEX = {};
-let facesP = null;
-const loadFaces = () => facesP ||= Promise.all(['a'].map(k => new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = `i/x-face-${k}.webp`; })))
-  .then(([a]) => ({ a }));
 async function fontsReady() {
   if (!document.fonts) return;
-  const w = Promise.all(['850 100px Archivo', '800 100px Archivo', '700 100px Archivo', '600 100px Archivo', '500 100px Archivo'].map(f => document.fonts.load(f).catch(() => {})));
+  const w = Promise.all(['600 100px Archivo', '500 100px Archivo'].map(f => document.fonts.load(f).catch(() => {})));
   await Promise.race([w, new Promise(r => setTimeout(r, 1800))]);
 }
 const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 250 }) : setTimeout(r, 0)));
 export async function prints(wide) {
   const key = wide ? 'wide' : 'narrow';
   if (TEX[key]) return TEX[key];
-  const [face] = await Promise.all([loadFaces(), fontsReady()]);
+  const [face] = await Promise.all([inkPortrait().catch(() => null), fontsReady()]);
   const f = drawFront(isPhone() || !quality.gl ? 768 : 1024, face, wide);
   await idle();
   // tier 0 shows the prints flat: no normal or foil maps to compute
@@ -42,7 +41,7 @@ export async function prints(wide) {
   await idle();
   TEX.back ||= drawBack(isPhone() ? 768 : 1024);
   TEX.strap ||= drawStrap();
-  TEX.rainbow ||= drawRainbow();
+  TEX.brass ||= drawBrass();
   return (TEX[key] = t);
 }
 
@@ -67,24 +66,26 @@ function cardGeometry() {
 const SUB = 4, M = N * SUB;                                 // ribbon samples per strand
 function build(view, T, lite) {
   const { scene } = view;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a46, 0.7));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-4, 7, 7); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xdbe6ff, 1.1); rim.position.set(5, 2, -4); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xfff1de, 0x241a12, 0.92));
+  const key = new THREE.DirectionalLight(0xffe9cb, 1.8); key.position.set(-4, 7, 7); scene.add(key); // the lamp
+  const rim = new THREE.DirectionalLight(0xffd9ae, 0.6); rim.position.set(5, 2, -4); scene.add(rim);
   if (view.renderer.shadowMap.enabled) { // the strap and the clip fall softly on the card
-    key.castShadow = true; key.shadow.mapSize.set(quality.shadows, quality.shadows); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
-    Object.assign(key.shadow.camera, { left: -6, right: 6, top: 7, bottom: -6, near: 0.5, far: 24 });
+    key.castShadow = true; key.shadow.mapSize.set(384, 384); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; // a small map keeps the lamp's shadows soft
+    Object.assign(key.shadow.camera, { left: -7, right: 7, top: 8, bottom: -8, near: 0.5, far: 28 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 60), new THREE.ShadowMaterial({ opacity: 0.34 })); // the desk under it
+    ground.position.z = ZC - 1.5; ground.receiveShadow = true; scene.add(ground);
   }
   const pivot = new THREE.Group(), cardg = new THREE.Group(); pivot.add(cardg); scene.add(pivot);
   const G = cardGeometry(), tex = (cv, o) => view.texture(cv, o);
   const gloss = (o, coat) => new THREE.MeshPhysicalMaterial({ metalness: 0, envMapIntensity: 0.55, clearcoat: lite ? 0 : coat, clearcoatRoughness: 0.2, ...o });
-  const front = gloss({ map: tex(T.color), normalMap: tex(T.normal, { srgb: false }), roughness: 0.52 }, 0.65), back = gloss({ map: tex(TEX.back), roughness: 0.5 }, 0.45);
-  const edge = new THREE.MeshStandardMaterial({ color: 0x8c8c96, roughness: 0.35 });
+  const front = gloss({ map: tex(T.color), normalMap: tex(T.normal, { srgb: false }), roughness: 0.62, envMapIntensity: 0.25 }, 0.2), back = gloss({ map: tex(TEX.back), roughness: 0.62, envMapIntensity: 0.25 }, 0.15);
+  const edge = new THREE.MeshStandardMaterial({ color: 0xbdb19a, roughness: 0.6 });
   const card = new THREE.Mesh(G.g, [front, edge, back]); card.castShadow = card.receiveShadow = true; cardg.add(card);
 
-  // the foil: a spectral ramp that slides as the card turns, cut to the seal and the header line
+  // the foil: a brass ramp that slides as the card turns, cut to the seal and the header line
   const uOff = { value: 0 };
   const foil = new THREE.Mesh(new THREE.PlaneGeometry(W3, H3), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { ramp: { value: tex(TEX.rainbow, { repeat: true, srgb: false }) }, mask: { value: tex(T.foil, { srgb: false }) }, uOff },
+    transparent: true, depthWrite: false, uniforms: { ramp: { value: tex(TEX.brass, { repeat: true, srgb: false }) }, mask: { value: tex(T.foil, { srgb: false }) }, uOff },
     vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vec4 m = modelViewMatrix*vec4(position,1.); vN = normalMatrix*normal; vV = -m.xyz; gl_Position = projectionMatrix*m; }',
     fragmentShader: `uniform sampler2D ramp, mask; uniform float uOff; varying vec2 vUv; varying vec3 vN, vV;
       void main(){ float a = texture2D(mask, vUv).r * .84; if (a < .01) discard;
@@ -95,7 +96,7 @@ function build(view, T, lite) {
   foil.position.set(0, -H3 / 2, DEP / 2 + 0.004); cardg.add(foil);
 
   // the clip: a split ring through the slot, a clasp with its lever, the swivel the strap is sewn round
-  const metal = new THREE.MeshStandardMaterial({ color: 0xe9e9ee, metalness: 1, roughness: 0.2, envMapIntensity: 1.5 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc8a25e, metalness: 1, roughness: 0.28, envMapIntensity: 1.3 });
   const ringR = 0.3, tube = 0.042, ringY = G.cy - G.sh / 2 + tube + ringR;
   const part = (geo, x, y) => { const m = new THREE.Mesh(geo, metal); m.position.set(x, y, 0); m.castShadow = m.receiveShadow = true; cardg.add(m); return m; };
   part(new THREE.TorusGeometry(ringR, tube, 14, 56), 0, ringY).rotation.y = Math.PI / 2;
@@ -231,7 +232,7 @@ export function mountBadge(stage, { onState, onFlip, scroller: sc } = {}) {
   })().catch(e => console.warn('badge', e));
 
   function fit(w, h) {
-    const top = H3 / 2 + W.swY + (w > 700 ? 1.7 : 1.2), bot = -H3 / 2 - 0.6, needW = W3 + 3.4;
+    const top = H3 / 2 + W.swY + (w > 700 ? 2.7 : 2.1), bot = -H3 / 2 - 0.6, needW = W3 + 3.4;
     const Hn = Math.max(top - bot, needW / (w / h)), cy = (top + bot) / 2 + (Hn - (top - bot)) * 0.12;
     const D = Hn / 2 / Math.tan(W.camera.fov * Math.PI / 360);
     const Hc = Math.max(H3 * 1.08, W3 * 1.1 / (w / h));
@@ -287,8 +288,9 @@ export function mountBadge(stage, { onState, onFlip, scroller: sc } = {}) {
     }
     pose();
     const rest = yawT + TAU * Math.round((R.yaw - yawT) / TAU);
-    const moving = energy(R) > 0.0025; R.still = moving ? 0 : (R.still || 0) + 1;
-    return !!R.grab || R.still < 12 || Math.abs(R.yv) > 0.002 || Math.abs(rest - R.yaw) > 0.002 || near !== R.flip || now - input.t < 0.3 || now - scr.lt < 0.3 || now - R.t0 < 1.8;
+    const calm = now - Math.max(input.t, scr.lt, R.t0) > 6; // after a while a trace of sway counts as still, whatever the frame rate
+    const moving = energy(R) > (calm ? 0.04 : 0.0025); R.still = moving ? 0 : (R.still || 0) + 1;
+    return !!R.grab || R.still < 12 || Math.abs(R.yv) > (calm ? 0.02 : 0.002) || Math.abs(rest - R.yaw) > (calm ? 0.01 : 0.002) || near !== R.flip || now - input.t < 0.3 || now - scr.lt < 0.3 || now - R.t0 < 1.8;
   }
 
   // ---------- input ----------

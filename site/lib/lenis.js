@@ -5,8 +5,7 @@
 // - opts.content: ref to the inner content element (defaults to the container's first child).
 // - opts.active: false pauses the rAF loop and stops Lenis (e.g. while the route is covered).
 // - Inside it, add data-lenis-prevent to anything that must keep its own wheel (a canvas you pan, a nested scroller).
-// Returns the Lenis instance (or null). For GSAP ScrollTrigger use { scroller: containerEl } and call
-// lenis.on('scroll', ScrollTrigger.update); Lenis scrolls the element natively, so no scrollerProxy is needed.
+// Returns the Lenis instance (or null).
 import { useRef, useState, useEffect, RM, COARSE } from '../core.js';
 
 let Lib;

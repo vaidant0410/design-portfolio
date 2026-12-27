@@ -1,30 +1,20 @@
 // Instagram: the two reels, each on its own, and the published posts as prints you can pick up and throw.
-import { html, useEffect, useRef, RM, img, ensureCss, haptic } from '../../../core.js';
+import { html, useEffect, useRef, RM, img, haptic } from '../../../core.js';
 import { WORKS, rng, clamp, hash } from '../util.js';
-import { PieceNav, Specs, Copy } from '../parts.js';
-import { Backdrop } from '../backdrop.js';
+import { Words } from '../parts.js';
 import { quality } from '../../../lib/quality.js';
 
-ensureCss('type.css');
-ensureCss('pages/screen.css');
-
-export default function Page({ s, heroRef, openAt, scroller }) {
-  return html`<div className="pg-wrap sc">
-    <${Backdrop} kind="canvas" draw=${(g, w, h) => dots(g, w, h, s)} />
-    <div className="pg"><div className="pg-row">
-      <div className="c-2 wk-navcol"><${PieceNav} keys=${s.all} scroller=${scroller} /></div>
-      <div className="c-10 sc-main">
-        <div className="sc-intro"><${Copy} s=${s} /><${Specs} s=${s} /></div>
-        <${Reel} k="reel1-a" name="The teaser" when="Before the event" openAt=${openAt} refEl=${heroRef} />
-        <${Reel} k="reel2-a" name="The wrap-up" when="After the event" openAt=${openAt} flip />
-        <${Table} openAt=${openAt} />
-      </div>
-    </div></div>
+export default function Page({ s, openAt }) {
+  return html`<div className="wk-sec">
+    <${Words} s=${s} wide />
+    <${Reel} k="reel1-a" name="The teaser" when="Before the event" openAt=${openAt} />
+    <${Reel} k="reel2-a" name="The wrap-up" when="After the event" openAt=${openAt} flip />
+    <${Table} openAt=${openAt} />
   </div>`;
 }
 
 /* A reel is a still here; it plays on Instagram. The frame leans toward the pointer. */
-function Reel({ k, name, when, openAt, refEl, flip = false }) {
+function Reel({ k, name, when, openAt, flip = false }) {
   const w = WORKS[k];
   const lean = e => {
     if (RM || e.pointerType !== 'mouse' || !quality.tier) return;
@@ -35,14 +25,14 @@ function Reel({ k, name, when, openAt, refEl, flip = false }) {
   const rest = e => { e.currentTarget.style.setProperty('--rx', '0deg'); e.currentTarget.style.setProperty('--ry', '0deg'); };
   return html`<section className=${'sc-reel' + (flip ? ' is-flip' : '')} data-k=${k} aria-label=${w.t}>
     <div className="sc-stage">
-      <button type="button" className="wk-open sc-still" ref=${refEl} data-flip-id=${refEl ? 'wk-screen' : undefined}
+      <button type="button" className="wk-print sc-still"
         onPointerMove=${lean} onPointerLeave=${rest} onClick=${e => openAt(k, e.currentTarget)} aria-label=${`Open the still from ${w.t} full size`}>
-        <img src=${img(k)} width=${w.w} height=${w.h2} alt=${w.a} loading=${refEl ? 'eager' : 'lazy'} decoding="async" draggable="false" />
+        <img src=${img(k)} width=${w.w} height=${w.h2} alt=${w.a} loading="lazy" decoding="async" draggable="false" />
       </button>
     </div>
     <div className="sc-say">
       <h2>${name}</h2>
-      <p>${when}. ${w.t}, a still from the reel.</p>
+      <p>${when}</p>
       <a className="btn-ink" href=${w.h} target="_blank" rel="noopener">Play on Instagram</a>
     </div>
   </section>`;
@@ -172,37 +162,11 @@ function Table({ openAt }) {
       <div className="sc-acts">
         ${[['laid', 'Lay out'], ['pile', 'Stack'], ['scatter', 'Scatter']].map(([m, l]) => html`<button key=${m} type="button" className="lnk" onClick=${() => { haptic('snap'); api.current?.(m); }}>${l}</button>`)}
       </div>
-      <p>Pick up a post and throw it. Tap one to open its set. With a keyboard, the arrow keys move it.</p>
     </div>
-    <div className="sc-table" ref=${box}>
+    <div className="sc-table wk-well" ref=${box} role="group" aria-label="Published posts. Drag one to move it, or use the arrow keys; press it to open its set.">
       ${PRINTS.map(([k, n, label], i) => html`<button key=${label} type="button" className="sc-print" data-k=${k} ref=${el => { if (el) els.current[i] = el; }}
         aria-label=${label} style=${{ backgroundImage: `url("${img(k)}")`, backgroundPosition: `${n * 50}% 0` }}></button>`)}
     </div>
     <p className="sc-sets">${['pub-logs', 'pub-dsp'].map(k => html`<button key=${k} type="button" className="lnk" onClick=${e => openAt(k, e.currentTarget)}>${WORKS[k].t}, full size</button>`)}</p>
   </section>`;
-}
-
-/* The teaser still, set very large as halftone dots behind the page. Drawn once per size. */
-function dots(g, w, h, s) {
-  const paint = () => {
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = s.pal[1]; g.fillRect(0, 0, w, h);
-    const step = w < 700 ? 9 : 13, cols = Math.ceil(w / step), rows = Math.ceil(h / step);
-    const c = document.createElement('canvas'); c.width = cols; c.height = rows;
-    const t = c.getContext('2d', { willReadFrequently: true });
-    // the letters fill the lower part of the still; crop to them
-    const sx = 0, sy = pic.height * 0.3, sw = pic.width, sh = pic.height * 0.62, k = Math.max(cols / sw, rows / sh);
-    t.drawImage(pic, sx, sy, sw, sh, (cols - sw * k) / 2, (rows - sh * k) / 2, sw * k, sh * k);
-    const d = t.getImageData(0, 0, cols, rows).data;
-    g.fillStyle = s.pal[3]; g.globalAlpha = 0.2;
-    g.beginPath();
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const i = (y * cols + x) * 4, l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
-      const r = Math.max(0, l - 0.12) * step * 0.62; if (r < 0.5) continue;
-      g.moveTo(x * step + r, y * step); g.arc(x * step, y * step, r, 0, 6.2832);
-    }
-    g.fill(); g.globalAlpha = 1;
-  };
-  const pic = new Image();
-  pic.onload = paint; pic.src = img('reel1-a');
 }

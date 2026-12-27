@@ -1,17 +1,14 @@
-// Tools for the page you are on: the blueprint (ui/blueprint.js, loaded on first use) and the page's own gradient.
+// A tool for the page you are on: its blueprint (ui/blueprint.js, loaded on first use).
 import { html, useState, useEffect, useSyncExternalStore } from '../core.js';
-import { PRESETS } from '../lib/gradients.js';
 
 const where = () => { const [base, ...rest] = decodeURIComponent(location.hash.slice(1)).split('-'); return { base, param: rest.join('-') }; };
 // home is a canvas with no layout to measure
 export const canBlueprint = () => !['', 'home'].includes(where().base);
-/** The gradient preset the current page is painted with, if it has one. */
-export function pageGradient() { const { base, param } = where(), k = param || base; return PRESETS[k] ? k : null; }
 
 let on = false; const subs = new Set();
 const set = v => { if (v === on) return; on = v; subs.forEach(f => f()); };
 export const toggleBlueprint = () => set(!on && canBlueprint());
-export const useBlueprintOn = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => on);
+const useBlueprintOn = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => on);
 
 const topRoute = () => [...document.querySelectorAll('.route-layer[data-phase="in"]')].sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0]?.querySelector('.route-in');
 

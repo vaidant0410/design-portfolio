@@ -1,6 +1,6 @@
 // The seven tangram pieces and the figures they form in the OCS Design case's 3D figure.
 // Plain data and maths, no imports. Units: the classic square is 4 x 4, y points up.
-// Piece order and colours match TANGRAM in worlds.js: two large triangles, the medium triangle,
+// Piece order: two large triangles, the medium triangle,
 // a small triangle, the square, the other small triangle, the parallelogram.
 const R2 = Math.SQRT2;
 

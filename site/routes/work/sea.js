@@ -12,7 +12,7 @@ function paintSand(c, w, h) {
   const scale = quality.tier > 1 ? Math.min(0.8, 720 / w) : Math.min(0.6, 420 / w);
   const W = Math.max(2, Math.round(w * scale)), H = Math.max(2, Math.round(h * scale));
   c.width = W; c.height = H;
-  const g = c.getContext('2d'), n = noise2(17), id = g.createImageData(W, H), d = id.data;
+  const g = c.getContext('2d'), n = noise2(17), sift = rng(5), id = g.createImageData(W, H), d = id.data;
   const ridge = v => 1 - Math.abs(v);
   // ripple height: long crests that wander and fork, closer together toward the far edge
   const height = (x, y) => {
@@ -25,7 +25,7 @@ function paintSand(c, w, h) {
     const h0 = height(x, y), slope = (height(x, y + 2.5) - h0) * 2.2 + (height(x + 2.5, y) - h0) * 0.7;
     const wx = x + n(x / 70, y / 70) * 34, wy = y * 1.5 + n(x / 70 + 5, y / 70 + 3) * 34;
     const caust = Math.max(0, ridge(n(wx / 46, wy / 46) * 1.9) * ridge(n(wx / 31 + 40, wy / 31) * 1.9)) ** 5;
-    const grain = (((Math.imul(i * 374761393 + j * 668265263, 1274126177) >>> 24) / 255) - 0.5) * 30;
+    const grain = (sift() - 0.5) * 26;
     const light = slope * 34 + h0 * 7 + grain + n(x / 150 + 3, y / 110) * 16;
     let r = 171 + light + caust * 95, gg = 174 + light + caust * 105, b = 154 + light * 0.9 + caust * 80;
     // water between the eye and the sand: thicker toward the far edge

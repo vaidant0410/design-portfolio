@@ -12,23 +12,29 @@ import { plan, SPREADS, N, SEG, LIFT, smooth, sceneOf } from './intro-plan.js';
 import { measure, advances, setFont, letterGeometry } from './intro-type.js';
 import { propMaterial, loadModels } from './intro-models.js';
 import { fuse, makeProps } from './intro-props.js';
+import { pattern } from './intro-print.js';
 import { rng, clamp, damp, lerp } from './util.js';
 
 const HALF = Math.PI / 2, LEAN = 0.09, THICK = 0.05, SEGS = 26, DL = 11, PAPER = '#ded6c6';
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 
-/** layout(): the home page's layoutHome for the current size. Resolves to null where 3D isn't available. */
-export async function mountIntro(host, { layout, onTierOut, onCompile, settled }) {
+/**
+ * The whole intro: layout() is the home page's layoutHome for the current size. Resolves to null where 3D isn't available.
+ * With `desk` it is the same book lying open on the desk of the Work pages: desk.at = the spread it is open at, desk.region
+ * (W, H) = the part of the canvas the book has to fit in, desk.up() = its pieces stand already. open(i) turns to another spread.
+ */
+export async function mountIntro(host, { layout, onTierOut, onCompile, settled, desk = null }) {
   const stage = createStage(host, { fov: 32, near: 1, far: 120, env: 0.55, shadows: true, hold: true, className: 'intro-gl' });
   if (!stage) return null;
   const { scene, camera, keep, renderer } = stage, rich = quality.tier > 1, shadows = renderer.shadowMap.enabled;
-  let dead = false, P = 0, goal = 0, live = false, book = null, W = 1, H = 1, home = null, t = 0, opening = 0;
+  const spot = i => i * SEG + SEG * 0.56;
+  let dead = false, P = desk ? spot(desk.at) : 0, goal = P, live = false, book = null, W = 1, H = 1, home = null, t = 0, opening = 0;
   stage.canvas.style.visibility = 'hidden';
-  await Promise.all([document.fonts.load('820 100px Archivo'), loadModels('title')].map(x => x.catch(() => { /* the fallback face, an emptier desk */ })));
+  await Promise.all([document.fonts.load('820 100px Archivo'), loadModels(SPREADS[desk ? desk.at : 0].id)].map(x => x.catch(() => { /* the fallback face, an emptier desk */ })));
   if (dead) return null;
 
   /* ---------- a dark room: one warm lamp over the book, a little cool light from the window, and what a page brings along ---------- */
-  const side = [7, 4.5, 2], tones = SPREADS.map(s => ({ bg: new THREE.Color(s.page).lerp(new THREE.Color('#1a1613'), 0.55).multiplyScalar(0.42), a: new THREE.Color(s.a), b: new THREE.Color(s.light?.[3] || s.a), at: new THREE.Vector3(...(s.light || side).slice(0, 3)), k: s.light?.[4] || 2.2 })), bg = tones[0].bg.clone();
+  const side = [7, 4.5, 2], tones = SPREADS.map(s => ({ bg: new THREE.Color(s.page).lerp(new THREE.Color('#1a1613'), 0.55).multiplyScalar(0.42), a: new THREE.Color(s.a), b: new THREE.Color(s.light?.[3] || s.a), at: new THREE.Vector3(...(s.light || side).slice(0, 3)), k: s.light?.[4] || 2.2 })), bg = tones[desk ? desk.at : 0].bg.clone();
   scene.background = bg; scene.fog = new THREE.Fog(bg, 24, 46);
   scene.add(new THREE.HemisphereLight(0xd5dbe8, 0x1c1713, 0.6));
   const lamp = new THREE.SpotLight(0xffecd2, 4, 0, 0.52, 0.85, 0); lamp.position.set(-7, 19, 11); scene.add(lamp, lamp.target);
@@ -111,7 +117,7 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
       const px = quality.tier > 2 ? 112 : rich ? 88 : 60, pw = tall ? PL : PW, ph = tall ? PW : PL, c = canvas(pw * px, ph * px), g = c.getContext('2d'), x0 = tall ? -PL / 2 : left ? -PW : 0, z0 = tall ? (left ? -PW : 0) : -PL / 2;
       g.fillStyle = s.page; g.fillRect(0, 0, c.width, c.height); g.setTransform(px, 0, 0, px, -x0 * px, -z0 * px);
       const gr = g.createRadialGradient(-1.5, -0.5, 0, 0, 0, 10.5); gr.addColorStop(0, 'rgba(255,244,226,.10)'); gr.addColorStop(0.55, 'rgba(255,244,226,.03)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(-20, -20, 40, 40);
-      pattern(g, s);
+      pattern(g, s, tall ? PL / 2 : PW, tall ? PW : PL / 2, tall);
       // where a piece was cut out and folds up: a dark opening with the cut and the crease drawn round it
       const cut = (x, z, w, h) => { g.strokeStyle = 'rgba(236,228,210,.3)'; g.lineWidth = 0.022; g.setLineDash([0.13, 0.09]); g.strokeRect(x, z, w, h); g.setLineDash([]); };
       if (s.id !== 'window') {
@@ -131,29 +137,6 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.5; for (let y = 0; y < c.height; y += 512) for (let x = 0; x < c.width; x += 512) g.drawImage(fibre, x, y); g.globalAlpha = 1;
       const x = mine(stage.texture(c)); sp.maps.push(x); return std('#ffffff', { map: x });
     }
-    /** What is printed on the paper itself, a different drawing for every world. */
-    function pattern(g, s) {
-      const r = rng(9 + s.i), hw = tall ? PL / 2 : PW, hd = tall ? PW : PL / 2; g.save(); g.strokeStyle = g.fillStyle = s.a; g.lineWidth = 0.025; g.globalAlpha = 0.2;
-      const ln = pts => { g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); };
-      if (s.id === 'title') { // a cutting mat
-        const X = hw - 0.5, Z = hd - 0.5, nx = Math.floor(X), nz = Math.floor(Z); setFont(g, 0.2, 0, 500, 'normal'); g.textAlign = 'center'; g.textBaseline = 'middle';
-        for (let x = -nx * 2; x <= nx * 2; x++) { g.globalAlpha = x % 2 ? 0.1 : 0.24; ln([[x / 2, -nz], [x / 2, nz]]); if (!(x % 2)) { g.globalAlpha = 0.5; g.fillText(x / 2 + nx, x / 2, nz + 0.2); } } for (let z = -nz * 2; z <= nz * 2; z++) { g.globalAlpha = z % 2 ? 0.1 : 0.24; ln([[-nx, z / 2], [nx, z / 2]]); if (!(z % 2)) { g.globalAlpha = 0.5; g.fillText(nz - z / 2, -nx - 0.22, z / 2); } }
-        for (let x = -nx * 10; x <= nx * 10; x++) { g.globalAlpha = 0.3; ln([[x / 10, nz], [x / 10, nz - (x % 5 ? 0.07 : 0.13)]]); } g.globalAlpha = 0.2; ln([[-nx, nz], [-nx + nz * 2, -nz]]); ln([[nx, nz], [nx - nz * 2, -nz]]);
-      }
-      if (s.id === 'zod') { g.globalAlpha = 0.16; for (let z = -hd; z < hd; z += 0.62) ln(Array.from({ length: 90 }, (_, i) => { const x = -hw + i / 89 * hw * 2; return [x, z + Math.sin(x * 1.6 + z * 2) * 0.14]; })); }
-      if (s.id === 'c2c') for (let i = 0; i < 70; i++) { g.save(); const a = r() * 6.3, q = Math.sqrt(r()) * 4.4; g.translate((tall ? 1.9 : 5.75) + Math.cos(a) * q, (tall ? 5 : 1) + Math.sin(a) * q * 0.9); g.rotate(r() * 6); g.globalAlpha = 0.18 + r() * 0.34; g.beginPath(); g.ellipse(0, 0, 0.11, 0.065, 0, 0, 7); g.fill(); g.restore(); } // fallen petals, under the tree
-      if (s.id === 'ocs') { // the board, printed: a run of squares round the edge with the site's own colours
-        const m = tall ? 1.15 : 1.25, X = hw - 0.3, Z = hd - 0.25, nx = Math.round(X * 2 / 1.5), w = X * 2 / nx, cs = ['#cf4b45', '#8f79c0', '#3fae86', '#c93a72', '#3b8fc4', '#d97a3a']; g.lineWidth = 0.035; g.globalAlpha = 0.42; g.strokeRect(-X, -Z, X * 2, Z * 2); g.strokeRect(-X + m, -Z + m, X * 2 - m * 2, Z * 2 - m * 2);
-        for (let i = 0; i < nx; i++) for (const b of [-1, 1]) { const x = -X + i * w; g.globalAlpha = 0.42; if (i) ln([[x, b * Z], [x, b * (Z - m)]]); if (i && i < nx - 1) { g.globalAlpha = 0.62; g.fillStyle = cs[(i + (b > 0 ? 3 : 0)) % 6]; g.fillRect(x + 0.05, b > 0 ? Z - m + 0.05 : -Z + m - 0.33, w - 0.1, 0.28); } }
-      }
-      if (s.id === 'ocsd') for (const [c, y, f, ph] of [['#d9b43c', -0.7, 0.55, 0], ['#5a9c3c', 0.5, 0.42, 2], ['#3b93c4', 0.9, 0.6, 4], ['#cf7a9c', -0.25, 0.5, 5]]) { g.strokeStyle = c; g.globalAlpha = 0.5; g.lineWidth = 0.032; for (const k of [0, 0.12, 0.25]) ln(Array.from({ length: 120 }, (_, i) => { const x = -hw + i / 119 * hw * 2; return [x, y * hd + Math.sin(x * f + ph + k) * 1.1 + Math.sin(x * f * 2.3 + ph) * 0.4 + k]; })); } // the site's loose triple lines
-      if (s.id === 'screen') { g.globalAlpha = 0.3; for (let i = 0; i < 40; i++) { const u = i / 40 * 2 - 1 + 0.025; for (const z of [-hd + 0.3, hd - 0.3]) g.strokeRect(u * hw - 0.1, z - 0.12, 0.2, 0.24); } }
-      if (s.id === 'acm') { g.globalAlpha = 0.34; g.setLineDash([0.16, 0.14]); for (const [a, b, c] of [[-0.8, 1.3, 0.5], [0.75, -1.1, 0.42]]) ln(Array.from({ length: 90 }, (_, i) => { const x = -hw + i / 89 * hw * 2; return [x, a * hd * 0.8 + Math.sin(x * c) * b]; })); g.setLineDash([]); } // the app's dotted route
-      if (s.id === 'dsp') { g.lineWidth = 0.014; g.globalAlpha = 0.34; for (let k = 0; k < 26; k++) ln(Array.from({ length: 181 }, (_, i) => { const a = i / 180 * Math.PI * 2, q = (tall ? 4 : 5) * (0.72 + 0.2 * Math.sin(a * 9 + k * 0.24) * (0.6 + 0.4 * Math.sin(a * 2 + k * 0.1))) * (0.55 + k * 0.018); return [Math.cos(a) * q * (tall ? 1 : 1.35), Math.sin(a) * q]; })); } // the talk's wire form
-      if (s.id === 'logs') { g.globalAlpha = 0.1; for (const c of [-hw / 2, hw / 2]) for (let z = -hd + 0.7; z < hd - 0.5; z += 0.42) { const w = hw * 0.8 * (r() < 0.2 ? 0.4 + r() * 0.4 : 1); g.fillRect(c - hw * 0.4, z, w, 0.06); } } // set like a page of text
-      g.restore();
-    }
-
     const card = it => {
       const u = { b: { value: 0 }, h: { value: it.h } }, m = 0.045, g = new THREE.Group(), s = sceneOf(it.key), bd = mine(new THREE.BoxGeometry(it.w, it.h, THICK, 1, 8, 1)); bd.translate(0, it.h / 2, THICK / 2);
       const body = new THREE.Mesh(bd, bendy(std('#cfc6b4'), u)); body.castShadow = body.receiveShadow = true; if (shadows) body.customDepthMaterial = bendy(mine(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), u);
@@ -183,14 +166,17 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
     }
     /** Works on a spread for up to `ms`; true once it is finished. */
     function fill(sp, ms = Infinity) { if (sp.done) return true; sp.job ||= make(sp); const t0 = performance.now(); while (!sp.job.next().done) if (performance.now() - t0 > ms) return false; return true; }
+    /** Only the two printed pages of a spread: all that is needed while it goes past. */
+    function paper(sp) { sp.job ||= make(sp); while (sp.maps.length < 2) sp.job.next(); }
     camera.fov = L.fov; camera.updateProjectionMatrix();
-    return { L, root, leaves, spreads, fill, bend, seat, cover, tall, dispose() { gone = true; scene.remove(root); own.forEach(o => o.dispose()); } };
+    return { L, root, leaves, spreads, fill, paper, bend, seat, cover, tall, dispose() { gone = true; scene.remove(root); own.forEach(o => o.dispose()); } };
   }
   /** Makes the rest of the book a page at a time while the visitor looks at the first ones. */
-  const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+  let want = desk?.at; const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
   async function fillAll(b) {
-    for (const sp of b.spreads) {
-      if (sp.i < N - 1) { await loadModels(sp.s.id).catch(() => { }); await nextFrame(); if (dead || b !== book) return; }
+    // on the desk the open spread comes first, then its neighbours; the last page (the way home) is never needed there
+    for (const sp of desk ? b.spreads.slice(1, N - 1).sort((x, y) => Math.abs(x.i - want) - Math.abs(y.i - want)) : b.spreads) {
+      if (sp.i < N - 1) { await loadModels(sp.s.id).catch(() => { }); sp.ready = true; await nextFrame(); if (dead || b !== book) return; }
       while (!b.fill(sp, 5)) { await nextFrame(); if (dead || b !== book) return; }
       for (const m of sp.maps) { await upload(m); if (dead || b !== book) return; }
       // compileAsync throws from a timer if the book is thrown away meanwhile (a resize), so start it and wait here
@@ -214,12 +200,19 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
   let q = 0, turn = 0;
   const diveAt = () => (P - LIFT) / 0.088;
   function shoot() {
-    const here = clamp((P - q * SEG) / SEG, 0, 1), dive = diveAt(), u = smooth(dive), c = book.L.cam(q, turn, here, dive), k = 1 - u, o = 1 - smooth(opening);
+    const here = clamp((P - q * SEG) / SEG, 0, 1), dive = diveAt(), u = smooth(dive), c = desk ? lay() : book.L.cam(q, turn, here, dive), k = 1 - u, o = 1 - smooth(opening);
     const yaw = c.yaw + ptr.sx * 0.07 * k, pitch = Math.min(HALF, c.pitch - ptr.sy * 0.035 * k + o * 0.18), d = c.d * (1 + o * 0.16), cp = Math.cos(pitch);
     camera.position.set(Math.sin(yaw) * cp * d, Math.sin(pitch) * d + c.y, Math.cos(yaw) * cp * d + c.z); camera.rotation.set(-pitch, yaw, 0, 'YXZ'); camera.updateMatrixWorld();
     const i = Math.min(N - 2, Math.floor(q)), f = smooth(q - i), A = tones[i], B = tones[i + 1]; bg.lerpColors(A.bg, B.bg, f); scene.fog.color.copy(bg); La.color.lerpColors(A.a, B.a, f); Lb.color.lerpColors(A.b, B.b, f); Lb.position.lerpVectors(A.at, B.at, f); Lb.intensity = lerp(A.k, B.k, f);
     scene.fog.near = d + 4; scene.fog.far = d + 26;
   }
+  /** On the desk: far enough away for the book to fit its part of the canvas, and moved to the middle of that part. */
+  let reg = null;
+  function lay() {
+    const r = reg, c = book.L.cam(q, turn, 0.5, 0), T = 2 * Math.tan(camera.fov * Math.PI / 360), [bw, bh] = book.tall ? [9.7, 16.4] : [18.6, 11.4];
+    camera.setViewOffset(W, H, W / 2 - r.x - r.w / 2, H / 2 - r.y - r.h / 2, W, H); return { ...c, yaw: c.yaw * 0.8, d: Math.max(bw * H / (T * r.w), bh * H / (T * r.h)) * (1 + turn * 0.03) };
+  }
+  const settle = dt => { const to = desk.region(W, H); let d = 0; for (const k of ['x', 'y', 'w', 'h']) { reg[k] = damp(reg[k], to[k], 5.5, dt); d += Math.abs(to[k] - reg[k]); } if (d < 0.5) { Object.assign(reg, to); return false; } return true; };
   // the pictures leave for the home page: each target is a place on the screen, a fixed way in front of the camera
   function land(p) {
     const e = smooth((P - LIFT - 0.004 - 0.014 * p.fly.d) / 0.078); if (e <= 0) return; const r = home.items[p.fly.scene].rest.art, px = 2 * DL * Math.tan(camera.fov * Math.PI / 360) / H, w0 = Math.min(r.w * 0.58, r.h * 0.86 * p.it.w / p.it.h), s = w0 * px / p.it.w, rot = -p.fly.j * 0.105, hh = p.it.h * s / 2;
@@ -230,7 +223,7 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
   }
   const target = k => P >= k * SEG + 0.0005 ? 1 : 0;
   function step(dt) {
-    t += dt; let ups = 0; const b = book, { leaves, spreads, L } = b, sub = Math.max(1, Math.ceil(dt / 0.01)), h = dt / sub;
+    t += dt; let ups = 0, moving = false, alive = false; const b = book, { leaves, spreads } = b, sub = Math.max(1, Math.ceil(dt / 0.01)), h = dt / sub;
     // the way into the home page opens only once the last page lies flat
     const to1 = leaves[N - 1].a > 0.97 || goal < LIFT ? goal : Math.min(goal, LIFT - 0.002); P = damp(P, to1, P > LIFT ? 6.5 : 9, dt); if (Math.abs(to1 - P) < 0.00004) P = to1;
     ptr.sx = damp(ptr.sx, ptr.x, 3.5, dt); ptr.sy = damp(ptr.sy, ptr.y, 3.5, dt);
@@ -246,7 +239,7 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
     for (let k = N - 2; k > 0; k--) if (!target(k)) leaves[k].a = Math.max(leaves[k].a, leaves[k + 1].a < 0.05 ? 0 : Math.min(1, leaves[k + 1].a + 0.2));
     leaves[0].a = smooth(opening); const op = opening; opening = leaves[0].a;
     for (let k = 1; k < N; k++) { q += leaves[k].a; turn = Math.max(turn, Math.sin(leaves[k].a * Math.PI)); }
-    shoot();
+    if (desk && settle(dt)) moving = true; shoot();
     const cr = (1 - opening) * Math.PI; b.tall ? b.cover.rotation.x = cr : b.cover.rotation.z = -cr;
     // only the pages that can be seen: the top one on each side, and those in the air
     let topL = 0, topR = N; for (let k = 0; k <= N; k++) { const a = leaves[k].a; if (a > 0.999) topL = k; if (a < 0.001 && k < topR) topR = k; }
@@ -256,7 +249,7 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
     const last = leaves[N - 1].a, away = 1 - smooth((P - LIFT + 0.012) / 0.03);
     for (const sp of spreads) {
       const i = sp.i, open = smooth((leaves[i].a - 0.42) / 0.5) * (i < N - 1 ? 1 - smooth((leaves[i + 1].a - 0.045) / 0.34) : 1);
-      if (open > 0 && !sp.done) b.fill(sp, 9); if (!sp.pieces.length) continue;
+      if (open > 0 && !sp.done) { if (!desk || sp.ready) b.fill(sp, 9); else if (!sp.maps.length) b.paper(sp); } if (!sp.pieces.length) continue;
       const asleep = open <= 0 && !sp.on && !(last > 0.4); if (asleep) continue; let any = false;
       for (const p of sp.pieces) {
         const it = p.it; let to;
@@ -267,7 +260,7 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
         if (to === 1 && ptr.on && P < LIFT) { const wp = p.w.position, d = Math.hypot(ptr.gx - wp.x, (ptr.gz - wp.z) * 0.7); to += (p.fly || p.letter ? 0.15 : 0.1) * Math.exp(-d * d * 0.8); }
         const stiff = to < p.e && open < 0.999 ? 2.2 : 1; // folding with the page has to keep up with it
         for (let n = 0; n < sub; n++) { p.v += ((to - p.e) * p.k * stiff - p.v * p.c * Math.sqrt(stiff)) * h; p.e += p.v * h; if (p.e < 0) { p.e = 0; p.v *= -0.1; } }
-        const still = Math.abs(p.e - to) < 0.0006 && Math.abs(p.v) < 0.004; if (still) { p.e = to; p.v = 0; }
+        const still = Math.abs(p.e - to) < 0.0006 && Math.abs(p.v) < 0.004; if (still) { p.e = to; p.v = 0; } else moving = true; if (p.wait > 0) moving = true; if (p.live && p.e > 0.5) alive = true;
         if (p.e > 0.5) ups++;
         p.w.visible = p.e > 0.01; if (!p.w.visible) { if (p.was) { p.was = 0; p.pose(0, t); } continue; } any = true;
         const seatOf = p.moved; b.seat(p.w, seatOf ? N - 1 : i, seatOf ? it.seat.x : p.x, seatOf ? it.seat.z : p.z, p.letter ? p.hw : p.fly ? it.w / 2 * (seatOf ? it.seat.k : 1) : 0); if (p.fly) p.w.scale.setScalar(seatOf ? it.seat.k : 1);
@@ -280,30 +273,42 @@ export async function mountIntro(host, { layout, onTierOut, onCompile, settled }
     stage.canvas.style.opacity = (1 - smooth((P - 0.966) / 0.028)).toFixed(3);
     opening = op;
     api.onProgress?.(P, ups);
+    if (desk) return moving || behind > 0.0002 || opening < 1 || goal !== P || (quality.tier > 1 && alive) || Math.abs(ptr.sx - ptr.x) + Math.abs(ptr.sy - ptr.y) > 0.002 || Math.abs(Lp.intensity - (ptr.on ? 7 : 0)) > 0.02;
     return P < 1 || goal < 1;
   }
   const api = {
     onProgress: null,
     set(v) { goal = clamp(v, 0, 1); if (live) stage.wake(); },
     get p() { return P; },
-    point(e) { if (e) { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = 1 - e.clientY / innerHeight * 2; ptr.on = 1; } else { ptr.on = 0; ptr.x = ptr.y = 0; ptr.gx = 99; } if (live) stage.wake(); },
+    point(e) { if (e) { const r = desk ? host.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }; ptr.x = (e.clientX - r.left) / r.width * 2 - 1; ptr.y = 1 - (e.clientY - r.top) / r.height * 2; ptr.on = 1; } else { ptr.on = 0; ptr.x = ptr.y = 0; ptr.gx = 99; } if (live) stage.wake(); },
     setActive(on) { stage.setActive(on); },
-    relayout() { home = layout(); if (live) stage.wake(); },
-    dispose() { dead = true; off(); book?.dispose(); stage.dispose(); delete window.__intro; },
+    /** Turns the pages to spread i. */
+    async open(i) {
+      if (i === want && goal === spot(i)) return; want = i; const b = book, sp = b?.spreads[i]; if (!sp) return;
+      if (!sp.ready) { await loadModels(sp.s.id).catch(() => { }); sp.ready = true; } if (dead || want !== i) return;
+      goal = spot(i); if (live) stage.wake();
+    },
+    /** Measures desk.region again and moves there. */
+    place() { if (live) stage.wake(); },
+    /** The picture under the pointer: its key, or null. */
+    pick(e) { const sp = book?.spreads.find(s => s.on && Math.abs(q - s.i) < 0.3), c = sp?.pieces.filter(p => p.fly && p.e > 0.8); const h = c?.length && stage.pick(e, c.map(p => p.g)); return h ? c.find(p => { let o = h.object; while (o && o !== p.g) o = o.parent; return o; })?.it.key || null : null; },
+    relayout() { home = layout?.(); if (live) stage.wake(); },
+    dispose() { dead = true; off(); book?.dispose(); stage.dispose(); delete window[desk ? '__desk' : '__intro']; },
   };
   const off = onQuality(x => { if (x.tier === 0) onTierOut?.(); });
   let shapeOf = 0;
   stage.onResize((w, h) => {
-    W = w; H = h; home = layout(); const k = Math.round(Math.log2(w / h) * 5);
-    if (!book || k !== shapeOf) { const old = book; shapeOf = k; book = build(); if (old) { old.dispose(); book.leaves.forEach((f, i) => { f.a = i && i < N ? target(i) : f.a; }); for (const s of book.spreads) if (Math.abs(s.i - P / SEG) < 1.2) book.fill(s); fillAll(book); } else book.fill(book.spreads[0]); }
-    camera.fov = book.L.fov; camera.updateProjectionMatrix();
+    W = w; H = h; home = layout?.(); const k = Math.round(Math.log2(w / h) * 5);
+    if (!book || k !== shapeOf) { const old = book; shapeOf = k; book = build(); if (old) { old.dispose(); book.leaves.forEach((f, i) => { f.a = i && i < N ? target(i) : f.a; }); for (const s of book.spreads) if (Math.abs(s.i - P / SEG) < 1.2) book.fill(s); if (live || !desk) fillAll(book); } else if (!desk) book.fill(book.spreads[0]); if (desk) { book.leaves.forEach((f, i) => { if (i && i < N) f.a = target(i); }); book.spreads[want].ready = true; } }
+    camera.fov = book.L.fov; camera.updateProjectionMatrix(); if (desk) reg = { ...desk.region(w, h) };
   });
   // one hidden sample of every kind of drawing the later pages need, so their shaders are ready before they are
   const sample = keep(fuse([[new THREE.PlaneGeometry(0.1, 0.1), '#fff', {}]])); for (const m of [M, M2, MG]) for (const kind of [0, 1, 2]) { if (kind === 2 && m !== M2) continue; const x = kind ? keep(new THREE.InstancedMesh(sample, m, 1)) : new THREE.Mesh(sample, m); if (kind === 2) x.setColorAt(0, new THREE.Color(1, 1, 1)); x.receiveShadow = m !== MG; x.visible = false; scene.add(x); }
   // the home page's own 3D is prepared in the same pause, while nothing moves yet, so that it never costs a frame later
-  step(0.001); const compiled = stage.ready(); onCompile?.(); await compiled; if (dead) return null;
+  if (desk) { while (!book.fill(book.spreads[desk.at], 7)) { await nextFrame(); if (dead) return null; } for (const p of book.spreads[desk.at].pieces) { if (desk.up?.()) p.e = 1; else p.wait = 0.1 + p.far * 0.7 + (p.fly ? 0.2 : 0); } }
+  if (desk) opening = 1; step(0.001); const compiled = stage.ready(); onCompile?.(); await compiled; if (dead) return null;
   await Promise.race([settled?.() || 0, new Promise(r => setTimeout(r, 900))]); if (dead) return null;
-  live = true; opening = 0; stage.canvas.style.visibility = ''; stage.onFrame(step); fillAll(book);
-  window.__intro = { api, get book() { return book; }, renderer, camera, THREE };
+  live = true; opening = desk ? 1 : 0; stage.canvas.style.visibility = ''; stage.onFrame(step); if (desk) setTimeout(() => { if (!dead) fillAll(book); }, 1400); else fillAll(book);
+  window[desk ? '__desk' : '__intro'] = { api, desk, stage, get book() { return book; }, renderer, camera, THREE };
   return api;
 }

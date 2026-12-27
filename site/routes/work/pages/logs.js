@@ -1,13 +1,9 @@
 // LOGS: an e-reader you can hold. It turns toward the pointer, pages turn with the buttons, the arrow
 // keys, a swipe or a tap, and the screen refreshes like e-ink. Every word on it is from the published
 // posts or from data.js.
-import { html, useState, useEffect, useRef, RM, ensureCss, haptic, img } from '../../../core.js';
+import { html, useState, useEffect, useRef, RM, haptic, img } from '../../../core.js';
 import { clamp } from '../util.js';
-import { Piece, Specs, Copy } from '../parts.js';
-import { Backdrop } from '../backdrop.js';
-
-ensureCss('type.css');
-ensureCss('pages/logs.css');
+import { Piece, Words } from '../parts.js';
 
 const BLOG = 'blog.acmvit.in/';
 const POSTS = [
@@ -17,7 +13,7 @@ const POSTS = [
 ];
 const START = 1; // the cover post
 
-export default function Page({ s, heroRef, openAt }) {
+export default function Page({ s, openAt }) {
   const pages = POSTS;
   const [n, setN] = useState(START);
   const [ghost, setGhost] = useState(null);
@@ -72,17 +68,15 @@ export default function Page({ s, heroRef, openAt }) {
     if (d) { e.preventDefault(); step(d); }
   };
 
-  return html`<div className="pg-wrap lg">
-    <${Backdrop} kind="canvas" draw=${cables} />
-    <div className="pg"><div className="pg-row">
-      <nav className="c-3 lg-toc" aria-label="Pages on the e-reader">
+  return html`<div className="wk-sec"><${Words} s=${s} wide />
+    <div className="lg-row">
+      <nav className="lg-toc" aria-label="Pages on the e-reader">
         <h2>On the reader</h2>
         <ol>${pages.map((p, i) => html`<li key=${i}><button type="button" aria-current=${n === i ? 'page' : undefined} onClick=${() => turn(i)}>
           <span>${p.t.replace(/:$/, '')}</span><small>${p.by}</small></button></li>`)}</ol>
-        <${Copy} s=${s} />
       </nav>
 
-      <div className="c-5 lg-hold">
+      <div className="lg-hold">
         <div className="lg-wrap" ref=${wrap} onKeyDown=${key}>
           <div className="lg-dev">
             ${[1, 2, 3, 4, 5].map(i => html`<i key=${i} className="lg-slab" style=${{ '--z': i }} aria-hidden="true"></i>`)}
@@ -104,14 +98,10 @@ export default function Page({ s, heroRef, openAt }) {
           <button type="button" className="lnk" onClick=${() => step(-1)}>Previous page</button>
           <button type="button" className="btn-ink" onClick=${() => step(1)}>Next page</button>
         </div>
-        <p className="lg-hint">Swipe or tap the screen to turn the page. Drag the frame to look at the reader from the side.</p>
       </div>
 
-      <div className="c-4 lg-side">
-        <${Piece} k=${s.key} openAt=${openAt} refEl=${heroRef} />
-        <${Specs} s=${s} />
-      </div>
-    </div></div>
+      <${Piece} k=${s.key} openAt=${openAt} />
+    </div>
   </div>`;
 }
 
@@ -121,24 +111,4 @@ function Leaf({ p }) {
     <span className="lg-logo" role="img" aria-label="LOGS" style=${{ backgroundImage: `url("${img('logs-jiya')}")` }}></span>
     <a href=${'https://' + BLOG + p.at} target="_blank" rel="noopener">${BLOG}<wbr />${p.at}</a>
   </div>`;
-}
-
-// the white cables from the posts, looping in from both edges of the page
-function cables(g, w, h) {
-  g.fillStyle = 'oklch(0.19 0.008 150)'; g.fillRect(0, 0, w, h);
-  // they stay in the margin beside the page's columns, so they never cross the text
-  const m = Math.max(12, (w - 1600) / 2 + 32) / w;
-  const paths = [
-    [-m, .12, m * .9, .06, m * .9, .34, -m, .42], [-m, .62, m * .8, .55, m, .88, -m * .2, 1.04],
-    [1 + m, .05, 1 - m * .9, .14, 1 - m * .7, .36, 1 + m, .3], [1 + m, .58, 1 - m * .8, .5, 1 - m, .86, 1 + m * .3, 1.05],
-  ];
-  const t = w < 700 ? 10 : 20;
-  g.lineCap = 'round';
-  for (const p of paths) {
-    const q = p.map((v, i) => v * (i % 2 ? h : w));
-    for (const [width, colour, dy] of [[t, 'oklch(0.36 0.006 150)', 0], [t * 0.6, 'oklch(0.5 0.005 150)', -t * 0.1], [t * 0.2, 'oklch(0.68 0.004 150)', -t * 0.2]]) {
-      g.beginPath(); g.moveTo(q[0], q[1] + dy); g.bezierCurveTo(q[2], q[3] + dy, q[4], q[5] + dy, q[6], q[7] + dy);
-      g.lineWidth = width; g.strokeStyle = colour; g.stroke();
-    }
-  }
 }

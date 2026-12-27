@@ -20,7 +20,8 @@ const sqk = () => px(getComputedStyle(document.documentElement).getPropertyValue
 /* ---------------------------------------------------------------- scanning the page (once per open, resize or change) */
 const SKIP = '.vh, .sr-only, .bp, script, style, template';
 // decoration is left out, but the animated headings keep their visible letters in an aria-hidden copy
-const skipped = el => el.closest(SKIP) || (el.closest('[aria-hidden="true"]') && !el.closest('h1, h2'));
+// the 3D canvases are hidden from screen readers but are still on the sheet, so they are drawn too
+const skipped = el => el.closest(SKIP) || (el.tagName !== 'CANVAS' && el.closest('[aria-hidden="true"]') && !el.closest('h1, h2'));
 const LABEL = 'button, a, [role="tab"], [role="slider"], label, kbd, dt, dd, code, output, figcaption, h3';
 const MEDIA = new Set(['IMG', 'CANVAS', 'VIDEO', 'PICTURE']);
 // boxes that hold a picture or a live drawing get the picture cross too
@@ -33,7 +34,7 @@ function scan(root) {
     if (skipped(el)) continue;
     const cs = getComputedStyle(el);
     if (cs.position === 'sticky') sticky.push(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+    if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || +cs.zIndex < 0) continue;
     if (el instanceof SVGElement && el.tagName.toLowerCase() !== 'svg') continue;
     const k = sqk(), rad = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(p => px(cs[p]) / k);
     const stick = stuck(el);
@@ -373,7 +374,7 @@ export function Blueprint({ getRoot, name, onClose }) {
     <svg className="bp-svg" aria-hidden="true" ref=${svgR}></svg>
     <svg className="bp-svg" aria-hidden="true">
       <defs><marker id="bp-ar" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
-        <path d="M0,1.6 L10,5 L0,8.4 Z" fill="oklch(0.985 0.008 250)" /></marker></defs>
+        <path d="M0,1.6 L10,5 L0,8.4 Z" style=${{ fill: 'var(--bp-ink)' }} /></marker></defs>
     </svg>
     <div className="bp-tb" role="group" aria-label="Blueprint title block">
       <div className="bp-tb-t"><span className="bp-k">Drawing</span><span className="bp-name" translate="no">${name}</span></div>

@@ -1,80 +1,73 @@
-// Home: where everything goes, in CSS px of the home screen. One pure function shared by the DOM
-// (labels, hit areas, the still version) and the WebGL field, so nothing can drift apart.
-// At rest the eight projects stand around his name. When one is focused they move out to the edges
-// and its picture forms in the middle, in a box none of them reach.
+// Home: where everything goes, in CSS px of the home screen. One pure function shared by the DOM (labels, hit areas,
+// the still version), the WebGL field and the end of the intro, so nothing can drift apart.
+// The mat lies on the desk under the bar; his name is in the middle of it and the eight projects' prints lie round it.
+import { DATA } from '../../core.js';
+
 export const NAME_TEXT = 'Vaidant Tyagi';
-export const NAME_FROM = { wght: 400, wdth: 75 };
-export const NAME_TO = { wght: 900, wdth: 125 };
-export const LABEL_H = 44;
+export const NAME_WEIGHT = 600;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rect = (x, y, w, h) => ({ x, y, w, h });
 
 let measureCtx = null;
-/** Font size (px) that makes the resting name `wpx` wide. */
-function fitName(wpx) {
+/** Width of the name at a font size of 100. */
+function nameWidth() {
   measureCtx ||= document.createElement('canvas').getContext('2d');
-  measureCtx.font = `${NAME_FROM.wght} 100px Archivo, system-ui, sans-serif`; try { measureCtx.fontStretch = 'condensed'; } catch { }
-  const tw = measureCtx.measureText(NAME_TEXT).width || 480;
-  return clamp(100 * wpx / tw, 30, 184);
-}
-const rect = (x, y, w, h) => ({ x, y, w, h });
-/** The biggest box of aspect ar inside r, centred. */
-export function contain(r, ar) {
-  const w = Math.min(r.w, r.h * ar), h = w / ar;
-  return rect(r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h);
+  measureCtx.font = `${NAME_WEIGHT} 100px Archivo, system-ui, sans-serif`; try { measureCtx.fontStretch = 'condensed'; } catch { /* older engines */ }
+  return measureCtx.measureText(NAME_TEXT).width || 500;
 }
 
-// ring order (as data.js): top left first, clockwise. Left column top to bottom: screen, logs, dsp, acm.
-const LEFT = [0, 7, 6, 5], RIGHT = [1, 2, 3, 4];
-
-/** n = 8 projects. Returns { mode, name, labelPx, items: [{ rest, focus }], pic, hint, W, H } */
-export function layoutHome(W, H, rem = 16) {
-  const bar = Math.max(44, 2.75 * rem), dockH = Math.max(64, 4 * rem);
-  const columns = W >= 760 && W / H > 1.05;
-  const top = bar + 6, bot = H - dockH - (columns ? 26 : 20);
-  const items = new Array(8);
-  const labelPx = columns ? clamp(Math.min(W * 0.0168, H * 0.033), 19, 34) : clamp(W * 0.05, 17, 26);
-  const labelH = Math.max(LABEL_H, Math.round(labelPx * 1.45));
-  // one station: the art box and the label under it (lx = label centre)
-  const station = (x, y, w, h) => ({ art: rect(x, y, w, Math.max(0, h - labelH - 2)), label: rect(x, y + h - labelH, w, labelH) });
-  let name, pic, mode;
-
-  if (columns) {
-    mode = 'columns';
-    const m = clamp(W * 0.016, 12, 36), avail = bot - top;
-    // four rows a side; on short screens two columns of two a side, so each project stays big enough
-    const twin = avail / 4 < 128, rows = twin ? 2 : 4;
-    const cw = twin ? clamp(W * 0.14, 108, 300) : clamp(W * 0.185, 170, 370);
-    const side = twin ? cw * 2 + 8 : cw, ch = avail / rows, gapY = clamp(ch * 0.05, 4, 14);
-    const gap = clamp(W * 0.022, 14, 44);
-    const slack = clamp(W * 0.5 - m - side - Math.max(150, W * 0.15), 0, W * 0.085);
-    const arc = twin ? [0.5, 0.5] : [1, 0.12, 0.12, 1];
-    [LEFT, RIGHT].forEach((list, sideI) => list.forEach((i, r) => {
-      const row = twin ? (r >> 1) : r, col = twin ? r % 2 : 0, y = top + row * ch + gapY / 2, h = ch - gapY;
-      const at = push => station(sideI ? W - m - side + col * (cw + 8) - push : m + col * (cw + 8) + push, y, cw, h);
-      items[i] = { rest: at(slack * arc[row]), focus: at(0) };
-    }));
-    const inner = m + side + gap;
-    pic = rect(inner, top + 4, W - 2 * inner, bot - top - 8);
-    // the name lives between the two middle rows, whose stations sit (almost) at the edges
-    const nameHole = W - 2 * (m + side + slack * (twin ? 0.5 : 0.12) + gap);
-    const fs = fitName(nameHole * 0.86);
-    name = { cx: W / 2, cy: top + avail / 2 - 18, fs, max: nameHole };
-  } else {
-    mode = 'stack';
-    const m = clamp(W * 0.03, 8, 28), cw = (W - 2 * m - 8) / 2;
-    const band = clamp(H * 0.15, 92, 170), y0 = top + band, ch = (bot - y0) / 4;
-    // focused: two rows of names above the picture and two below it; the art steps aside
-    const lh = Math.min(labelH, 46), head = top, foot = bot - lh * 2;
-    for (let i = 0; i < 8; i++) {
-      const col = i % 2, row = i >> 1, x = m + col * (cw + 8);
-      const fy = row < 2 ? head + row * lh : foot + (row - 2) * lh;
-      items[i] = { rest: station(x, y0 + row * ch, cw, ch - 4), focus: { art: rect(x, row < 2 ? head : foot, cw, 0), label: rect(x, fy, cw, lh) } };
-    }
-    pic = rect(m, head + lh * 2 + 10, W - 2 * m, foot - 10 - (head + lh * 2 + 10));
-    name = { cx: W / 2, cy: top + band * 0.34, fs: Math.min(fitName(W * 0.86), band * 0.6, 96), max: W - 24 };
+/** The fan of prints a project lays in the box `art`. The intro lands its pictures on exactly these places (intro-scene.js land()). */
+export function fan(scene, art) {
+  const keys = scene.order.slice(0, 3);
+  return keys.map((key, i) => {
+    const d = DATA.works[key], ar = d.w / d.h2, j = i - (keys.length - 1) / 2, w = Math.min(art.w * 0.58, art.h * 0.86 * ar);
+    return { key, j, w, h: w / ar, cx: art.x + art.w / 2 + j * art.w * 0.17, cy: art.y + art.h / 2, rot: j * 0.105 };
+  }).sort((a, b) => Math.abs(b.j) - Math.abs(a.j)); // bottom of the pile first
+}
+/** The box round a fan of turned prints. */
+export function bounds(cards) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const c of cards) {
+    const s = Math.abs(Math.sin(c.rot)), k = Math.cos(c.rot), w = (c.w * k + c.h * s) / 2, h = (c.w * s + c.h * k) / 2;
+    x0 = Math.min(x0, c.cx - w); x1 = Math.max(x1, c.cx + w); y0 = Math.min(y0, c.cy - h); y1 = Math.max(y1, c.cy + h);
   }
-  // the hint sits beside the dock, in the dock's own band
-  const dockHalf = Math.max(170, rem * 11), room = W / 2 - dockHalf - 28;
-  const hint = room >= 250 && columns ? rect(20, H - dockH - 6, Math.min(room, 360), dockH - 10) : null;
-  return { mode, W, H, top, bot, name, labelPx, labelH, items, pic, hint };
+  return rect(x0, y0, x1 - x0, y1 - y0);
+}
+
+// small fixed offsets, so the prints look put down by hand and not ruled into a grid (fractions of a cell)
+const NUDGE = [[0.03, 0.02], [-0.05, -0.01], [-0.03, 0.03], [-0.02, -0.03], [-0.02, -0.02], [0.05, 0.01], [0.02, -0.02], [0.02, 0.03]];
+
+/** n = 8 projects, in data.js order. Returns { mode, W, H, mat, name, labelH, items: [{ rest, focus }] } */
+export function layoutHome(W, H, rem = 16) {
+  const bar = Math.max(48, 3 * rem), dockH = W >= 56 * rem ? 0 : Math.max(64, 4 * rem);
+  const m = Math.round(clamp(W * 0.016, 8, 28)), mat = rect(m, Math.round(bar + 2), W - 2 * m, Math.round(H - dockH - m - bar - 2));
+  const pad = Math.round(clamp(W * 0.012, 6, 24)), inner = rect(mat.x + pad, mat.y + pad, mat.w - 2 * pad, mat.h - 2 * pad);
+  const labelH = 24, tw = nameWidth(), columns = W >= 760 && W / H > 1.05, cells = new Array(8);
+  let mode = 'stack', fs;
+  if (columns && inner.h >= 440) {
+    // three by three with the name in the middle cell, clockwise from the top left
+    mode = 'columns';
+    const rh = inner.h / 3, cw = inner.w / 3;
+    fs = Math.min(100 * inner.w * 0.34 / tw, rh * 0.46, 136);
+    const side = (inner.w - Math.max(fs * tw / 100 + 48, inner.w * 0.34)) / 2; // the middle cell is the name's
+    [[0, 0], [1, 0], [2, 0]].forEach(([c, r], i) => { cells[i] = rect(inner.x + c * cw, inner.y + r * rh, cw, rh); });
+    cells[3] = rect(inner.x + inner.w - side, inner.y + rh, side, rh); cells[7] = rect(inner.x, inner.y + rh, side, rh);
+    [[2, 4], [1, 5], [0, 6]].forEach(([c, i]) => { cells[i] = rect(inner.x + c * cw, inner.y + 2 * rh, cw, rh); });
+  } else {
+    // the name across the middle, the prints in two rows above it and two below; short wide screens take four across
+    const wide = columns || W > H * 1.3, cols = wide ? 4 : 2, rows = 8 / cols;
+    const band = wide ? clamp(inner.h * 0.24, 60, 130) : clamp(inner.h * 0.17, 96, 220), rh = (inner.h - band) / rows, cw = inner.w / cols;
+    fs = Math.min(100 * inner.w * (wide ? 0.5 : 0.84) / tw, band * 0.56, 112);
+    const order = wide ? [0, 1, 2, 3, 7, 6, 5, 4] : [0, 1, 7, 2, 6, 3, 5, 4];
+    order.forEach((i, n) => { const r = n / cols | 0; cells[i] = rect(inner.x + (n % cols) * cw, inner.y + r * rh + (r >= rows / 2 ? band : 0), cw, rh); });
+  }
+  const items = cells.map((c, i) => {
+    const p = clamp(Math.min(c.w, c.h) * 0.05, 3, 14), h = Math.max(24, c.h - labelH - 2 * p), w = Math.min(c.w - 2 * p, h * 1.6);
+    const art = rect(c.x + (c.w - w) / 2 + NUDGE[i][0] * (c.w - w) * 0.6, c.y + p + NUDGE[i][1] * h * 0.5, w, h);
+    const b = bounds(fan(DATA.scenes[i], art)), lw = Math.min(160, c.w);
+    const place = { art, label: rect(art.x + art.w / 2 - lw / 2, Math.min(b.y + b.h + 3, c.y + c.h - labelH), lw, labelH) };
+    return { rest: place, focus: place };
+  });
+  const cy = mat.y + mat.h / 2 - 12, max = mode === 'columns' ? Math.max(fs * tw / 100 + 48, inner.w * 0.34) : inner.w;
+  return { mode, W, H, mat, labelH, items, name: { cx: W / 2, cy, fs, max } };
 }

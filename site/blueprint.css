@@ -1,15 +1,12 @@
-/* ---------- Blueprint (portalled to body, under the status bar and dock, lets the pointer through) ---------- */
-.bp{--bp-bg:oklch(0.43 0.125 256);--bp-ink:oklch(0.985 0.008 250);--bp-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+/* ---------- Blueprint: the page drawn on the desk's cutting mat (portalled to body, under the status bar and dock, lets the pointer through) ---------- */
+.bp{--bp-bg:oklch(0.31 0.038 165);--bp-ink:var(--fg);--bp-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   position:fixed;inset:0;z-index:38;pointer-events:none;overflow:hidden;color:var(--bp-ink);
   background-color:var(--bp-bg);
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
     repeating-linear-gradient(to right,oklch(1 0 0 / 0.07) 0 1px,transparent 1px 40px),
     repeating-linear-gradient(to bottom,oklch(1 0 0 / 0.07) 0 1px,transparent 1px 40px),
     repeating-linear-gradient(to right,oklch(1 0 0 / 0.024) 0 1px,transparent 1px 8px),
-    repeating-linear-gradient(to bottom,oklch(1 0 0 / 0.024) 0 1px,transparent 1px 8px),
-    linear-gradient(in oklch 160deg,oklch(0.46 0.12 252),oklch(0.4 0.13 260));
-  background-size:240px 240px,auto,auto,auto,auto,auto}
+    repeating-linear-gradient(to bottom,oklch(1 0 0 / 0.024) 0 1px,transparent 1px 8px)}
 .bp-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .bp-move{position:absolute;inset:0;will-change:transform}
 .bp-svg *{vector-effect:non-scaling-stroke}
@@ -28,9 +25,9 @@
 .bp .bp-mask{fill:var(--bp-bg);stroke:none}
 .bp .bp-focus{stroke-width:2.5px;stroke:var(--bp-ink);fill:oklch(1 0 0 / 0.06)}
 .bp .bp-ext{stroke-opacity:.7}
-.bp .bp-lb{fill:var(--bp-ink);stroke:var(--bp-bg);stroke-width:4px;paint-order:stroke;font:500 0.6875rem/1 var(--bp-mono);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.bp .bp-lb{fill:var(--bp-ink);stroke:var(--bp-bg);stroke-width:4px;paint-order:stroke;font:500 0.6875rem/1 var(--bp-mono);font-variant-numeric:tabular-nums}
 .bp .bp-lb.bp-sm{font-size:0.5625rem}
-.bp .bp-note{fill-opacity:.72;text-transform:uppercase;letter-spacing:.08em;font-size:0.5625rem}
+.bp .bp-note{fill-opacity:.82;font-size:0.625rem}
 /* type: outlined headings, labels in light white type, word by word on the page's own boxes */
 .bp-type{position:absolute;inset:0}
 .bp-w{position:absolute;white-space:pre;color:var(--bp-ink)}
@@ -57,8 +54,8 @@
 .bp-tb > div{display:grid;gap:2px;padding:7px 10px;border-top:1px solid oklch(1 0 0 / 0.5);border-left:1px solid oklch(1 0 0 / 0.5);min-width:0}
 .bp-tb > div:nth-child(2n){border-left:0}
 .bp-tb > .bp-tb-t{grid-column:1/-1;border-top:0;border-left:0;padding:8px 10px 6px}
-.bp-tb .bp-k{font:600 0.5625rem/1.2 var(--bp-mono);text-transform:uppercase;letter-spacing:.1em;opacity:.72}
-.bp-tb .bp-name{font-size:2.25rem;line-height:.9;font-weight:800;font-variation-settings:"wdth" 62,"wght" 800;letter-spacing:-.01em}
+.bp-tb .bp-k{font:500 0.6875rem/1.2 Archivo,system-ui,sans-serif;opacity:.82}
+.bp-tb .bp-name{font-size:2.25rem;line-height:1;font-weight:600;font-variation-settings:"wdth" 62}
 .bp-tb .bp-num{font-family:var(--bp-mono);font-variant-numeric:tabular-nums}
 .bp-tb .bp-close{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 10px;margin:0;
   background:transparent;color:var(--bp-ink);border:0;border-top:1px solid oklch(1 0 0 / 0.5);font:600 0.8125rem/1 Archivo,system-ui,sans-serif;cursor:pointer;

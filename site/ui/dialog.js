@@ -35,7 +35,7 @@ export const DialogHeader = ({ className, ...p }) => html`<div data-slot="dialog
 export const DialogFooter = ({ className, ...p }) => html`<div data-slot="dialog-footer" className=${cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)} ...${p} />`;
 
 export const DialogTitle = forwardRef(function DialogTitle({ className, ...props }, ref) {
-  return html`<${Dialog.Title} ref=${ref} data-slot="dialog-title" className=${cn('text-lg font-[650] leading-tight', className)} ...${props} />`;
+  return html`<${Dialog.Title} ref=${ref} data-slot="dialog-title" className=${cn('text-lg font-[600] leading-tight', className)} ...${props} />`;
 });
 export const DialogDescription = forwardRef(function DialogDescription({ className, ...props }, ref) {
   return html`<${Dialog.Description} ref=${ref} data-slot="dialog-description" className=${cn('text-sm text-fg2', className)} ...${props} />`;

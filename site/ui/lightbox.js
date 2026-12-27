@@ -19,6 +19,7 @@ APP.lightbox = (keys, index = 0, fromEl) => {
 };
 
 const EASE = [0.2, 0.8, 0.2, 1];
+const CARD = 5; // the cream card round a print, as on the Work pages
 const radiusOf = el => { const r = parseFloat(getComputedStyle(el).borderTopLeftRadius); return Number.isFinite(r) ? r : 12; };
 function visibleRect(el) {
   if (!el?.isConnected || !el.getBoundingClientRect) return null;
@@ -34,10 +35,10 @@ function layout(vw, vh) {
 }
 function fit(k, vw, vh) {
   const w = DATA.works[k], L = layout(vw, vh);
-  const aw = vw - L.side * 2, ah = Math.max(120, vh - L.top - L.bottom);
+  const aw = vw - L.side * 2 - CARD * 2, ah = Math.max(120, vh - L.top - L.bottom) - CARD * 2;
   const s = Math.min(aw / w.w, ah / w.h2, 1.6);
-  const width = Math.round(w.w * s), height = Math.round(w.h2 * s);
-  return { left: Math.round((vw - width) / 2), top: Math.round(L.top + (ah - height) / 2), width, height };
+  const width = Math.round(w.w * s) + CARD * 2, height = Math.round(w.h2 * s) + CARD * 2;
+  return { left: Math.round((vw - width) / 2), top: Math.round(L.top + (ah + CARD * 2 - height) / 2), width, height };
 }
 
 function useViewport() {
@@ -63,7 +64,7 @@ export function Lightbox() {
   useEffect(() => {
     if (!s.open || s.keys.length < 2) return;
     const n = s.keys.length;
-    [s.keys[(s.i + 1) % n], s.keys[(s.i + n - 1) % n]].forEach(k => { const im = new Image(); im.decoding = 'async'; im.src = img(k); });
+    [s.keys[(s.i + 1) % n], s.keys[(s.i + n - 1) % n]].forEach(k => { const im = new Image(); im.src = img(k); im.decode().catch(() => {}); });
   }, [s.open, s.i]);
 
   const close = () => set(p => {
@@ -92,8 +93,8 @@ export function Lightbox() {
           <div className="lb" ref=${content} tabIndex=${-1} onPointerDown=${e => { if (e.target === e.currentTarget) close(); }}>
             <${Dialog.Title} className="sr-only">${w.t}<//>
             <${motion.div} className="lb-frame"
-                initial=${s.init ? { ...s.init, opacity: 1 } : { ...box, borderRadius: 12, opacity: 0, scale: RM ? 1 : 0.96 }}
-                animate=${{ ...box, borderRadius: 12, opacity: 1, scale: 1 }}
+                initial=${s.init ? { ...s.init, opacity: 1 } : { ...box, borderRadius: 2, opacity: 0, scale: RM ? 1 : 0.96 }}
+                animate=${{ ...box, borderRadius: 2, opacity: 1, scale: 1 }}
                 exit="exit" variants=${frameVariants}
                 transition=${{ duration: RM ? 0.12 : 0.3, ease: EASE }}
                 drag=${many ? 'x' : false} dragSnapToOrigin dragElastic=${0.35} dragConstraints=${{ left: 0, right: 0 }}

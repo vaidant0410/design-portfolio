@@ -1,19 +1,16 @@
-// Status bar (44px + safe area): the mark and name (links home), the project you are in, the pages in the middle
-// (the open one is underlined; on narrow screens the dock carries them), Jump to (command menu), Vellore clock.
-// The Jump to icon swaps to a close icon while the menu is open (symbol replace); the clock's digits roll.
-// tone='dark' pins the dark tokens when the page under it is a dark world.
+// Status bar: the mark and name (links home), the project you are in, the pages in the middle (the open one is
+// underlined; small screens have them at the foot instead) and Jump to (the command menu).
 import { html, useRef, go } from '../core.js';
 import { MarkSlot } from '../lib/rive-slot.js';
-import { Clock } from './clock.js';
 import { SwapIcon } from './symbol.js';
 import { openCommand, isMac, useCommandOpen } from './command-menu.js';
 
 const PAGES = [['work', 'Work'], ['about', 'About'], ['contact', 'Contact']];
 
-export function StatusBar({ place, base, over, tone, onIntent = () => {} }) {
+export function StatusBar({ place, base, over, onIntent = () => {} }) {
   const cmd = useCommandOpen();
   const replay = useRef(null), hover = useRef(null);
-  return html`<header className="bar" data-over=${over || undefined} data-tone=${tone}>
+  return html`<header className="bar" data-over=${over || undefined}>
     <a className="bar-who sq" href="#" translate="no"
         onClick=${e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go('home', e.currentTarget); }}
         onPointerEnter=${() => { replay.current?.(); hover.current?.(true); }} onPointerLeave=${() => hover.current?.(false)}
@@ -27,11 +24,10 @@ export function StatusBar({ place, base, over, tone, onIntent = () => {} }) {
         onPointerEnter=${() => onIntent(hash)} onFocus=${() => onIntent(hash)}
         onClick=${e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(hash, e.currentTarget); }}>${t}</a>`)}
     </nav>
-    <button type="button" className="bar-jump sq" onClick=${openCommand} aria-label="Jump to a page or project" aria-expanded=${cmd} aria-keyshortcuts=${isMac ? 'Meta+K' : 'Control+K'}>
+    <button type="button" className="bar-jump sq" onClick=${openCommand} aria-label="Jump to a page or project" aria-haspopup="dialog" aria-expanded=${cmd} aria-keyshortcuts=${isMac ? 'Meta+K' : 'Control+K'}>
       <${SwapIcon} name=${cmd ? 'close' : 'search'} size=${17} />
       <span className="bar-jump-t">Jump to</span>
       <kbd className="bar-kbd sq">${isMac ? '⌘K' : 'Ctrl K'}</kbd>
     </button>
-    <${Clock} />
   </header>`;
 }

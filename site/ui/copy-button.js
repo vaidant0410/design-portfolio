@@ -1,5 +1,5 @@
 // CopyButton({ text, label, toastLabel, variant, size, children }): copies text, shows a toast, and swaps its copy icon
-// for a tick with the symbol-replace morph (the outgoing icon blurs out, rule 7) for 1.6s. Uses APP.copy, so it works in
+// for a tick with the symbol-replace morph for 1.6s. Uses APP.copy, so it works in
 // the claude.ai iframe from a click, and gives a 'success' haptic where the device has one.
 import { html, useState, useRef, useEffect, APP } from '../core.js';
 import { Button } from './button.js';

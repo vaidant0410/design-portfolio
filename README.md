@@ -2,7 +2,7 @@
 
 Vaidant Tyagi's design portfolio: work for ACM-VIT (ACM Connect, Code2Create, z0d1ak CTF, OCS 2027-28, DSP 2026, LOGS).
 
-The site is in `site/`. Its 3D scenes and particles use three.js. The site picks a quality level for each computer and drops to still versions of every scene when the graphics are too slow. The interface uses React, GSAP, Motion, Lenis, Lottie, Rive, Anime.js, Radix/shadcn and Tailwind. The `index.html` at the root only sends visitors to `site/`.
+The site is in `site/`. Its 3D scenes use three.js. The site picks a quality level for each computer and drops to still versions of the scenes when the graphics are too slow. The interface uses React, Motion, Lenis, Lottie, Rive, Radix/shadcn and Tailwind. The `index.html` at the root only sends visitors to `site/`.
 
 ## How to run
 
@@ -19,7 +19,7 @@ To put it online for free, use GitHub Pages: in the repo go to **Settings**, the
 
 ## Layout
 
-- `site/`: the portfolio. A home screen of project pictures and particles leads into Work (all eight projects), About (the 3D ID card, a halftone portrait and the typeface) and Contact. Press `G` on any page but the home screen to see it as a blueprint. To add a Rive mark, put the file at `site/rive/mark.riv` and list its path in `site/assets.json`. `site/tools/vendor/` says how the libraries were bundled. Add `?q=0` to `?q=3` before the `#` in the address to force a quality level.
+- `site/`: the portfolio. A 3D pop-up book opens onto the home page, which leads to Work (all eight projects), About and Contact. The name on the home page is made of paper chips (`site/routes/home/chips.js`), and every page has small pieces drifting through it (`site/lib/motes.js`). `Ctrl+K` jumps to any page or project. Press `G` on any page but the home page to see it as a blueprint on a cutting mat. To add a Rive mark, put the file at `site/rive/mark.riv` and list its path in `site/assets.json`. `site/tools/vendor/` says how the libraries were bundled. Add `?q=0` to `?q=3` before the `#` in the address to force a quality level.
 - `index.html`: sends visitors to `site/`.
 
 Earlier versions of the portfolio are in the commit history, up to commit `75b7626`.

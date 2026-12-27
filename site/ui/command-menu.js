@@ -1,18 +1,19 @@
 // The command menu (cmdk in a shadcn Dialog). Cmd/Ctrl+K anywhere, or the Jump to button in the status bar.
-// Lists every page, every project (DATA.scenes), contact actions, and two tools for the page you are on. Keyboard first: type, arrows, Enter.
+// Lists every page, every project (DATA.scenes), contact actions, and the blueprint of the page you are on. Keyboard first: type, arrows, Enter.
 // openCommand() / APP.openCommand() open it from anywhere. On phones it is a half sheet (ui/sheet.js) that opens at
 // half height without popping the keyboard, and goes to full height when you tap the search field.
-import { html, Fragment, useState, useEffect, useSyncExternalStore, go, DATA, CONTACT, APP, haptic } from '../core.js';
+import { html, Fragment, useState, useEffect, useRef, useSyncExternalStore, go, DATA, CONTACT, APP, haptic } from '../core.js';
 import { Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator } from './command.js';
 import { Icon } from './icons.js';
 import { Sheet } from './sheet.js';
-import { toggleBlueprint, canBlueprint, pageGradient } from './page-tools.js';
+import { toggleBlueprint, canBlueprint } from './page-tools.js';
 
 const narrowMQ = matchMedia('(max-width: 600px)');
 const useNarrow = () => useSyncExternalStore(f => (narrowMQ.addEventListener('change', f), () => narrowMQ.removeEventListener('change', f)), () => narrowMQ.matches);
 
-let open = false; const subs = new Set();
-const setOpen = v => { open = typeof v === 'function' ? v(open) : v; subs.forEach(f => f()); };
+let open = false, opener = null; const subs = new Set();
+// the menu has no Radix trigger, so it remembers what had focus and hands it back itself
+const setOpen = v => { const next = typeof v === 'function' ? v(open) : v; if (next && !open) opener = document.activeElement; open = next; subs.forEach(f => f()); };
 export const openCommand = () => setOpen(true);
 /** True while the command menu is open (the status bar swaps its search icon for a close icon). */
 export const useCommandOpen = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => open);
@@ -20,7 +21,7 @@ APP.openCommand = openCommand;
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 const PAGES = [
-  { hash: 'home', label: 'Home', icon: 'home', words: 'start particles' },
+  { hash: 'home', label: 'Home', icon: 'home', words: 'start desk mat' },
   { hash: 'work', label: 'Work', icon: 'work', words: 'projects case studies acm' },
   { hash: 'about', label: 'About', icon: 'about', words: 'id card bio vaidant' },
   { hash: 'contact', label: 'Contact', icon: 'contact', words: 'email phone linkedin hire' },
@@ -56,24 +57,35 @@ export function CommandMenu() {
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
-  useEffect(() => { if (!isOpen) setQ(''); }, [isOpen]);
+  const was = useRef(false);
+  useEffect(() => {
+    if (isOpen) { was.current = true; return; }
+    if (!was.current) return;
+    was.current = false; setQ('');
+    // after the dialog's exit, and only if nothing else has taken focus
+    const t = setTimeout(() => { if (document.activeElement === document.body && opener?.isConnected) opener.focus({ preventScroll: true }); }, 320);
+    return () => clearTimeout(t);
+  }, [isOpen]);
 
   const narrow = useNarrow();
   const run = fn => () => { const el = selectedEl(); haptic('tap'); setOpen(false); requestAnimationFrame(() => fn(el)); };
-  const page = hash => run(el => go(hash, el));
+  const page = hash => run(el => { opener = null; go(hash, el); });
+  // where you are now carries the brass dashed line, as the bars do
+  const here = location.hash.slice(1) || 'home';
+  const mark = hash => (here === hash ? { 'aria-current': 'page' } : {});
 
   const items = html`<${Fragment}>
-    <${CommandInput} placeholder="Jump to a page, a project or a contact" value=${q} onValueChange=${setQ} />
+    <${CommandInput} placeholder="Search pages, projects and contacts" value=${q} onValueChange=${setQ} />
     <${CommandList}>
-      <${CommandEmpty}>Nothing matches that. Try a project name, or “email”.<//>
+      <${CommandEmpty}>No matches<//>
       <${CommandGroup} heading="Pages">
-        ${PAGES.map(p => html`<${CommandItem} key=${p.hash} value=${'page ' + p.label} keywords=${p.words.split(' ')} onSelect=${page(p.hash)}>
+        ${PAGES.map(p => html`<${CommandItem} key=${p.hash} value=${'page ' + p.label} keywords=${p.words.split(' ')} onSelect=${page(p.hash)} ...${mark(p.hash)}>
           <${Icon} name=${p.icon} size=${18} /><span>${p.label}</span>
         <//>`)}
       <//>
       <${CommandSeparator} />
       <${CommandGroup} heading="Projects">
-        ${DATA.scenes.map(s => html`<${CommandItem} key=${s.id} value=${'project ' + s.title + ' ' + s.nav} keywords=${[s.id, s.nav]} onSelect=${page('work-' + s.id)}>
+        ${DATA.scenes.map(s => html`<${CommandItem} key=${s.id} value=${'project ' + s.title + ' ' + s.nav} keywords=${[s.id, s.nav]} onSelect=${page('work-' + s.id)} ...${mark('work-' + s.id)}>
           <${Icon} name="work" size=${18} /><span className="truncate">${s.title}</span><${CommandShortcut}>${s.specs?.[0]?.[1] || ''}<//>
         <//>`)}
       <//>
@@ -82,9 +94,6 @@ export function CommandMenu() {
         <${CommandItem} value="act show the blueprint of this page" keywords=${['grid', 'layout', 'measure', 'columns']} onSelect=${run(() => toggleBlueprint())}>
           <${Icon} name="ruler" size=${18} /><span>Show this page as a blueprint</span><${CommandShortcut}>G<//>
         <//>
-        ${pageGradient() && html`<${CommandItem} value="act copy this gradient as css" keywords=${['gradient', 'css', 'colour']} onSelect=${run(async () => { const m = await import('../lib/gradient.js'); APP.copy(m.gradientCss(pageGradient()), 'Gradient copied as CSS'); })}>
-          <${Icon} name="copy" size=${18} /><span>Copy this page’s gradient as CSS</span>
-        <//>`}
       <//>`}
       <${CommandSeparator} />
       <${CommandGroup} heading="Contact">
@@ -106,7 +115,7 @@ export function CommandMenu() {
       <//>
     <//>
   <//>`;
-  const desc = 'Pages, projects and contact details. Type to filter, Enter to open.';
+  const desc = 'Pages, projects and contact details';
   if (narrow) return html`<${Sheet} open=${isOpen} onOpenChange=${setOpen} title="Jump to" description=${desc}
       detents=${[0.56, 0.92]} expandOnFocus=${true} className="cmd-sheet">
     <${Command} loop label="Jump to" filter=${filter}>${items}<//>
@@ -115,6 +124,5 @@ export function CommandMenu() {
       title="Jump to" description=${desc}
       commandProps=${{ label: 'Jump to', filter }}>
     ${items}
-    <div className="cmd-foot" aria-hidden="true"><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span><span><kbd>${isMac ? '⌘' : 'Ctrl'} K</kbd> from anywhere</span></div>
   <//>`;
 }

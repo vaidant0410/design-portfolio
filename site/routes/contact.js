@@ -1,163 +1,93 @@
-// Contact (#contact): the one page in gold on navy, so it stands out from the rest of the site (Von Restorff).
-// A full-bleed gradient band, the headline, then three rows (email, phone, LinkedIn). Each row shows the address
-// itself in big type (mailto and tel links fail for many people, so the text is always there to read and copy).
-// Desktop: Copy and Write/Call/Open buttons on each row. Touch: swipe a row left to uncover them.
-// Copy goes through APP.copy (which toasts); the tick draws in with Anime.js. The pixel sphere is the finale.
-import { html, useRef, useEffect, useState, useLayoutEffect, CONTACT, APP, RM, ensureCss, go, useRouteCtx, haptic } from '../core.js';
-import './work/feel.js'; // shared touches: symbol replace and rolling-number styles
+// Contact (#contact): one cream postcard lying on the walnut desk under the lamp. The message is on the left, his
+// portrait is the stamp and the addresses sit on ruled lines. The card is DOM, so every address stays sharp,
+// selectable and a real link; it leans a little toward the pointer and turns over to a print. Nothing draws while idle.
+import { html, useRef, useEffect, useState, CONTACT, DATA, img, RM, ensureCss } from '../core.js';
+import { Motes } from '../lib/motes.js';
 import { Button } from '../ui/button.js';
-import { Field, useScroller } from './about/kit.js';
-import { Elastic } from './about/elastic.js';
+import { CopyButton } from '../ui/copy-button.js';
+import { quality } from '../lib/quality.js';
+import { drawStamp } from './contact/art.js';
 
-ensureCss('about.css');
-
-// fallback colours if the "contact" preset isn't there: midnight navy into gold, as a silk (getgradients Silk)
-const NAVY_GOLD = ['oklch(0.13 0.03 268)', 'oklch(0.24 0.07 268)', 'oklch(0.42 0.11 275)', 'oklch(0.72 0.14 70)', 'oklch(0.9 0.12 88)'];
-const NAVY_GOLD_CSS = `linear-gradient(in oklch 115deg, ${NAVY_GOLD[0]}, ${NAVY_GOLD[1]} 35%, ${NAVY_GOLD[2]} 60%, ${NAVY_GOLD[3]} 85%, ${NAVY_GOLD[4]})`;
-const GRAD = { preset: 'contact', colors: NAVY_GOLD, kind: 'silk', params: { folds: 1.3, foldAngle: 22, sheen: 0.35 }, fallback: NAVY_GOLD_CSS };
+ensureCss('contact.css');
 
 const ROWS = [
-  { k: 'Email', v: CONTACT.email, copy: CONTACT.email, href: 'mailto:' + CONTACT.email, open: 'Write', toast: 'Email address copied', split: true },
-  { k: 'Phone', v: CONTACT.phone, copy: CONTACT.phone, href: 'tel:' + CONTACT.tel, open: 'Call', toast: 'Phone number copied' },
-  { k: 'LinkedIn', v: CONTACT.linkedinName, copy: CONTACT.linkedin, href: CONTACT.linkedin, open: 'Open', toast: 'LinkedIn address copied', ext: true }
+  { k: 'Email', v: CONTACT.email, copy: CONTACT.email, href: 'mailto:' + CONTACT.email, label: 'Copy email address', toast: 'Email address copied' },
+  { k: 'Phone', v: CONTACT.phone, copy: CONTACT.phone, href: 'tel:' + CONTACT.tel, label: 'Copy phone number', toast: 'Phone number copied' },
+  { k: 'LinkedIn', v: CONTACT.linkedinName, copy: CONTACT.linkedin, href: CONTACT.linkedin, label: 'Copy LinkedIn address', toast: 'LinkedIn address copied', ext: true }
 ];
-let anime = null;
-const loadAnime = () => anime ||= import('../vendor/anime.js');
-
-function CopyBtn({ row }) {
-  const [done, setDone] = useState(false);
-  const path = useRef(null), t = useRef(0);
-  useEffect(() => () => clearTimeout(t.current), []);
-  const onClick = async () => {
-    const ok = await APP.copy(row.copy, row.toast);
-    if (!ok) return;
-    haptic('success');
-    setDone(true); clearTimeout(t.current); t.current = setTimeout(() => setDone(false), 1800);
-  };
-  // the tick draws in (Anime.js, tool 20); reduced motion just shows it
-  useLayoutEffect(() => {
-    const p = path.current; if (!p || !done) return;
-    if (RM) { p.style.strokeDashoffset = '0'; return; }
-    let a;
-    loadAnime().then(({ animate, createDrawable }) => { a = animate(createDrawable(p), { draw: ['0 0', '0 1'], duration: 280, delay: 30, ease: 'outCubic' }); }).catch(() => { p.style.strokeDashoffset = '0'; });
-    return () => a?.revert?.();
-  }, [done]);
-  return html`<${Button} variant="outline" size="md" className=${'ct-b ct-copy' + (done ? ' is-done' : '')} onClick=${onClick} aria-label=${'Copy ' + row.k.toLowerCase() + (row.k === 'Phone' ? ' number' : ' address')}>
-    <span className="ct-ic xsym is-ic" aria-hidden="true">
-      <svg className="ct-copyic" viewBox="0 0 24 24" data-out=${done ? '' : undefined}><rect x="8.5" y="8.5" width="11" height="11" rx="2.6" /><path d="M15.5 8.5V6.6a2.1 2.1 0 00-2.1-2.1H6.6a2.1 2.1 0 00-2.1 2.1v6.8a2.1 2.1 0 002.1 2.1h1.9" /></svg>
-      <svg className="ct-tick" viewBox="0 0 24 24" data-out=${done ? undefined : ''}><path ref=${path} d="M5 12.6l4.4 4.4L19 7.4" pathLength="1" /></svg>
-    </span>
-    <span className="ct-bl"><span className="ct-l0">Copy</span><span className="ct-l1" aria-hidden="true">Copied</span></span>
-  <//>`;
-}
-
-function Row({ row, fit }) {
-  const li = useRef(null), main = useRef(null), acts = useRef(null);
-  const [open, setOpen] = useState(false);
-  // touch: swipe the row left to uncover the actions underneath (rubber-banded past both edges)
-  useEffect(() => {
-    const el = li.current, m = main.current; let s = null, moved = false;
-    const down = e => { if (e.pointerType !== 'touch') return; s = { x: e.clientX, y: e.clientY, aw: acts.current.offsetWidth, o: el.classList.contains('is-open') }; moved = false; };
-    const move = e => {
-      if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
-      if (!moved) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } if (Math.abs(dx) < 8) return; moved = true; el.classList.add('is-drag'); try { m.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } }
-      let x = (s.o ? -s.aw : 0) + dx;
-      if (x > 0) x = 18 * (1 - Math.exp(-x / 60));
-      if (x < -s.aw) x = -s.aw - 30 * (1 - Math.exp((x + s.aw) / 80));
-      el.style.setProperty('--sx', x + 'px'); el.style.setProperty('--sp', Math.min(1, Math.max(0, -x / s.aw)));
-    };
-    const up = () => {
-      if (!s) return; const was = s; s = null; el.classList.remove('is-drag');
-      if (!moved) return;
-      const x = parseFloat(el.style.getPropertyValue('--sx')) || 0;
-      setOpen(x < -was.aw * (was.o ? 0.65 : 0.35)); el.style.removeProperty('--sx'); el.style.removeProperty('--sp');
-    };
-    const click = e => { if (moved) { e.preventDefault(); moved = false; } else if (el.classList.contains('is-open')) { e.preventDefault(); setOpen(false); } };
-    const outside = e => { if (!el.contains(e.target)) setOpen(false); };
-    m.addEventListener('pointerdown', down); m.addEventListener('pointermove', move); m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up); m.addEventListener('click', click);
-    document.addEventListener('pointerdown', outside, { passive: true });
-    return () => { m.removeEventListener('pointerdown', down); m.removeEventListener('pointermove', move); m.removeEventListener('pointerup', up); m.removeEventListener('pointercancel', up); m.removeEventListener('click', click); document.removeEventListener('pointerdown', outside); };
-  }, []);
-  const ext = row.ext ? { target: '_blank', rel: 'noopener' } : {};
-  const value = row.split ? row.v.split('@').map((x, i) => html`<span key=${i}>${i ? '@' : ''}${x}</span>`) : row.v;
-  return html`<li className=${'ct-row' + (open ? ' is-open' : '')} ref=${li}>
-    <a className="ct-main" ref=${main} href=${row.href} ...${ext} aria-label=${row.k + ': ' + row.v}>
-      <span className="ct-k">${row.k}</span>
-      <span className="ct-v" translate="no" data-fit=${fit}>${value}</span>
-    </a>
-    <div className="ct-acts" ref=${acts}>
-      <${CopyBtn} row=${row} />
-      <${Button} asChild variant="gold" size="md" className="ct-b ct-open"><a href=${row.href} ...${ext} aria-label=${row.open + ': ' + row.v}>${row.open}</a><//>
-    </div>
-  </li>`;
-}
-
-// big type, as big as each row allows; a long address breaks at the @ instead of shrinking past readable
-function fitRows(list) {
-  list.querySelectorAll('.ct-row').forEach(row => {
-    const v = row.querySelector('.ct-v'), main = row.querySelector('.ct-main');
-    const cs = getComputedStyle(main), avail = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    if (avail <= 0) return;
-    const measure = () => { v.style.fontSize = '100px'; v.classList.add('is-measure'); const parts = v.classList.contains('is-2') ? [...v.children] : [v]; const w = Math.max(...parts.map(x => x.scrollWidth)) || 1; v.classList.remove('is-measure'); return Math.min(104, Math.floor(100 * avail / w)); };
-    v.classList.remove('is-2');
-    let fs = measure();
-    if (fs < 38 && v.children.length > 1) { v.classList.add('is-2'); fs = measure(); }
-    v.style.fontSize = Math.max(22, fs) + 'px';
-  });
-}
-
-// The finale: a sphere of pixels with the project pictures inside (routes/about/storm.js).
-// Its code loads only once the section comes near the screen; the engine is disposed on unmount.
-function Storm() {
-  const sec = useRef(null), host = useRef(null), eng = useRef(null);
-  const [on, setOn] = useState(false), [ready, setReady] = useState(false);
-  const ctx = useRouteCtx?.() || {};
-  useEffect(() => {
-    const el = sec.current; if (!el) return;
-    let dead = false;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting || eng.current) return;
-      io.disconnect();
-      import('./about/storm.js').then(({ mountStorm }) => {
-        if (dead || !host.current) return;
-        const phone = matchMedia('(max-width: 700px)').matches;
-        eng.current = mountStorm(host.current, { phone, onPress: setOn });
-        setReady(true);
-      }).catch(() => { });
-    }, { rootMargin: '600px 0px' });
-    io.observe(el);
-    return () => { dead = true; io.disconnect(); eng.current?.dispose(); eng.current = null; };
-  }, []);
-  useEffect(() => { eng.current?.setActive?.(ctx.active !== false); }, [ctx.active, ready]);
-  return html`<section className=${'ct-storm' + (on ? ' is-on' : '')} ref=${sec} aria-labelledby="ct-storm-h">
-    <div className="ct-storm-t">
-      <h2 id="ct-storm-h" className="ct-storm-h">This sphere is made of pixels from Vaidant’s work.</h2>
-      <p className="ct-storm-p"><span className="ab-hf">Press and hold the sphere and it bursts into a storm of pixels. Let go and it pulls itself back together.</span><span className="ab-ht">Tap the sphere and it bursts into a storm of pixels, then pulls itself back together.</span></p>
-    </div>
-    <div className=${'ct-orb' + (ready ? ' is-ready' : '')} ref=${host} role="button" tabIndex="0" aria-pressed=${on}
-      aria-label="A sphere of pixels with Vaidant's project pictures inside. Press to scatter it."></div>
-  </section>`;
-}
+const FACE = 'i/portrait.webp';
 
 export default function Contact() {
-  const root = useRef(null), list = useRef(null);
-  useScroller(root);
+  const root = useRef(null), stamp = useRef(null), lean = useRef(null), air = useRef(null), front = useRef(null), back = useRef(null);
+  const [over, setOver] = useState(false), [pics, setPics] = useState(false);
+
   useEffect(() => {
-    const l = list.current; if (!l) return;
-    const run = () => fitRows(l);
-    run(); document.fonts?.ready.then(run);
-    const ro = new ResizeObserver(run); ro.observe(l);
-    l.querySelectorAll('.ct-main').forEach(m => ro.observe(m)); // the reader's text size changes the actions' width, not the list's
-    return () => ro.disconnect();
+    drawStamp(stamp.current, null);
+    let dead = false;
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => { if (!dead) drawStamp(stamp.current, im); };
+    im.src = FACE;
+    // the picture side waits until the page has settled, so it never holds up the card
+    const t = setTimeout(() => setPics(true), 1200);
+    return () => { dead = true; im.onload = null; clearTimeout(t); };
   }, []);
-  return html`<div className="r-contact tone-dark" ref=${root}>
-    <div className="ct-band"><${Field} ...${GRAD} /></div>
-    <section className="ct">
-      <${Elastic} className="ct-h" text="Email, call or find Vaidant on LinkedIn." base=${{ wdth: 70, wght: 860 }} />
-      <p className="ct-sub">Vaidant is looking for a design or product internship.
-        <span className="ct-tip ab-hf"> Copy any of these with its button.</span><span className="ct-tip ab-ht"> Swipe a row left to copy it, or tap it to open it.</span></p>
-      <ul className="ct-rows" ref=${list}>${ROWS.map(r => html`<${Row} key=${r.k} row=${r} />`)}</ul>
-    </section>
-    <${Storm} />
+
+  // the side facing down takes no focus and isn't read
+  useEffect(() => { front.current.inert = over; back.current.inert = !over; }, [over]);
+
+  // the card leans toward a mouse; CSS eases there and then stops
+  useEffect(() => {
+    const el = root.current, card = lean.current;
+    if (RM || quality.tier === 0 || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const set = (x, y) => { card.style.setProperty('--lx', x.toFixed(3)); card.style.setProperty('--ly', y.toFixed(3)); };
+    const move = e => {
+      const r = card.getBoundingClientRect(), c = v => Math.max(-1, Math.min(1, v));
+      const x = c((e.clientX - r.left) / r.width * 2 - 1), y = c((e.clientY - r.top) / r.height * 2 - 1);
+      // it lies flat while something on it is being used, so the text is exact
+      e.target.closest?.('a,button,.pc-v') ? set(0, 0) : set(x, y);
+    };
+    const leave = () => set(0, 0);
+    el.addEventListener('pointermove', move, { passive: true }); el.addEventListener('pointerleave', leave);
+    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); };
+  }, []);
+
+  const turn = () => { setPics(true); setOver(v => !v); air.current?.burst(0.5, 0.5, 40); };
+  const poster = DATA.scenes.find(s => s.id === 'zod');
+
+  return html`<div className="r-contact" ref=${root}>
+    <div className="air"><${Motes} api=${air} kind=${over ? 'zod' : 'chips'} lamp=${[0.35, 0.3]} /></div>
+    <div className="pc-stage">
+      <div className="pc-lean" ref=${lean}>
+        <div className=${'pc-card' + (over ? ' is-over' : '')}>
+          <div className="pc-face pc-front" ref=${front}>
+            <div className="pc-msg">
+              <h1>Looking for a design or product internship</h1>
+              <p className="pc-sign">Vaidant Tyagi</p>
+            </div>
+            <canvas className="pc-stamp" ref=${stamp} width="320" height="396" role="img" aria-label="A postage stamp with Vaidant’s portrait"></canvas>
+            <svg className="pc-mark" viewBox="0 0 208 96" aria-hidden="true">
+              <path id="pc-arc" d="M13 48a35 35 0 0 1 70 0" fill="none" stroke="none" />
+              <circle cx="48" cy="48" r="45" /><circle cx="48" cy="48" r="27" />
+              <text><textPath href="#pc-arc" startOffset="50%" text-anchor="middle">VIT VELLORE</textPath></text>
+              ${[24, 36, 48, 60, 72].map(y => html`<path key=${y} d=${`M98 ${y}q13 -7 26 0t26 0t26 0t26 0`} />`)}
+            </svg>
+            <ul className="pc-rows">
+              ${ROWS.map(r => html`<li key=${r.k}>
+                <span className="pc-k">${r.k}</span>
+                <a className="pc-v" href=${r.href} translate="no" target=${r.ext ? '_blank' : undefined} rel=${r.ext ? 'noopener' : undefined}>${r.v}</a>
+                <${CopyButton} text=${r.copy} label=${r.label} toastLabel=${r.toast} variant="ghost" size="icon" className="pc-copy">${''}<//>
+              </li>`)}
+            </ul>
+          </div>
+          <div className="pc-face pc-back" ref=${back}>
+            ${pics && html`<picture>
+              <source media="(max-width: 899px)" srcSet="i/pop/zod-tall.webp" />
+              <img src="i/pop/zod.webp" alt=${poster ? poster.title + ', the pop-up page' : ''} decoding="async" />
+            </picture>`}
+          </div>
+        </div>
+      </div>
+      <${Button} variant="outline" size="md" className="pc-turn" aria-pressed=${over} onClick=${turn}>Turn over<//>
+    </div>
   </div>`;
 }

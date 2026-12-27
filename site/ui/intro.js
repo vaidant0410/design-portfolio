@@ -3,11 +3,12 @@
 // It plays when the site is opened on the home page; any page link or the Escape key leaves it, scrolling up from the
 // home page brings it back, and it is left out where reduced motion is asked for.
 import { html, useRef, useState, useEffect, useLayoutEffect, RM, COARSE, DATA, img, haptic, ensureCss } from '../core.js';
+import { Motes } from '../lib/motes.js';
 import { useLenis } from '../lib/lenis.js';
 import { ScrollBar } from './scrollbar.js';
 import { quality, onQuality } from '../lib/quality.js';
 import { layoutHome } from '../routes/home/layout.js';
-import { SPREADS, INTRO_TEXT } from '../routes/home/intro-plan.js';
+import { SPREADS, SEG, INTRO_TEXT } from '../routes/home/intro-plan.js';
 
 /** Whether this visit opens with the intro (index.html decides before the first paint). */
 export const wantsIntro = () => document.documentElement.dataset.intro === 'on' && !RM;
@@ -37,7 +38,7 @@ function Flat() {
  */
 export function Intro({ open, home, onPhase, onReady, onDone }) {
   const host = useRef(null), sc = useRef(null), inner = useRef(null), cue = useRef(null), root = useRef(null), scene = useRef(null), st = useRef({ p: 0, phase: 0, ups: 0, done: false, raf: 0 });
-  const [flat, setFlat] = useState(!quality.gl), [live, setLive] = useState(false);
+  const [flat, setFlat] = useState(!quality.gl), [live, setLive] = useState(false), [page, setPage] = useState('title');
   const lenis = useLenis(sc, { content: inner, active: open });
   const cb = useRef({}); cb.current = { onPhase, onReady, onDone, open, lenis, flat };
   ensureCss('intro.css');
@@ -45,7 +46,9 @@ export function Intro({ open, home, onPhase, onReady, onDone }) {
   const progress = p => {
     const s = st.current, plain = cb.current.flat; s.p = p;
     const ph = p >= (plain ? 0.985 : 0.93) ? 2 : p >= (plain ? 0.8 : 0.745) ? 1 : 0; if (ph !== s.phase) { s.phase = ph; cb.current.onPhase(ph); }
+    root.current?.style.setProperty('--gone', (plain ? 1 : ss(0.944, 0.974, p)).toFixed(3));
     home()?.style.setProperty('--home-in', (plain ? +(p >= 0.8) : ss(0.944, 0.974, p)).toFixed(3));
+    if (!plain) setPage(SPREADS[Math.min(SPREADS.length - 1, Math.floor(p / SEG))]?.id || 'title');
     cue.current?.toggleAttribute('data-gone', p > 0.015);
     if (p > 0.997 && cb.current.open && !s.done) { s.done = true; cb.current.onDone(); }
     else if (p < 0.985) s.done = false;
@@ -101,7 +104,7 @@ export function Intro({ open, home, onPhase, onReady, onDone }) {
   }, [open]);
 
   return html`<div ref=${root} className=${'intro' + (flat ? ' is-flat' : '') + (live ? ' is-live' : '')} data-open=${open || undefined} inert=${open ? undefined : ''} aria-hidden=${open ? undefined : 'true'}>
-      ${!flat && html`<div className="intro-stage" ref=${host} aria-hidden="true"></div><p className="intro-name" aria-hidden="true">Vaidant Tyagi</p>`}
+      ${!flat && html`<div className="intro-stage" ref=${host} aria-hidden="true"></div><${Motes} className="intro-air" kind=${page} amount=${0.8} on=${open} /><p className="intro-name" aria-hidden="true">Vaidant Tyagi</p>`}
       <section className="intro-scroll" ref=${sc} tabIndex=${-1} aria-label="Intro">
         <div ref=${inner} className="intro-in" style=${flat ? undefined : { height: `calc(${TRAVEL + 1} * 100dvh)` }}>
           <p className="sr-only">${INTRO_TEXT}</p>
