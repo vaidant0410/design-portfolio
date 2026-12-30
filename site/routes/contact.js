@@ -63,7 +63,7 @@ export default function Contact() {
         <div className=${'pc-card' + (over ? ' is-over' : '')}>
           <div className="pc-face pc-front" ref=${front}>
             <div className="pc-msg">
-              <h1>Looking for a design internship</h1>
+              <h1>I’m looking for a design internship</h1>
               <p>Summer 2027, remote or on‑site in Delhi NCR</p>
               <a className="pc-cv" href=${CONTACT.resume} target="_blank" rel="noopener">Résumé (PDF)</a>
               <p className="pc-sign">Vaidant Tyagi</p>
