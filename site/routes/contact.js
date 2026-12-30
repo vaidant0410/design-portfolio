@@ -1,12 +1,13 @@
 // Contact (#contact): one cream postcard lying on the walnut desk under the lamp. The message is on the left, his
 // portrait is the stamp and the addresses sit on ruled lines. The card is DOM, so every address stays sharp,
-// selectable and a real link; it leans a little toward the pointer and turns over to a print. Nothing draws while idle.
-import { html, useRef, useEffect, useState, CONTACT, DATA, img, RM, ensureCss } from '../core.js';
+// selectable and a real link; it leans a little toward the pointer and turns over to a greeting made of his projects (contact/hello.js).
+import { html, useRef, useEffect, useState, CONTACT, RM, ensureCss } from '../core.js';
 import { Motes } from '../lib/motes.js';
 import { Button } from '../ui/button.js';
 import { CopyButton } from '../ui/copy-button.js';
 import { quality } from '../lib/quality.js';
 import { drawStamp } from './contact/art.js';
+import { Hello } from './contact/hello.js';
 
 ensureCss('contact.css');
 
@@ -19,7 +20,9 @@ const FACE = 'i/portrait.webp';
 
 export default function Contact() {
   const root = useRef(null), stamp = useRef(null), lean = useRef(null), air = useRef(null), front = useRef(null), back = useRef(null);
-  const [over, setOver] = useState(false), [pics, setPics] = useState(false);
+  const [over, setOver] = useState(false), [pics, setPics] = useState(false), [tall, setTall] = useState(() => matchMedia('(max-width: 899px)').matches);
+
+  useEffect(() => { const m = matchMedia('(max-width: 899px)'), on = () => setTall(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
 
   useEffect(() => {
     drawStamp(stamp.current, null);
@@ -52,16 +55,17 @@ export default function Contact() {
   }, []);
 
   const turn = () => { setPics(true); setOver(v => !v); air.current?.burst(0.5, 0.5, 40); };
-  const poster = DATA.scenes.find(s => s.id === 'zod');
 
   return html`<div className="r-contact" ref=${root}>
-    <div className="air"><${Motes} api=${air} kind=${over ? 'zod' : 'chips'} lamp=${[0.35, 0.3]} /></div>
+    <div className="air"><${Motes} api=${air} lamp=${[0.35, 0.3]} /></div>
     <div className="pc-stage">
       <div className="pc-lean" ref=${lean}>
         <div className=${'pc-card' + (over ? ' is-over' : '')}>
           <div className="pc-face pc-front" ref=${front}>
             <div className="pc-msg">
-              <h1>Looking for a design or product internship</h1>
+              <h1>Looking for a design internship</h1>
+              <p>Summer 2027, remote or on‑site in Delhi NCR</p>
+              <a className="pc-cv" href=${CONTACT.resume} target="_blank" rel="noopener">Résumé (PDF)</a>
               <p className="pc-sign">Vaidant Tyagi</p>
             </div>
             <canvas className="pc-stamp" ref=${stamp} width="320" height="396" role="img" aria-label="A postage stamp with Vaidant’s portrait"></canvas>
@@ -80,10 +84,7 @@ export default function Contact() {
             </ul>
           </div>
           <div className="pc-face pc-back" ref=${back}>
-            ${pics && html`<picture>
-              <source media="(max-width: 899px)" srcSet="i/pop/zod-tall.webp" />
-              <img src="i/pop/zod.webp" alt=${poster ? poster.title + ', the pop-up page' : ''} decoding="async" />
-            </picture>`}
+            ${pics && html`<${Hello} tall=${tall} />`}
           </div>
         </div>
       </div>

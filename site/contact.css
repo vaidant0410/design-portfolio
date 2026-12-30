@@ -21,6 +21,8 @@
 .pc-msg h1{margin:0;font-size:clamp(2rem,3.6vw,3rem);line-height:1.12;font-weight:600;letter-spacing:-.015em;text-wrap:balance;outline:none}
 .pc-msg p{margin:16px 0 0;font-size:1.0625rem;line-height:1.5;color:var(--ink2)}
 .pc-msg .pc-sign{margin-top:40px;padding-top:12px;border-top:1px solid var(--rule);min-width:12rem;font-weight:500;color:var(--ink)}
+.pc-cv{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-size:1.0625rem;font-weight:600;color:var(--ink);text-decoration:underline dashed 1px;text-underline-offset:6px}
+.pc-cv:hover{text-decoration-style:solid}
 .pc-stamp{grid-area:stamp;justify-self:end;width:184px;height:228px;rotate:1.6deg;filter:drop-shadow(0 1px 1px oklch(0.2 0.02 60 / .45))}
 /* the cancel: ink struck across the stamp's corner */
 .pc-mark{grid-area:stamp;justify-self:end;align-self:start;position:relative;width:208px;height:96px;margin:96px 128px 0 0;rotate:-8deg;pointer-events:none;
@@ -35,10 +37,24 @@
 .r-contact .pc-copy{grid-column:2;grid-row:1 / span 2;align-self:end;color:var(--ink)}
 .r-contact .pc-copy:hover{background:color-mix(in oklch,var(--paper-ink) 10%,transparent);color:var(--ink)}
 
-/* the picture side: a print with the card's own cream left round it */
+/* the picture side: a big-letter greeting, with the card's own cream left round it */
 .pc-back{transform:rotateY(180deg);padding:16px}
-.pc-back picture,.pc-back img{position:absolute;inset:16px;width:calc(100% - 32px);height:calc(100% - 32px)}
-.pc-back picture img{inset:0;width:100%;height:100%;object-fit:cover}
+.hl{position:absolute;inset:16px;overflow:hidden;background:#17302b;border-radius:2px}
+.hl-mat,.hl-mat canvas,.hl svg{position:absolute;inset:0;width:100%;height:100%}
+.hl-t{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-variation-settings:"wdth" 62;stroke-linejoin:round}
+.hl-shade{fill:oklch(0.08 0.01 160 / .75)}
+.hl-edge{fill:none;stroke:color-mix(in oklch,#6f6552 calc(var(--n) * 100%),#b3a78f);stroke-width:13px;fill:currentColor;color:#8d816b}
+.hl-rim{fill:var(--paper);stroke:var(--paper);stroke-width:13px}
+/* a rim of the mat's own green keeps its ruler numbers from running into the names */
+.hl-n{paint-order:stroke;stroke:#22403a;stroke-width:12px;stroke-linejoin:round;fill:var(--paper);text-anchor:middle;font-family:Archivo,system-ui,sans-serif;font-weight:600;font-variation-settings:"wdth" 92}
+.hl-a{outline:none;cursor:pointer}
+/* one plain box takes the pointer: a clipped picture would also take it where it can't be seen */
+.hl-a *{pointer-events:none}
+.hl-a .hl-hit{fill:none;pointer-events:all}
+.hl-up{transition:transform var(--t-ui2) var(--ease)}
+.hl-a:is(:hover,:focus-visible) .hl-up{transform:translate(-3px,-9px)}
+.hl-a:is(:hover,:focus-visible) .hl-n{text-decoration:underline dashed 1px;text-underline-offset:5px}
+.hl-a:focus-visible .hl-rim{stroke:var(--acc)}
 .r-contact .pc-turn{min-width:8rem;background:oklch(0.19 0.012 60)}
 .r-contact .pc-turn:hover{background:var(--s2)}
 
@@ -51,8 +67,9 @@
   .pc-front::before{display:none}
   .pc-msg{justify-content:flex-start}
   .pc-msg h1{font-size:clamp(1.625rem,8.4vw,2.25rem)}
-  .pc-msg p{margin:12px 0 24px;font-size:1rem}
-  .pc-msg .pc-sign{margin-top:auto;min-width:8rem}
+  .pc-msg p{margin:8px 0 0;font-size:1rem;text-wrap:balance}
+  .pc-cv{margin-top:0}
+  .pc-msg .pc-sign{margin-top:auto;min-width:8rem;padding-top:8px}
   .pc-stamp{width:104px;height:129px}
   .pc-mark{width:156px;height:72px;margin:44px 72px 0 0}
   .pc-rows{border-top:1px dashed var(--rule);padding-top:4px}

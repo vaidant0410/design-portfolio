@@ -63,7 +63,7 @@
 .wk-specs dd{margin:4px 0 0;font-size:1rem;line-height:1.4;font-weight:500}
 .wk-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(64px,8vw,96px);margin-top:clamp(56px,6vw,80px)}
 .wk-words{display:grid;gap:20px;align-content:start}
-@media (min-width:900px){.wk-words.is-wide{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 64px}}
+@media (min-width:900px){.wk-words.is-wide{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 64px}.wk-words.is-wide .lead{grid-row:1/span 2}.wk-words.is-wide p:not(.lead){grid-column:2}}
 .wk-words p{margin:0;max-width:56ch;font-size:1.125rem;line-height:1.6;text-wrap:pretty}
 .wk-words .lead{max-width:34ch;font-size:clamp(1.375rem,2vw,1.75rem);line-height:1.35;font-weight:500}
 .wk-words.is-wide .lead{max-width:44ch}
