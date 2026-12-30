@@ -4,8 +4,9 @@
 import { DATA } from '../../core.js';
 
 export const INTRO_TEXT = 'Vaidant Tyagi designs posts, stories, reels, sites and apps for ACM‑VIT: z0d1ak, Code2Create, OCS, OCS Design, Instagram, ACM Connect, DSP and LOGS.';
-export const N = 10, SEG = 0.0856;     // spreads, and how much of the scroll each one gets
-export const LIFT = 0.868;            // from here the camera goes through the last page and the pictures fly home
+export const N = 10, SEG = 0.0785;     // spreads, and how much of the scroll each one gets
+export const LIFT = 0.795;            // from here the pictures fly home and the camera goes down to the last page
+export const FADE = [0.925, 0.985];   // everything is in place: the home page takes over from the drawing of it
 
 /* A spread: its word, page colour, how its letters are made (skin), which side the word starts from (wx), pictures
    [key, height] in one row at the back, and things [type, x, z, when, options]. Each page has one big object beside the

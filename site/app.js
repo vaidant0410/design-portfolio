@@ -167,9 +167,10 @@ function Layer({ l, top, onEntered, onGone }) {
 }
 
 // intro: the intro is over it (no input, and only what the intro hands over shows). wait: hold the heavy field back.
-function HomeLayer({ active, covered, intro, wait, elRef, onUp }) {
+// near: the intro is about to hand over, so his name starts to gather.
+function HomeLayer({ active, covered, intro, near, wait, elRef, onUp }) {
   const ref = elRef;
-  const ctx = useMemo(() => ({ base: 'home', param: null, active, intro, wait, scroller: ref, lenis: null }), [active, intro, wait]);
+  const ctx = useMemo(() => ({ base: 'home', param: null, active, intro, near, wait, scroller: ref, lenis: null }), [active, intro, near, wait]);
   const C = LAZY.home;
   return html`<div ref=${ref} className="route route-home" data-route="home" data-intro=${intro ? '' : undefined} style=${covered ? { visibility: 'hidden' } : undefined} onWheel=${onUp}
       inert=${active && !intro ? undefined : ''} aria-hidden=${active && !intro ? undefined : 'true'}>
@@ -272,7 +273,7 @@ function App() {
       <a className="skip sq" href="#work" onClick=${e => { e.preventDefault(); go('work', e.currentTarget); }}>Skip to the work</a>
       <${StatusBar} place=${place} base=${route.base} onIntent=${prefetch} over=${route.base !== 'home' || (playing && introAt < 2)} />
       <div className="stage">
-        ${homeOn && html`<${HomeLayer} active=${route.base === 'home' && (!playing || introAt > 0)} covered=${covered && route.base !== 'home'} intro=${playing} wait=${wait && introAt < 1} elRef=${homeEl} onUp=${onUp} />`}
+        ${homeOn && html`<${HomeLayer} active=${route.base === 'home' && (!playing || introAt > 0)} covered=${covered && route.base !== 'home'} intro=${playing} near=${introAt > 1} wait=${wait && introAt < 1} elRef=${homeEl} onUp=${onUp} />`}
         ${intro !== 'off' && html`<${Intro} open=${playing} home=${() => homeEl.current} onPhase=${setIntroAt} onReady=${() => setWait(false)} onDone=${() => { setIntro('parked'); setWait(false); }} />`}
         ${layers.map(l => html`<${Layer} key=${l.key} l=${l} top=${l.key === topKey} onEntered=${onEntered} onGone=${onGone} />`)}
       </div>

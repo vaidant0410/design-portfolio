@@ -8,12 +8,12 @@ import { useLenis } from '../lib/lenis.js';
 import { ScrollBar } from './scrollbar.js';
 import { quality, onQuality } from '../lib/quality.js';
 import { layoutHome } from '../routes/home/layout.js';
-import { SPREADS, SEG, INTRO_TEXT } from '../routes/home/intro-plan.js';
+import { SPREADS, SEG, FADE, INTRO_TEXT } from '../routes/home/intro-plan.js';
 
 /** Whether this visit opens with the intro (index.html decides before the first paint). */
 export const wantsIntro = () => document.documentElement.dataset.intro === 'on' && !RM;
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const TRAVEL = 8.25; // how many screens of scrolling it takes
+const TRAVEL = 9; // how many screens of scrolling it takes
 
 /* ---------- the plain version: no 3D, each page slides over the one before and its pictures turn up ---------- */
 function Flat() {
@@ -45,9 +45,9 @@ export function Intro({ open, home, onPhase, onReady, onDone }) {
 
   const progress = p => {
     const s = st.current, plain = cb.current.flat; s.p = p;
-    const ph = p >= (plain ? 0.985 : 0.93) ? 2 : p >= (plain ? 0.8 : 0.745) ? 1 : 0; if (ph !== s.phase) { s.phase = ph; cb.current.onPhase(ph); }
-    root.current?.style.setProperty('--gone', (plain ? 1 : ss(0.944, 0.974, p)).toFixed(3));
-    home()?.style.setProperty('--home-in', (plain ? +(p >= 0.8) : ss(0.944, 0.974, p)).toFixed(3));
+    const ph = p >= (plain ? 0.985 : 0.94) ? 2 : p >= (plain ? 0.8 : 0.69) ? 1 : 0; if (ph !== s.phase) { s.phase = ph; cb.current.onPhase(ph); }
+    root.current?.style.setProperty('--gone', (plain ? 1 : ss(...FADE, p)).toFixed(3));
+    home()?.style.setProperty('--home-in', (plain ? +(p >= 0.8) : ss(FADE[0] - 0.02, FADE[0], p)).toFixed(3));
     if (!plain) setPage(SPREADS[Math.min(SPREADS.length - 1, Math.floor(p / SEG))]?.id || 'title');
     cue.current?.toggleAttribute('data-gone', p > 0.015);
     if (p > 0.997 && cb.current.open && !s.done) { s.done = true; cb.current.onDone(); }
@@ -71,7 +71,7 @@ export function Intro({ open, home, onPhase, onReady, onDone }) {
     if (flat) { progress(0); setLive(true); onReady(); return; }
     let dead = false, api;
     const layout = () => layoutHome(innerWidth, host.current?.clientHeight || innerHeight, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
-    import('../routes/home/intro-scene.js').then(m => m.mountIntro(host.current, { layout, onTierOut: () => setFlat(true), onCompile: () => cb.current.onReady(), settled: () => new Promise(r => { const t = setInterval(() => { if (dead || home()?.querySelector('.r-home.is-live')) { clearInterval(t); setTimeout(r, 60); } }, 40); }) })).then(a => {
+    import('../routes/home/intro-scene.js').then(m => m.mountIntro(host.current, { layout, plate: (x, y) => import('../routes/home/gl.js').then(g => g.field.plate?.(x, y)), onTierOut: () => setFlat(true), onCompile: () => cb.current.onReady(), settled: () => new Promise(r => { const t = setInterval(() => { if (dead || home()?.querySelector('.r-home.is-live')) { clearInterval(t); setTimeout(r, 60); } }, 40); }) })).then(a => {
       if (dead) { a?.dispose(); return; } if (!a) { setFlat(true); return; }
       api = scene.current = a; a.onProgress = (p, ups) => { if (ups > st.current.ups && COARSE && ups % 5 === 0) haptic('tap'); st.current.ups = ups; progress(p); };
       a.set(ratio()); setLive(true);
@@ -86,7 +86,7 @@ export function Intro({ open, home, onPhase, onReady, onDone }) {
   const first = useRef(true);
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (open) { const el = sc.current, end = el.scrollHeight - el.clientHeight; st.current.done = true; /* until it has moved away from the end */ scene.current?.setActive(true); scrollTo(end - 2); requestAnimationFrame(() => glide(end * (flat ? 1 : 0.86), 900)); el.focus({ preventScroll: true }); }
+    if (open) { const el = sc.current, end = el.scrollHeight - el.clientHeight; st.current.done = true; /* until it has moved away from the end */ scene.current?.setActive(true); scrollTo(end - 2); requestAnimationFrame(() => glide(end * (flat ? 1 : 0.76), 900)); el.focus({ preventScroll: true }); }
     else { cancelAnimationFrame(st.current.raf); setTimeout(() => { if (!cb.current.open) scene.current?.setActive(false); }, 50); }
   }, [open]);
 

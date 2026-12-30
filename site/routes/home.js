@@ -43,9 +43,9 @@ export default function Route() {
   const [size, setSize] = useState(measure);
   const [focus, setFocus] = useState(null);
   const [live, setLive] = useState(false);  // the three.js desk is drawing
-  const { active, intro = false, wait = false } = useRouteCtx();
+  const { active, intro = false, near = false, wait = false } = useRouteCtx();
   const L = useMemo(() => layoutHome(size.w, size.h, size.rem), [size.w, size.h, size.rem, size.f]);
-  const ref = useRef({}); ref.current = { L, focus, active, intro };
+  const ref = useRef({}); ref.current = { L, focus, active, intro, near };
   const timer = useRef(0);
 
   const hold = id => { clearTimeout(timer.current); setFocus(id); };
@@ -53,7 +53,7 @@ export default function Route() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setFocus(document.activeElement?.matches?.('.rh-lab:focus-visible') ? document.activeElement.dataset.id : null), 80);
   };
-  useEffect(() => { gl.current?.set(ref.current); }, [focus, active, L, intro]);
+  useEffect(() => { gl.current?.set(ref.current); }, [focus, active, L, intro, near]);
   useEffect(() => { if (!active) hold(null); }, [active]);
 
   useLayoutEffect(() => {
@@ -126,7 +126,7 @@ export default function Route() {
     <div className="rh-stage" ref=${host} aria-hidden="true"></div>
     ${!live && html`<${Still} L=${L} focus=${focus} />`}
 
-    <${Motes} className="rh-air" kind=${focus || 'chips'} amount=${0.7} on=${!intro} />
+    <${Motes} className="rh-air" kind=${focus || 'chips'} amount=${0.7} on=${!intro || near} />
 
     <h1 id="rh-name" className="rh-name" style=${{ left: nm.cx + 'px', top: nm.cy + 'px', fontSize: nm.fs.toFixed(1) + 'px' }}>${NAME_TEXT}</h1>
     <p className="rh-sub" style=${{ left: nm.cx + 'px', top: nm.cy + nm.fs * 0.6 + 4 + 'px', maxWidth: nm.max + 'px' }}>Currently designing sites, apps and posts for ACM‑VIT at VIT Vellore</p>

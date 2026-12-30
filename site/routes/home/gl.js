@@ -16,6 +16,10 @@ const FOV = 20, SCENES = DATA.scenes, WOOD = 46; // css px to one unit of the de
 const PAPER = '#d8cfbd', EDGE = '#8d8472';
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
+/** plate(mx, my): a picture of the empty desk and mat, with mx and my CSS px more on each side than the screen shows.
+    The intro prints it on its last page, so the way from the book to this page has no cut. */
+export const field = { plate: null };
+
 export async function mountField(host, { root, onLive }) {
   if (quality.tier < 1) return null;
   const stage = createStage(host, { fov: FOV, shadows: false, hold: true });
@@ -132,13 +136,19 @@ export async function mountField(host, { root, onLive }) {
     await stage.ready(); if (dead || quality.tier === 0) return;
     live = true; stage.canvas.style.visibility = ''; onLive(true); chips.show(pic(focus)); gather();
   }
+  field.plate = (mx, my) => {
+    if (dead || !live || !matFor) return null; const { canvas: from, renderer } = stage, hid = scene.children.filter(o => (o.isMesh || o.isPoints) && o.visible && o !== desk && o !== mat && o !== matShade);
+    hid.forEach(o => { o.visible = false; }); camera.setViewOffset(W, H, -mx, -my, W + 2 * mx, H + 2 * my); renderer.render(scene, camera);
+    const k = Math.min(1, 2048 / Math.max(from.width, from.height)), c = canvas(from.width * k, from.height * k), g = c.getContext('2d'); g.fillStyle = '#33221a'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, c.width, c.height);
+    camera.clearViewOffset(); hid.forEach(o => { o.visible = true; }); renderer.render(scene, camera); stage.wake(); return c;
+  };
   let started = false;
   const pic = id => id ? SCENES.find(s => s.id === id).order[0] : '';
 
   return {
     set(state) {
       if (dead) return;
-      const moved = state.L !== L; L = state.L; focus = state.focus; intro = state.intro; chips.show(pic(focus)); gather();
+      const moved = state.L !== L; L = state.L; focus = state.focus; intro = state.intro && !state.near; chips.show(pic(focus)); gather();
       if (state.active !== active) { active = state.active; stage.setActive(active); active ? chips.idle() : chips.stop(); }
       if (!started) { started = true; start(); return; }
       // the heading is measured again once the DOM has moved to the new layout
@@ -146,7 +156,7 @@ export async function mountField(host, { root, onLive }) {
       else stage.wake();
     },
     dispose() {
-      dead = true; off(); chips.stop(); root.removeEventListener('pointermove', onMove); delete window.__homeRects;
+      dead = true; field.plate = null; off(); chips.stop(); root.removeEventListener('pointermove', onMove); delete window.__homeRects;
       stage.dispose();
     },
   };
